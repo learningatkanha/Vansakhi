@@ -55,8 +55,9 @@ export function SightingFilters({
       >
         {tabs.map((t) => {
           const n = counts[t.key];
-          if (n === 0 && t.key !== "all" && t.key !== type) return null; // hide empty tabs to keep the row short
+          // Every category always shows, so the team sees them all; empty ones are lighter until they fill in.
           const on = type === t.key;
+          const empty = n === 0 && !on;
           return (
             <Link
               key={t.key}
@@ -65,7 +66,7 @@ export function SightingFilters({
               className={`-mb-px shrink-0 whitespace-nowrap rounded-t-xl border px-4 py-2 text-sm transition-colors ${
                 on
                   ? "border-line border-b-paper bg-paper font-semibold text-ink"
-                  : "border-transparent bg-line/70 text-[#4d5649] hover:bg-line hover:text-ink"
+                  : `border-transparent hover:bg-line hover:text-ink ${empty ? "bg-line/40 text-[#5c6558]" : "bg-line/70 text-[#4d5649]"}`
               }`}
             >
               {t.label}{" "}
