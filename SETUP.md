@@ -122,6 +122,8 @@ and **Run**, before the new version of the app goes live. Run each file once, in
   who verified and when, and the rules that only researchers/admins can verify.
 - `0012_creative_adda.sql` (Creative Adda): creations (paintings, stories, poems, recordings), their files,
   the sightings that inspired them, and "This moved me". Safe to run again.
+- `0013_curiosity.sql` (Curiosity): questions raised by sightings, explorations with sources and how solid
+  they are, answer summaries anyone can improve (every version kept), and researcher checks. Safe to run again.
 
 ## Later phases
 

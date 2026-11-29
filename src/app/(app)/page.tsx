@@ -4,6 +4,7 @@ import { categoryCounts, listObservations } from "@/lib/observations";
 import { SightingFilters, readFilters } from "@/components/sighting-filters";
 import { ObservationCard } from "@/components/observation-card";
 import { creationsBySighting } from "@/lib/creations";
+import { questionCountsBySighting } from "@/lib/curiosity";
 import { Card, PageHeader } from "@/components/ui";
 
 export default async function HomePage({ searchParams }: PageProps<"/">) {
@@ -17,7 +18,10 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
     listObservations({ ...base, category: type === "all" ? undefined : type }),
     categoryCounts(base),
   ]);
-  const inspired = await creationsBySighting(observations.map((o) => o.id));
+  const [inspired, wondered] = await Promise.all([
+    creationsBySighting(observations.map((o) => o.id)),
+    questionCountsBySighting(observations.map((o) => o.id)),
+  ]);
   const filtered = type !== "all" || show !== "all";
 
   return (
@@ -42,7 +46,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         ) : (
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
             {observations.map((obs) => (
-              <ObservationCard key={obs.id} obs={obs} me={member.id} creations={inspired.get(obs.id)} />
+              <ObservationCard key={obs.id} obs={obs} me={member.id} creations={inspired.get(obs.id)} questions={wondered.get(obs.id)} />
             ))}
           </div>
         )}

@@ -13,6 +13,8 @@ import { SuggestForm } from "./suggest-form";
 import { acceptSuggestion, deleteSuggestion, markSure } from "./actions";
 import { ReviewBox } from "./review-box";
 import { creationsForSighting } from "@/lib/creations";
+import { questionsForSighting } from "@/lib/curiosity";
+import { statusLabel } from "@/lib/curiosity-topics";
 import { kindInfo } from "@/lib/creation-kinds";
 import { isReviewerRole } from "@/lib/id-status";
 
@@ -42,11 +44,12 @@ export default async function ObservationPage({ params, searchParams }: PageProp
   const { saved, links } = await searchParams;
   const [member, obs] = await Promise.all([getCurrentMember(), getObservation(id)]);
   if (!obs) notFound();
-  const [entries, myEntries, suggestions, creations] = await Promise.all([
+  const [entries, myEntries, suggestions, creations, questions] = await Promise.all([
     entriesForSighting(obs.id),
     myRecentEntries(member.id),
     suggestionsFor(obs.id),
     creationsForSighting(obs.id),
+    questionsForSighting(obs.id),
   ]);
   const linkable = myEntries.filter((e) => !entries.some((x) => x.id === e.id));
   const writeHref = `/journal/new?obs=${obs.id}`;
@@ -166,6 +169,38 @@ export default async function ObservationPage({ params, searchParams }: PageProp
             className="mt-3 inline-flex h-9 items-center rounded-full bg-forest-600 px-4 text-sm font-medium text-white hover:bg-forest-700"
           >
             {creations.length === 0 ? "Make something from it" : "Add your own creation"}
+          </Link>
+        </section>
+
+        <section className="rounded-xl border border-meadow-100 bg-meadow-50 p-4 text-sm">
+          {questions.length === 0 ? (
+            <>
+              <p className="font-serif text-lg font-medium text-meadow-800">Did it make you wonder?</p>
+              <p className="mt-1 text-meadow-800/90">Ask the team. Someone may know, or you can find out together in Curiosity.</p>
+            </>
+          ) : (
+            <>
+              <h2 className="font-serif text-lg font-medium text-meadow-800">Questions it raised</h2>
+              <ul className="mt-2 space-y-2">
+                {questions.map((q) => (
+                  <li key={q.id}>
+                    <Link href={`/curiosity/${q.id}`} className="block rounded-md bg-paper px-3 py-2 hover:ring-1 hover:ring-meadow-600">
+                      <span className="block font-serif font-semibold">{q.question}</span>
+                      <span className="block text-xs text-muted">
+                        {statusLabel(q.status)}
+                        {q.explorationCount ? `, ${q.explorationCount} exploration${q.explorationCount > 1 ? "s" : ""}` : ""}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <Link
+            href={`/curiosity/new?obs=${obs.id}`}
+            className="mt-3 inline-flex h-9 items-center rounded-full border border-meadow-600 bg-paper px-4 text-sm font-medium text-meadow-800 hover:bg-meadow-50"
+          >
+            This made me wonder…
           </Link>
         </section>
 

@@ -8,7 +8,7 @@ const LINKS = [
   { href: "/explore", label: "Explore" },
   { href: "/journal", label: "Journal" },
   { href: "/adda", label: "Adda" },
-  { href: "/stats", label: "Stats" },
+  { href: "/curiosity", label: "Curiosity" },
 ];
 
 /** `reviewWaiting` is set (a number) only for researchers and admins: it adds the Review link. */

@@ -1,0 +1,25 @@
+import { notFound, redirect } from "next/navigation";
+import { PageHeader } from "@/components/ui";
+import { getCurrentMember } from "@/lib/auth";
+import { getQuestion } from "@/lib/curiosity";
+import { toDaySighting } from "@/lib/journal";
+import { listObservations } from "@/lib/observations";
+import { QuestionForm } from "../../question-form";
+
+export default async function EditQuestionPage({ params }: PageProps<"/curiosity/[id]/edit">) {
+  const member = await getCurrentMember();
+  const { id } = await params;
+  const found = await getQuestion(id);
+  if (!found) notFound();
+  const q = found.question;
+  if (q.asker_id !== member.id) redirect(`/curiosity/${id}`);
+  const sightings = await listObservations({ ids: q.sightingIds }, 20);
+  return (
+    <>
+      <PageHeader title="Edit question" />
+      <QuestionForm
+        initial={{ id: q.id, question: q.question, details: q.details ?? "", topics: q.topics, sightings: sightings.map((s) => toDaySighting(s, member.id)) }}
+      />
+    </>
+  );
+}

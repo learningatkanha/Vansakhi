@@ -7,7 +7,8 @@ import { formatWhen } from "@/lib/media";
 export function StatusBadge({ status }: { status: IdStatus }) {
   const look = {
     verified: "bg-forest-600 text-white",
-    self_confirmed: "bg-forest-50 text-forest-800 ring-1 ring-inset ring-forest-100",
+    self_confirmed:
+      "bg-forest-50 text-forest-800 ring-1 ring-inset ring-forest-100",
     suggested: "bg-paper text-ink ring-1 ring-inset ring-line",
     needs_id: "bg-meadow-50 text-meadow-800 ring-1 ring-inset ring-meadow-100",
   }[status];
@@ -23,17 +24,21 @@ export function ObservationCard({
   obs,
   me,
   creations = [],
+  questions = 0,
 }: {
   obs: Observation;
   me: string;
   creations?: { id: string; title: string; kind: CreationKind }[];
+  questions?: number;
 }) {
   const inspiredLine =
     creations.length === 1
       ? `Inspired ${/^[aeiou]/i.test(kindInfo(creations[0].kind).short) ? "an" : "a"} ${kindInfo(creations[0].kind).short.toLowerCase()}: ${creations[0].title}`
       : `Inspired ${creations.length} creations`;
   const cover = obs.media[0];
-  const scientific = obs.species?.common_name ? obs.species.scientific_name : null;
+  const scientific = obs.species?.common_name
+    ? obs.species.scientific_name
+    : null;
   const place = obs.place_name?.split(",")[0];
   return (
     <Link
@@ -43,39 +48,76 @@ export function ObservationCard({
       <div className="relative aspect-[4/5] bg-wash">
         {cover?.url && cover.media_type === "photo" && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={cover.url} alt={obs.title} loading="lazy" className="h-full w-full object-cover" />
+          <img
+            src={cover.url}
+            alt={obs.title}
+            loading="lazy"
+            className="h-full w-full object-cover"
+          />
         )}
         {cover?.url && cover.media_type === "video" && (
-          <video src={`${cover.url}#t=0.5`} muted preload="metadata" className="h-full w-full object-cover" />
+          <video
+            src={`${cover.url}#t=0.5`}
+            muted
+            preload="metadata"
+            className="h-full w-full object-cover"
+          />
         )}
-        {!cover && <div className="flex h-full items-center justify-center text-sm text-muted">No photo</div>}
+        {!cover && (
+          <div className="flex h-full items-center justify-center text-sm text-muted">
+            No photo
+          </div>
+        )}
         <div className="absolute left-2.5 top-2.5">
           <StatusBadge status={obs.id_status} />
         </div>
-        {creations.length > 0 && (
-          <div className="absolute right-2.5 top-2.5">
-            <span
-              title={`Inspired ${creations.length} creation${creations.length > 1 ? "s" : ""} in the Creative Adda`}
-              className="specimen-tag bg-paper text-forest-800 ring-1 ring-inset ring-forest-100"
-            >
-              ✎ {creations.length}
-            </span>
+        {(creations.length > 0 || questions > 0) && (
+          <div className="absolute right-2.5 top-2.5 flex flex-col items-end gap-1">
+            {questions > 0 && (
+              <span
+                title={`Raised ${questions} question${questions > 1 ? "s" : ""} in Curiosity`}
+                className="specimen-tag bg-meadow-50 text-meadow-800 ring-1 ring-inset ring-meadow-100"
+              >
+                ? {questions}
+              </span>
+            )}
+            {creations.length > 0 && (
+              <span
+                title={`Inspired ${creations.length} creation${creations.length > 1 ? "s" : ""} in the Creative Adda`}
+                className="specimen-tag bg-paper text-forest-800 ring-1 ring-inset ring-forest-100"
+              >
+                ✎ {creations.length}
+              </span>
+            )}
           </div>
         )}
         {cover?.media_type === "video" && (
-          <span className="absolute bottom-2.5 right-2.5 rounded-full bg-black/60 px-2 py-0.5 text-xs text-white">▶ Video</span>
+          <span className="absolute bottom-2.5 right-2.5 rounded-full bg-black/60 px-2 py-0.5 text-xs text-white">
+            ▶ Video
+          </span>
         )}
       </div>
       <div className="flex-1 px-3 pb-3 pt-2.5">
-        <p className="font-serif text-[1.15rem] font-semibold leading-snug group-hover:text-forest-700">{obs.title}</p>
-        {scientific && <p className="font-serif text-sm italic text-muted">{scientific}</p>}
+        <p className="font-serif text-[1.15rem] font-semibold leading-snug group-hover:text-forest-700">
+          {obs.title}
+        </p>
+        {scientific && (
+          <p className="font-serif text-sm italic text-muted">{scientific}</p>
+        )}
         <p className="mt-1.5 text-[13px] leading-snug text-muted">
           {formatWhen(obs.observed_at, false)}
           {place ? `, ${place}` : ""}
         </p>
-        <p className="text-[13px] leading-snug text-muted">{obs.observer_id === me ? "You" : (obs.observer?.name ?? "A teammate")}</p>
+        <p className="text-[13px] leading-snug text-muted">
+          {obs.observer_id === me
+            ? "You"
+            : (obs.observer?.name ?? "A teammate")}
+        </p>
         {creations.length > 0 && (
-          <p className="mt-2 truncate border-t border-line pt-2 text-[13px] text-forest-800" title={creations.map((c) => c.title).join(", ")}>
+          <p
+            className="mt-2 truncate border-t border-line pt-2 text-[13px] text-forest-800"
+            title={creations.map((c) => c.title).join(", ")}
+          >
             ✎ {inspiredLine}
           </p>
         )}

@@ -1,12 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { AudioInput, type AudioValue } from "@/components/audio-input";
 import { MediaUploader, type UploadItem } from "@/components/media-uploader";
 import { Button, Input, Label } from "@/components/ui";
 import { KINDS, isWritten, type CreationKind } from "@/lib/creation-kinds";
 import type { DaySighting } from "@/lib/journal";
-import { findSightings } from "../journal/actions";
+import { SightingChooser } from "@/components/sighting-chooser";
 import { saveCreation, type CreationInput, type CreationSaveState } from "./actions";
 
 export type CreationInitial = {
@@ -21,8 +21,6 @@ export type CreationInitial = {
   sightings: DaySighting[];
 };
 
-const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-
 export function CreationForm({ initial }: { initial: CreationInitial }) {
   const [state, action, pending] = useActionState<CreationSaveState, FormData>(saveCreation, {});
   const [kind, setKind] = useState<CreationKind | null>(initial.kind);
@@ -33,25 +31,6 @@ export function CreationForm({ initial }: { initial: CreationInitial }) {
   const [audio, setAudio] = useState<AudioValue | null>(initial.audio);
   const [audioBusy, setAudioBusy] = useState(false);
   const [sightings, setSightings] = useState<DaySighting[]>(initial.sightings);
-  const [query, setQuery] = useState("");
-  const [found, setFound] = useState<DaySighting[] | null>(null);
-  const [searching, setSearching] = useState(false);
-
-  // Search the team's sightings from any day, a moment after typing stops.
-  useEffect(() => {
-    if (!searching) return;
-    let live = true;
-    const t = setTimeout(() => {
-      findSightings(query.trim(), today())
-        .then((list) => live && setFound(list))
-        .catch(() => live && setFound([]));
-    }, 300);
-    return () => {
-      live = false;
-      clearTimeout(t);
-    };
-  }, [query, searching]);
-
   const info = KINDS.find((k) => k.key === kind);
   const usesPhotos = kind === "painting" || kind === "other";
   const usesAudio = kind === "audio_story" || kind === "audio_poem" || kind === "other";
@@ -155,81 +134,10 @@ export function CreationForm({ initial }: { initial: CreationInitial }) {
 
           <div>
             <p className="mb-1.5 text-sm font-medium">Inspired by</p>
-            {sightings.length === 0 ? (
+            {sightings.length === 0 && (
               <p className="mb-2 text-sm text-muted">Kanha in general. Add sightings below if a particular moment inspired it.</p>
-            ) : (
-              <ul className="mb-2 flex flex-wrap gap-2">
-                {sightings.map((s) => (
-                  <li key={s.id} className="flex items-center gap-2 rounded-full border border-forest-600 bg-forest-50 py-1 pl-1 pr-3 text-sm">
-                    {s.thumb ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={s.thumb} alt="" className="h-7 w-7 rounded-full object-cover" />
-                    ) : (
-                      <span className="h-7 w-7 rounded-full bg-wash" />
-                    )}
-                    <span className="max-w-48 truncate">{s.title}</span>
-                    <button
-                      type="button"
-                      aria-label={`Remove ${s.title}`}
-                      onClick={() => setSightings((x) => x.filter((y) => y.id !== s.id))}
-                      className="text-muted hover:text-red-700"
-                    >
-                      ×
-                    </button>
-                  </li>
-                ))}
-              </ul>
             )}
-            <div className="relative">
-              <Input
-                type="search"
-                value={query}
-                autoComplete="off"
-                placeholder="Find a sighting by name or place, anyone's"
-                onFocus={() => setSearching(true)}
-                onBlur={() => setTimeout(() => setSearching(false), 150)}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setSearching(true);
-                }}
-                onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
-              />
-              {searching && (
-                <ul className="absolute inset-x-0 top-11 z-20 max-h-72 overflow-y-auto rounded-lg border border-line bg-paper p-1.5 shadow-lg">
-                  {found === null && <li className="p-1.5 text-sm text-muted">Looking…</li>}
-                  {found?.length === 0 && <li className="p-1.5 text-sm text-muted">No sightings match.</li>}
-                  {found?.map((s) => {
-                    const on = sightings.some((x) => x.id === s.id);
-                    return (
-                      <li key={s.id}>
-                        <button
-                          type="button"
-                          onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => setSightings((x) => (on ? x.filter((y) => y.id !== s.id) : [...x, s]))}
-                          className={`flex w-full items-center gap-2 rounded-md p-1.5 text-left text-sm ${on ? "bg-forest-50" : "hover:bg-wash"}`}
-                        >
-                          {s.thumb ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={s.thumb} alt="" className="h-9 w-9 shrink-0 rounded object-cover" />
-                          ) : (
-                            <span className="h-9 w-9 shrink-0 rounded bg-wash" />
-                          )}
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate font-medium">{s.title}</span>
-                            <span className="block truncate text-xs text-muted">
-                              {s.when}
-                              {s.place ? `, ${s.place}` : ""}
-                              {s.by ? `, ${s.by}` : ""}
-                            </span>
-                          </span>
-                          <span className={`text-xs ${on ? "font-medium text-forest-700" : "text-muted"}`}>{on ? "✓ Added" : "Add"}</span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
+            <SightingChooser value={sightings} onChange={setSightings} />
           </div>
 
           {state.error && <p className="text-sm text-red-700">{state.error}</p>}
