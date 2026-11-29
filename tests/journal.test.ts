@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { instants, monthRange, readRange, seasonRange } from "../src/lib/date-range.ts";
 import { categoryOf } from "../src/lib/categories.ts";
 import { statusAfterNaming } from "../src/lib/id-status.ts";
 import { hasHevcMarker } from "../src/lib/video-check.ts";
@@ -147,4 +148,23 @@ test("categoryOf sorts species into the type tabs", () => {
   assert.equal(categoryOf({ group_name: "Magnoliopsida" }), "plants");
   assert.equal(categoryOf({ group_name: "Gastropoda" }), "others"); // snails
   assert.equal(categoryOf({ group_name: null }), "others");
+});
+
+test("date ranges: months, Kanha seasons and from/to", () => {
+  assert.deepEqual(monthRange("2026-10"), { from: "2026-10-01", to: "2026-10-31", label: "October 2026" });
+  assert.equal(monthRange("2028-02")?.to, "2028-02-29"); // leap year
+  // On 29 Nov 2026: this winter has begun; the latest monsoon and summer were this year.
+  assert.deepEqual([seasonRange("winter", "2026-11-29").from, seasonRange("winter", "2026-11-29").to], ["2026-11-01", "2027-02-28"]);
+  assert.equal(seasonRange("monsoon", "2026-11-29").from, "2026-07-01");
+  // In May 2027, the latest winter was Nov 2026–Feb 2027, and the latest monsoon was in 2026.
+  assert.equal(seasonRange("winter", "2027-05-10").from, "2026-11-01");
+  assert.equal(seasonRange("monsoon", "2027-05-10").from, "2026-07-01");
+  assert.equal(seasonRange("summer", "2027-05-10").from, "2027-03-01");
+  assert.deepEqual(readRange({ from: "2026-10-31", to: "2026-10-01" }, "2026-11-29")?.from, "2026-10-01"); // swapped
+  assert.equal(readRange({}, "2026-11-29"), null);
+  // A day range covers the whole India day.
+  assert.deepEqual(instants({ from: "2026-10-01", to: "2026-10-01", label: "" }), {
+    from: "2026-09-30T18:30:00.000Z",
+    to: "2026-10-01T18:30:00.000Z",
+  });
 });

@@ -61,9 +61,16 @@ async function shape(r: Row): Promise<Creation> {
 }
 
 /** The gallery, newest first; optionally one tab (Paintings, Stories, Poems, Audio, Others). */
-export async function listCreations(tab: KindTab = "all", limit = 60): Promise<Creation[]> {
+export async function listCreations(
+  tab: KindTab = "all",
+  limit = 60,
+  f: { q?: string; between?: { from: string; to: string } } = {},
+): Promise<Creation[]> {
   const supabase = await createClient();
   let query = supabase.from("creations").select(FIELDS).order("created_at", { ascending: false }).limit(limit);
+  if (f.between) query = query.gte("created_at", f.between.from).lt("created_at", f.between.to);
+  const words = (f.q ?? "").replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+  if (words) query = query.or(`title.ilike.%${words}%,text_body.ilike.%${words}%`);
   if (tab !== "all") query = query.in("kind", Object.keys(KIND_GROUP).filter((k) => KIND_GROUP[k as CreationKind] === tab));
   const { data, error } = await query;
   if (error) {

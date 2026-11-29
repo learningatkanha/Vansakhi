@@ -11,13 +11,32 @@ import { creationsBySighting } from "@/lib/creations";
 import { questionCountsBySighting } from "@/lib/curiosity";
 import { SightingFilters, readFilters } from "@/components/sighting-filters";
 import { ExploreSpecies } from "./explore-species";
+import { SearchResults } from "./search-results";
+import { SearchBar } from "@/components/search-bar";
+import { readRange, todayIST } from "@/lib/date-range";
 import { isReviewerRole } from "@/lib/id-status";
 
 export default async function ExplorePage({
   searchParams,
 }: PageProps<"/explore">) {
   const member = await getCurrentMember();
-  const { type, show } = readFilters(await searchParams);
+  const sp = await searchParams;
+  const today = todayIST();
+  const range = readRange(sp, today);
+  const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 80) : "";
+
+  // Searching (words and/or dates): one set of results across sightings, questions, creations and journal.
+  if (q || range) {
+    return (
+      <>
+        <PageHeader title="Explore" />
+        <SearchBar action="/explore" q={q} range={range} today={today} placeholder="Search sightings, questions, creations and journal entries" />
+        <SearchResults member={member} q={q} range={range} tab={typeof sp.in === "string" ? sp.in : undefined} />
+      </>
+    );
+  }
+
+  const { type, show } = readFilters(sp);
   const base = {
     needsId: show === "needs-id",
     observerId: show === "mine" ? member.id : undefined,
@@ -45,6 +64,7 @@ export default async function ExplorePage({
   return (
     <>
       <PageHeader title="Explore" />
+      <SearchBar action="/explore" q="" range={null} today={today} placeholder="Search sightings, questions, creations and journal entries" />
       <Card className="mb-8 max-w-xl">
         <Label htmlFor="species">Look up any species</Label>
         <ExploreSpecies

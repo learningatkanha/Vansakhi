@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { FolderTabs } from "@/components/folder-tabs";
 import { Card, PageHeader } from "@/components/ui";
-import { inspiringSightings } from "@/lib/creations";
+import { QuestionList } from "@/components/question-list";
+import { SearchBar } from "@/components/search-bar";
+import { instants, readRange, todayIST } from "@/lib/date-range";
 import { listQuestions, questionCounts } from "@/lib/curiosity";
-import { STATUSES, TOPICS, isTopic, topicLabel, type QuestionStatus } from "@/lib/curiosity-topics";
-import { formatWhen } from "@/lib/media";
-import { StatusTag } from "./status-tag";
+import { STATUSES, TOPICS, isTopic, type QuestionStatus } from "@/lib/curiosity-topics";
 
 /** Curiosity: the team's questions and what we've found, searchable by everyone. */
 export default async function CuriosityPage({ searchParams }: PageProps<"/curiosity">) {
@@ -13,9 +13,12 @@ export default async function CuriosityPage({ searchParams }: PageProps<"/curios
   const status = STATUSES.find((s) => s.key === sp.show)?.key as QuestionStatus | undefined;
   const topic = isTopic(sp.topic) ? sp.topic : undefined;
   const q = typeof sp.q === "string" ? sp.q.slice(0, 80) : "";
-  const [questions, counts] = await Promise.all([listQuestions({ status, topic, q }), questionCounts()]);
-  const sightings = await inspiringSightings([...new Set(questions.map((x) => x.sightingIds[0]).filter(Boolean))]);
-  const photoOf = new Map(sightings.map((s) => [s.id, s.photo]));
+  const today = todayIST();
+  const range = readRange(sp, today);
+  const [questions, counts] = await Promise.all([
+    listQuestions({ status, topic, q, between: range ? instants(range) : undefined }),
+    questionCounts(),
+  ]);
 
   const href = (o: { show?: string; topic?: string; q?: string }) => {
     const p = new URLSearchParams();
@@ -23,6 +26,10 @@ export default async function CuriosityPage({ searchParams }: PageProps<"/curios
     if (next.show) p.set("show", next.show);
     if (next.topic) p.set("topic", next.topic);
     if (next.q) p.set("q", next.q);
+    if (range) {
+      p.set("from", range.from);
+      p.set("to", range.to);
+    }
     const s = p.toString();
     return s ? `/curiosity?${s}` : "/curiosity";
   };
@@ -38,21 +45,14 @@ export default async function CuriosityPage({ searchParams }: PageProps<"/curios
         What our sightings made us wonder, and what we found out. Ask, explore, answer.
       </p>
 
-      <form action="/curiosity" className="mb-5 flex max-w-2xl gap-2">
-        {status && <input type="hidden" name="show" value={status} />}
-        {topic && <input type="hidden" name="topic" value={topic} />}
-        <input
-          type="search"
-          name="q"
-          defaultValue={q}
-          placeholder="Search questions, answers and explorations"
-          aria-label="Search Curiosity"
-          className="h-11 flex-1 rounded-full border border-line bg-paper px-5 outline-none focus:border-forest-600 focus:ring-2 focus:ring-forest-100"
-        />
-        <button type="submit" className="h-11 rounded-full bg-ink px-5 text-sm font-medium text-paper hover:bg-forest-800">
-          Search
-        </button>
-      </form>
+      <SearchBar
+        action="/curiosity"
+        q={q}
+        range={range}
+        today={today}
+        keep={{ show: status, topic }}
+        placeholder="Search questions, answers and explorations"
+      />
 
       <div className="mb-5 flex flex-wrap gap-2 text-sm">
         <Link href={href({ topic: "" })} className={`rounded-full border px-3 py-1 ${!topic ? "border-forest-600 bg-forest-50 font-medium" : "border-line bg-paper text-muted hover:text-ink"}`}>
@@ -89,44 +89,13 @@ export default async function CuriosityPage({ searchParams }: PageProps<"/curios
         )}
         {questions.length === 0 ? (
           <Card className="border-0 py-12 text-center">
-            <p className="font-serif text-xl font-medium">{q || topic || status ? "Nothing matches yet" : "Ask the first question"}</p>
+            <p className="font-serif text-xl font-medium">{q || topic || status || range ? "Nothing matches yet" : "Ask the first question"}</p>
             <p className="mx-auto mt-2 max-w-md text-sm text-muted">
               Open any sighting and tap &ldquo;This made me wonder…&rdquo;, or ask one here.
             </p>
           </Card>
         ) : (
-          <ul className="divide-y divide-line">
-            {questions.map((x) => {
-              const photo = x.sightingIds[0] ? photoOf.get(x.sightingIds[0]) : null;
-              return (
-                <li key={x.id}>
-                  <Link href={`/curiosity/${x.id}`} className="group flex gap-4 py-4">
-                    {photo ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={photo} alt="" className="h-16 w-16 shrink-0 rounded-md object-cover sm:h-20 sm:w-20" />
-                    ) : (
-                      <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-md bg-wash font-serif text-3xl text-muted sm:h-20 sm:w-20" aria-hidden>
-                        ?
-                      </span>
-                    )}
-                    <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-2">
-                        <StatusTag status={x.status} />
-                        {x.checked_at && <span className="text-xs text-forest-700">✓ Checked by a researcher</span>}
-                      </span>
-                      <span className="mt-1 block font-serif text-lg font-semibold leading-snug group-hover:text-forest-700">{x.question}</span>
-                      {x.summary && <span className="mt-0.5 line-clamp-2 block text-sm text-ink/80">{x.summary}</span>}
-                      <span className="mt-1 block text-xs text-muted">
-                        {x.asker?.name ?? "A teammate"}, {formatWhen(x.created_at, false)}
-                        {x.explorationCount ? `. ${x.explorationCount} exploration${x.explorationCount > 1 ? "s" : ""}` : ""}
-                        {x.topics.length ? `. ${x.topics.map(topicLabel).join(", ")}` : ""}
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          <QuestionList questions={questions} />
         )}
       </FolderTabs>
     </>

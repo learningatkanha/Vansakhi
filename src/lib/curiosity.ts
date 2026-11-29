@@ -58,11 +58,15 @@ const clean = (q: string) => q.replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(/\s+/
  * Questions for the Curiosity page, newest first. `q` searches the question, details, answer and every
  * exploration (English or Hindi).
  */
-export async function listQuestions(f: { status?: QuestionStatus; topic?: Topic; q?: string } = {}, limit = 60): Promise<Question[]> {
+export async function listQuestions(
+  f: { status?: QuestionStatus; topic?: Topic; q?: string; between?: { from: string; to: string } } = {},
+  limit = 60,
+): Promise<Question[]> {
   const supabase = await createClient();
   let query = supabase.from("questions").select(FIELDS).order("created_at", { ascending: false }).limit(limit);
   if (f.status) query = query.eq("status", f.status);
   if (f.topic) query = query.contains("topics", [f.topic]);
+  if (f.between) query = query.gte("created_at", f.between.from).lt("created_at", f.between.to);
   const words = clean(f.q ?? "");
   if (words) {
     const like = `%${words}%`;

@@ -68,7 +68,18 @@ export type Entry = {
   observationIds: string[];
 };
 
-export type JournalFilter = { scope: "mine" | "team"; memberId: string; isAdmin?: boolean; q?: string; tag?: string; month?: string; observationId?: string };
+/** scope "all": your entries and every entry you may see (search in Explore). from/to: India days, inclusive. */
+export type JournalFilter = {
+  scope: "mine" | "team" | "all";
+  memberId: string;
+  isAdmin?: boolean;
+  q?: string;
+  tag?: string;
+  month?: string;
+  observationId?: string;
+  from?: string;
+  to?: string;
+};
 
 /** Entries for the journal timeline, newest first. Row-level security keeps other people's private entries out (except for the admin). */
 export async function listEntries(f: JournalFilter): Promise<EntrySummary[]> {
@@ -92,7 +103,9 @@ export async function listEntries(f: JournalFilter): Promise<EntrySummary[]> {
 
   // Team view: other people's shared entries; the admin sees their private ones too.
   if (f.scope === "mine") query = query.eq("owner_id", f.memberId);
-  else {
+  else if (f.scope === "all") {
+    // Row-level security already limits this to your own entries and those you may see.
+  } else {
     query = query.neq("owner_id", f.memberId);
     if (!f.isAdmin) query = query.eq("is_shared", true);
   }
@@ -107,6 +120,8 @@ export async function listEntries(f: JournalFilter): Promise<EntrySummary[]> {
     const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
     query = query.gte("entry_date", `${f.month}-01`).lt("entry_date", `${next}-01`);
   }
+  if (f.from) query = query.gte("entry_date", f.from);
+  if (f.to) query = query.lte("entry_date", f.to);
 
   const { data, error } = await query;
   if (error) throw new Error(error.message);

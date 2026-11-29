@@ -92,7 +92,12 @@ export function cleanSearch(q: string) {
  * (empty `q` = all). Your teammates' sightings are included (the database's privacy rules decide what you can see).
  * Newest first; or, given a `day`, that day's first and then the nearest days.
  */
-export async function searchObservations(q: string, limit = 20, day?: { from: string; to: string }) {
+export async function searchObservations(
+  q: string,
+  limit = 20,
+  day?: { from: string; to: string },
+  between?: { from: string; to: string },
+) {
   const words = cleanSearch(q);
   const supabase = await createClient();
   let match: string | null = null;
@@ -109,7 +114,8 @@ export async function searchObservations(q: string, limit = 20, day?: { from: st
     match = conditions.join(",");
   }
   const base = () => {
-    const query = supabase.from("observations").select(FIELDS);
+    let query = supabase.from("observations").select(FIELDS);
+    if (between) query = query.gte("observed_at", between.from).lt("observed_at", between.to);
     return match ? query.or(match) : query;
   };
   const rows = async (query: ReturnType<typeof base>) => {
