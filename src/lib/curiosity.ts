@@ -2,7 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { Confidence, QuestionStatus, Topic } from "@/lib/curiosity-topics";
 
-/** Curiosity: questions raised by sightings, the team's explorations, and answer summaries. */
+/** Curiosity: questions raised by sightings and the team's explorations (one can be pinned as "Best so far"). */
 
 export type Question = {
   id: string;
@@ -11,13 +11,10 @@ export type Question = {
   details: string | null;
   topics: Topic[];
   status: QuestionStatus;
-  summary: string | null;
-  summary_at: string | null;
-  checked_at: string | null;
+  pinned_exploration_id: string | null;
   created_at: string;
   asker: { name: string | null } | null;
-  summarizer: { name: string | null } | null;
-  checker: { name: string | null } | null;
+  pinned: { body: string } | null; // the "Best so far" exploration, for list previews
   sightingIds: string[];
   explorationCount: number;
 };
@@ -35,9 +32,9 @@ export type Exploration = {
 };
 
 const FIELDS = `
-  id, asker_id, question, details, topics, status, summary, summary_at, checked_at, created_at,
-  asker:asker_id (name), summarizer:summary_by (name), checker:checked_by (name),
-  question_links (observation_id), explorations (id)
+  id, asker_id, question, details, topics, status, pinned_exploration_id, created_at,
+  asker:asker_id (name), pinned:explorations!questions_pinned_exploration_id_fkey (body),
+  question_links (observation_id), explorations!explorations_question_id_fkey (id)
 `;
 
 type Row = Omit<Question, "sightingIds" | "explorationCount"> & {
@@ -55,7 +52,7 @@ const shape = ({ question_links, explorations, ...q }: Row): Question => ({
 const clean = (q: string) => q.replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 80);
 
 /**
- * Questions for the Curiosity page, newest first. `q` searches the question, details, answer and every
+ * Questions for the Curiosity page, newest first. `q` searches the question, details and every
  * exploration (English or Hindi).
  */
 export async function listQuestions(
@@ -72,7 +69,7 @@ export async function listQuestions(
     const like = `%${words}%`;
     const { data: hits } = await supabase.from("explorations").select("question_id").or(`body.ilike.${like},sources.ilike.${like}`).limit(500);
     const ids = [...new Set((hits ?? []).map((h: { question_id: string }) => h.question_id))];
-    const conditions = [`question.ilike.${like}`, `details.ilike.${like}`, `summary.ilike.${like}`];
+    const conditions = [`question.ilike.${like}`, `details.ilike.${like}`];
     if (ids.length) conditions.push(`id.in.(${ids.join(",")})`);
     query = query.or(conditions.join(","));
   }
@@ -87,7 +84,7 @@ export async function listQuestions(
 export async function questionCounts(): Promise<Record<"all" | QuestionStatus, number>> {
   const supabase = await createClient();
   const { data } = await supabase.from("questions").select("status").limit(10000);
-  const c = { all: 0, open: 0, exploring: 0, answered: 0 };
+  const c = { all: 0, open: 0, exploring: 0 };
   for (const r of (data ?? []) as { status: QuestionStatus }[]) {
     c.all++;
     c[r.status]++;
@@ -95,40 +92,25 @@ export async function questionCounts(): Promise<Record<"all" | QuestionStatus, n
   return c;
 }
 
-export async function getQuestion(id: string): Promise<{ question: Question; explorations: Exploration[]; versions: number } | null> {
+export async function getQuestion(id: string): Promise<{ question: Question; explorations: Exploration[] } | null> {
   const supabase = await createClient();
   const { data, error } = await supabase.from("questions").select(FIELDS).eq("id", id).maybeSingle();
   if (error) console.error("get question:", error.message);
   if (!data) return null;
-  const [{ data: ex }, { count }] = await Promise.all([
-    supabase
-      .from("explorations")
-      .select("id, author_id, body, sources, confidence, created_at, updated_at, author:author_id (name), exploration_links (observation_id)")
-      .eq("question_id", id)
-      .order("created_at", { ascending: true }),
-    supabase.from("question_summary_history").select("id", { count: "exact", head: true }).eq("question_id", id),
-  ]);
-  type ExRow = Omit<Exploration, "sightingIds"> & { exploration_links: { observation_id: string }[] };
-  return {
-    question: shape(data as unknown as Row),
-    explorations: ((ex ?? []) as unknown as ExRow[]).map(({ exploration_links, ...e }) => ({
-      ...e,
-      sightingIds: exploration_links.map((l) => l.observation_id),
-    })),
-    versions: count ?? 0,
-  };
-}
-
-export type SummaryVersion = { id: number; summary: string | null; edited_at: string; editor: { name: string | null } | null };
-
-export async function summaryHistory(id: string): Promise<SummaryVersion[]> {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("question_summary_history")
-    .select("id, summary, edited_at, editor:edited_by (name)")
+  const { data: ex } = await supabase
+    .from("explorations")
+    .select("id, author_id, body, sources, confidence, created_at, updated_at, author:author_id (name), exploration_links (observation_id)")
     .eq("question_id", id)
-    .order("edited_at", { ascending: false });
-  return (data ?? []) as unknown as SummaryVersion[];
+    .order("created_at", { ascending: true });
+  type ExRow = Omit<Exploration, "sightingIds"> & { exploration_links: { observation_id: string }[] };
+  const question = shape(data as unknown as Row);
+  const explorations = ((ex ?? []) as unknown as ExRow[]).map(({ exploration_links, ...e }) => ({
+    ...e,
+    sightingIds: exploration_links.map((l) => l.observation_id),
+  }));
+  // "Best so far" first, then the rest in the order they were added.
+  explorations.sort((a, b) => Number(b.id === question.pinned_exploration_id) - Number(a.id === question.pinned_exploration_id));
+  return { question, explorations };
 }
 
 /** Questions a sighting raised (for the sighting page). */

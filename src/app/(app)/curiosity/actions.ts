@@ -119,30 +119,15 @@ export async function deleteExploration(formData: FormData) {
   revalidatePath(`/curiosity/${questionId}`);
 }
 
-/** Anyone with answers writes or improves the answer summary. Every version is kept. */
-export async function saveSummary(_prev: FormState, formData: FormData): Promise<FormState> {
+/** Researchers and the admin pin an exploration as "Best so far" (or unpin it). */
+export async function pinExploration(formData: FormData) {
   await getCurrentMember();
+  const questionId = String(formData.get("questionId") ?? "");
   const id = String(formData.get("id") ?? "");
-  if (!UUID.test(id)) return { error: "Missing question." };
-  const summary = text(formData.get("summary"), 20000);
+  if (!UUID.test(questionId) || (id && !UUID.test(id))) return;
   const supabase = await createClient();
-  const { data: ok, error } = await supabase.rpc("save_question_summary", { p_id: id, p_summary: summary });
-  if (error || !ok) {
-    console.error("save summary:", error?.message ?? "not allowed");
-    return { error: "Could not save the answer. Please try again." };
-  }
-  revalidatePath(`/curiosity/${id}`);
+  const { error } = await supabase.rpc("pin_exploration", { p_question: questionId, p_exploration: id || null });
+  if (error) console.error("pin exploration:", error.message);
+  revalidatePath(`/curiosity/${questionId}`);
   revalidatePath("/curiosity");
-  return { done: true };
-}
-
-/** Researchers and admins mark the answer checked, or take it back. */
-export async function setChecked(formData: FormData) {
-  await getCurrentMember();
-  const id = String(formData.get("id") ?? "");
-  if (!UUID.test(id)) return;
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("check_question_answer", { p_id: id, p_checked: formData.get("checked") === "1" });
-  if (error) console.error("check answer:", error.message);
-  revalidatePath(`/curiosity/${id}`);
 }

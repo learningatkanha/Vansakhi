@@ -7,11 +7,9 @@ import { statusLabel, topicLabel } from "@/lib/curiosity-topics";
 import { isReviewerRole } from "@/lib/id-status";
 import type { DaySighting } from "@/lib/journal";
 import { formatWhen } from "@/lib/media";
-import { setChecked } from "../actions";
 import { DeleteQuestionButton } from "../delete-question";
 import { ExplorationForm } from "../exploration-form";
 import { ExplorationItem } from "../exploration-item";
-import { SummaryForm } from "../summary-form";
 import { ReportButton } from "@/components/report-button";
 import { StatusTag } from "../status-tag";
 
@@ -24,13 +22,13 @@ const asDay = (s: InspiringSighting, me: string): DaySighting => ({
   by: s.observer_id === me ? null : (s.observer_name ?? "a teammate"),
 });
 
-/** A question as an encyclopedia entry: the question, the answer on top, the sightings, and the research trail. */
+/** A question as an encyclopedia entry: the question, the sightings, and the explorations ("Best so far" first). */
 export default async function QuestionPage({ params }: PageProps<"/curiosity/[id]">) {
   const member = await getCurrentMember();
   const { id } = await params;
   const found = await getQuestion(id);
   if (!found) notFound();
-  const { question: q, explorations, versions } = found;
+  const { question: q, explorations } = found;
   const sightings = await inspiringSightings([...new Set([...q.sightingIds, ...explorations.flatMap((e) => e.sightingIds)])]);
   const byId = new Map(sightings.map((s) => [s.id, s]));
   const raisedBy = q.sightingIds.flatMap((s) => byId.get(s) ?? []);
@@ -88,52 +86,15 @@ export default async function QuestionPage({ params }: PageProps<"/curiosity/[id
         </ul>
       )}
 
-      {/* The answer */}
-      <section className={`mt-8 rounded-xl border p-5 sm:p-6 ${q.summary ? "border-forest-600 bg-paper" : "border-dashed border-line bg-paper"}`}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-serif text-xl font-medium">The answer so far</h2>
-          {q.checked_at && (
-            <span className="specimen-tag bg-forest-600 text-white">Checked by {q.checker?.name ?? "a researcher"}</span>
-          )}
-        </div>
-        {q.summary ? (
-          <>
-            <div className="mt-3 whitespace-pre-line font-serif text-[18px] leading-[1.8]">{q.summary}</div>
-            <p className="mt-3 text-xs text-muted">
-              Last written by {q.summarizer?.name ?? "a teammate"}
-              {q.summary_at ? `, ${formatWhen(q.summary_at, false)}` : ""}.{" "}
-              {versions > 1 && (
-                <Link href={`/curiosity/${q.id}/history`} className="text-forest-700 hover:underline">
-                  See all {versions} versions
-                </Link>
-              )}
-            </p>
-          </>
-        ) : (
-          <p className="mt-2 text-muted">
-            No answer yet. When the explorations below point somewhere, anyone can write a short answer here.
-          </p>
-        )}
-        <div className="mt-4 flex flex-wrap items-center gap-4">
-          <SummaryForm id={q.id} current={q.summary} />
-          {reviewer && q.summary && (
-            <form action={setChecked}>
-              <input type="hidden" name="id" value={q.id} />
-              <input type="hidden" name="checked" value={q.checked_at ? "0" : "1"} />
-              <button type="submit" className="text-sm font-medium text-forest-700 hover:underline">
-                {q.checked_at ? "Take back the check" : "✓ Mark as checked by a researcher"}
-              </button>
-            </form>
-          )}
-        </div>
-      </section>
-
       {/* The research trail */}
       <section className="mt-10">
         <h2 className="font-serif text-xl font-medium">
           Explorations{explorations.length ? <span className="ml-2 text-base text-muted">{explorations.length}</span> : null}
         </h2>
         {explorations.length === 0 && <p className="mt-1 text-muted">Nobody has explored this yet. Be the first: a hunch is welcome.</p>}
+        {explorations.length > 1 && !q.pinned_exploration_id && reviewer && (
+          <p className="mt-1 text-sm text-muted">Researchers: pin the most helpful exploration as &ldquo;Best so far&rdquo; so it shows first.</p>
+        )}
         <div className="mt-4 space-y-4">
           {explorations.map((e) => (
             <ExplorationItem
@@ -147,6 +108,8 @@ export default async function QuestionPage({ params }: PageProps<"/curiosity/[id
                 byLine: `${nameOf(e.author_id, e.author?.name).replace(/^you$/, "You")}, ${formatWhen(e.created_at, false)}`,
                 mine: e.author_id === member.id,
                 canDelete: e.author_id === member.id || admin,
+                pinned: e.id === q.pinned_exploration_id,
+                canPin: reviewer,
                 evidence: e.sightingIds.flatMap((s) => (byId.get(s) ? [asDay(byId.get(s)!, member.id)] : [])),
               }}
             />

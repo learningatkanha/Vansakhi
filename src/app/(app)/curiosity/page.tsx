@@ -39,7 +39,7 @@ export default async function CuriosityPage({ searchParams }: PageProps<"/curios
         </Link>
       </PageHeader>
       <p className="-mt-3 mb-5 max-w-2xl font-serif text-lg italic text-muted">
-        What our sightings made us wonder, and what we found out. Ask, explore, answer.
+        What our sightings made us wonder, and what we found out. Ask, and explore together.
       </p>
 
       <SearchBar
@@ -48,7 +48,7 @@ export default async function CuriosityPage({ searchParams }: PageProps<"/curios
         range={range}
         today={today}
         keep={{ show: status, topic }}
-        placeholder="Search questions, answers and explorations"
+        placeholder="Search questions and explorations"
       />
 
       <div className="mb-5 flex flex-wrap gap-2 text-sm">

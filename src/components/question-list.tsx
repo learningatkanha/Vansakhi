@@ -5,7 +5,7 @@ import { topicLabel } from "@/lib/curiosity-topics";
 import { formatWhen } from "@/lib/media";
 import { StatusTag } from "@/app/(app)/curiosity/status-tag";
 
-/** Questions as a list: sighting photo, status, the question, the start of its answer, who and when. */
+/** Questions as a list: sighting photo, status, the question, the start of its "Best so far" exploration, who and when. */
 export async function QuestionList({ questions }: { questions: Question[] }) {
   const sightings = await inspiringSightings([...new Set(questions.map((x) => x.sightingIds[0]).filter(Boolean))]);
   const photoOf = new Map(sightings.map((s) => [s.id, s.photo]));
@@ -27,10 +27,9 @@ export async function QuestionList({ questions }: { questions: Question[] }) {
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-2">
                   <StatusTag status={x.status} />
-                  {x.checked_at && <span className="text-xs text-forest-700">✓ Checked by a researcher</span>}
                 </span>
                 <span className="mt-1 block font-serif text-lg font-semibold leading-snug group-hover:text-forest-700">{x.question}</span>
-                {x.summary && <span className="mt-0.5 line-clamp-2 block text-sm text-ink/80">{x.summary}</span>}
+                {x.pinned && <span className="mt-0.5 line-clamp-2 block text-sm text-ink/80">★ {x.pinned.body}</span>}
                 <span className="mt-1 block text-xs text-muted">
                   {x.asker?.name ?? "A teammate"}, {formatWhen(x.created_at, false)}
                   {x.explorationCount ? `. ${x.explorationCount} exploration${x.explorationCount > 1 ? "s" : ""}` : ""}

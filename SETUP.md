@@ -127,6 +127,9 @@ and **Run**, before the new version of the app goes live. Run each file once, in
 - `0014_kinds_and_reports.sql` (kinds and reports): a "what is it" kind on each sighting (filled in from the
   species, changeable), the Report button with auto-hide after 3 different reporters, and photos held by the
   on-device check until the admin releases them. Safe to run again.
+- `0015_explorations_only.sql` (Curiosity, explorations only): "The answer so far" goes; answers already
+  written become explorations by their writers. Researchers pin one exploration as "Best so far". Statuses are
+  just Open and Being explored. Safe to run again.
 
 ## Later phases
 

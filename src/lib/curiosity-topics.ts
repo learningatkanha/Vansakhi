@@ -17,7 +17,6 @@ export const topicLabel = (k: string) => TOPICS.find((t) => t.key === k)?.label 
 export const STATUSES = [
   { key: "open", label: "Open" },
   { key: "exploring", label: "Being explored" },
-  { key: "answered", label: "Answered" },
 ] as const;
 export type QuestionStatus = (typeof STATUSES)[number]["key"];
 export const statusLabel = (k: QuestionStatus) => STATUSES.find((s) => s.key === k)!.label;
