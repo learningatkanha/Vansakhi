@@ -27,6 +27,7 @@ export type Creation = {
   link_url: string | null;
   created_at: string;
   updated_at: string;
+  admin_edited_at: string | null;
   author: { name: string | null } | null;
   media: CreationMedia[];
   moved: { member_id: string; name: string | null }[];
@@ -34,7 +35,7 @@ export type Creation = {
 };
 
 const FIELDS = `
-  id, author_id, kind, title, text_body, moved_note, link_url, created_at, updated_at,
+  id, author_id, kind, title, text_body, moved_note, link_url, created_at, updated_at, admin_edited_at,
   author:author_id (name),
   creation_media (position, media:media_id (id, file_key, media_type)),
   creation_reactions (member_id, member:member_id (name)),

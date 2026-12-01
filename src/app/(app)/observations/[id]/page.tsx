@@ -14,6 +14,7 @@ import { acceptSuggestion, deleteSuggestion, markSure } from "./actions";
 import { ReviewBox } from "./review-box";
 import { KindPicker } from "./kind-picker";
 import { ReportButton } from "@/components/report-button";
+import { AdminEditedNote } from "@/components/admin-edited-note";
 import { creationsForSighting } from "@/lib/creations";
 import { questionsForSighting } from "@/lib/curiosity";
 import { statusLabel } from "@/lib/curiosity-topics";
@@ -125,6 +126,7 @@ export default async function ObservationPage({ params, searchParams }: PageProp
           {obs.place_name && <p>{obs.place_name}</p>}
           {obs.count && obs.count > 1 && <p>{obs.count} seen</p>}
           <p className="text-muted">by {mine ? "you" : (obs.observer?.name ?? "a teammate")}</p>
+          <AdminEditedNote at={obs.admin_edited_at} />
           {obs.hidden_at && (
             <p className="mt-2 rounded-lg bg-meadow-50 p-2.5 text-sm text-meadow-800">
               Hidden after several reports. Only {mine ? "you" : "its author"} and the admin can see it until the admin decides.
@@ -391,7 +393,7 @@ export default async function ObservationPage({ params, searchParams }: PageProp
           </Link>
           {(mine || member.role === "admin") && (
             <div className="ml-auto flex items-center gap-4">
-              {mine && (
+              {(mine || admin) && (
                 <Link href={`/observations/${obs.id}/edit`} className="font-medium text-forest-700 hover:underline">
                   Edit
                 </Link>

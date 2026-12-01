@@ -143,15 +143,21 @@ export async function saveObservation(_prev: SaveState, formData: FormData): Pro
   const supabase = await createClient();
 
   // When editing: load the sighting as it is now. Row-level security only lets you change your own.
-  let existing: { species_id: number | null; id_status: IdStatus; mediaIds: string[] } | null = null;
+  let existing: { species_id: number | null; id_status: IdStatus; mediaIds: string[]; observerId: string } | null = null;
   if (input.id) {
     const { data } = await supabase
       .from("observations")
       .select("species_id, id_status, observer_id, observation_media (media_id)")
       .eq("id", input.id)
       .maybeSingle();
-    if (!data || data.observer_id !== member.id) return { error: "You can only edit your own sightings." };
-    existing = { species_id: data.species_id, id_status: data.id_status as IdStatus, mediaIds: (data.observation_media ?? []).map((om) => om.media_id) };
+    // The admin may fix anyone's sighting; everyone else only their own.
+    if (!data || (data.observer_id !== member.id && member.role !== "admin")) return { error: "You can only edit your own sightings." };
+    existing = {
+      species_id: data.species_id,
+      id_status: data.id_status as IdStatus,
+      mediaIds: (data.observation_media ?? []).map((om) => om.media_id),
+      observerId: data.observer_id,
+    };
     if (input.media.some((m) => m.mediaId && !existing!.mediaIds.includes(m.mediaId)))
       return { error: "One of the photos doesn't belong to this sighting." };
   }
@@ -185,8 +191,14 @@ export async function saveObservation(_prev: SaveState, formData: FormData): Pro
     }),
   };
 
+  const adminEdit = existing !== null && existing.observerId !== member.id;
   const { data: obs, error } = input.id
-    ? await supabase.from("observations").update(row).eq("id", input.id).select("id").maybeSingle()
+    ? await supabase
+        .from("observations")
+        .update(adminEdit ? { ...row, admin_edited_at: new Date().toISOString() } : row)
+        .eq("id", input.id)
+        .select("id")
+        .maybeSingle()
     : await supabase.from("observations").insert({ ...row, observer_id: member.id }).select("id").single();
   if (error || !obs) {
     console.error("save observation:", error?.message);
@@ -196,7 +208,7 @@ export async function saveObservation(_prev: SaveState, formData: FormData): Pro
   if (speciesId && speciesChanged) {
     await supabase.from("identifications").insert({ observation_id: obs.id, member_id: member.id, species_id: speciesId, source: "manual" });
   }
-  if (input.id) await retitleEntries(supabase, member.id, obs.id, oldTitle, await titleNow(supabase, obs.id));
+  if (existing) await retitleEntries(supabase, existing.observerId, obs.id, oldTitle, await titleNow(supabase, obs.id));
 
   // New uploads get a media row each; photos already on the sighting keep theirs.
   const mediaIdByKey = new Map(input.media.filter((m) => m.mediaId).map((m) => [m.key, m.mediaId!]));

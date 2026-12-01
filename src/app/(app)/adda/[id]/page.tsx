@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdminEditedNote } from "@/components/admin-edited-note";
 import { notFound } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
 import { kindInfo } from "@/lib/creation-kinds";
@@ -35,6 +36,7 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
         <p className="mt-1 text-muted">
           By {author}, {formatWhen(c.created_at, false)}
         </p>
+        <AdminEditedNote at={c.admin_edited_at} />
         {!mine && (
           <div className="mt-1">
             <ReportButton targetType="creation" targetId={c.id} />
@@ -157,7 +159,7 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
 
       {(mine || admin) && (
         <div className="mt-10 flex items-center gap-4 border-t border-line pt-6 text-sm">
-          {mine && (
+          {(mine || admin) && (
             <Link href={`/adda/${c.id}/edit`} className="font-medium text-forest-700 hover:underline">
               Edit
             </Link>

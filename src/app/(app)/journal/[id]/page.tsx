@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdminEditedNote } from "@/components/admin-edited-note";
 import { notFound } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
 import { getEntry } from "@/lib/journal";
@@ -39,6 +40,7 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/jo
           {entry.weather ? `. ${entry.weather}` : ""}
           {!mine && `. By ${entry.owner?.name ?? "a teammate"}`}
         </p>
+        <AdminEditedNote at={entry.admin_edited_at} className="mt-1" />
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span
             className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
@@ -82,7 +84,7 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/jo
 
       {(mine || admin) && (
         <div className="mt-10 flex items-center gap-4 border-t border-line pt-6 text-sm">
-          {mine && (
+          {(mine || admin) && (
             <Link href={`/journal/${entry.id}/edit`} className="font-medium text-forest-700 hover:underline">
               Edit entry
             </Link>

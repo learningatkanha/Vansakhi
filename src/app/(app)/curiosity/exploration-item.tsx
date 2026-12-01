@@ -15,6 +15,8 @@ export type ExplorationView = {
   confidence: Confidence;
   byLine: string; // "Ramesh, 20 Nov 2026"
   mine: boolean;
+  canEdit: boolean; // the author, or the admin
+  adminEdited: string | null; // "1 Dec 2026" when the admin changed it
   canDelete: boolean;
   pinned: boolean; // "Best so far"
   canPin: boolean; // researchers and the admin
@@ -58,6 +60,7 @@ export function ExplorationItem({ questionId, e }: { questionId: string; e: Expl
         <span className={`specimen-tag ${CONF_LOOK[e.confidence]}`}>{confidenceLabel(e.confidence)}</span>
         <span className="text-sm text-muted">{e.byLine}</span>
       </div>
+      {e.adminEdited && <p className="mt-1 text-xs text-muted">Edited by the admin, {e.adminEdited}</p>}
       <div className="mt-3 whitespace-pre-line font-serif text-[17px] leading-relaxed">{e.body}</div>
       {sources.length > 0 && (
         <div className="mt-3 text-sm">
@@ -105,7 +108,7 @@ export function ExplorationItem({ questionId, e }: { questionId: string; e: Expl
           <ReportButton targetType="exploration" targetId={e.id} />
         </div>
       )}
-      {(e.mine || e.canDelete || e.canPin) && (
+      {(e.canEdit || e.canDelete || e.canPin) && (
         <div className="mt-4 flex flex-wrap gap-4 border-t border-line pt-3 text-sm">
           {e.canPin && (
             <form action={pinExploration}>
@@ -116,7 +119,7 @@ export function ExplorationItem({ questionId, e }: { questionId: string; e: Expl
               </button>
             </form>
           )}
-          {e.mine && (
+          {e.canEdit && (
             <button type="button" onClick={() => setEditing(true)} className="font-medium text-forest-700 hover:underline">
               Edit
             </button>

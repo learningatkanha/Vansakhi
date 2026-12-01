@@ -47,12 +47,25 @@ export async function saveEntry(_prev: SaveState, formData: FormData): Promise<S
 
   const supabase = await createClient();
 
-  // Keep only photos and videos you uploaded yourself.
+  // When editing: whose entry it is. The admin may fix anyone's; everyone else only their own.
+  let current: { owner_id: string; is_shared: boolean } | null = null;
+  if (input.id) {
+    const { data } = await supabase.from("journal_entries").select("owner_id, is_shared").eq("id", input.id).maybeSingle();
+    if (!data || (data.owner_id !== member.id && member.role !== "admin")) return { error: "You can only edit your own entries." };
+    current = data;
+  }
+  const adminEdit = current !== null && current.owner_id !== member.id;
+
+  // Keep only photos and videos you uploaded yourself, or ones already in this entry.
   const mediaIds = mediaIdsIn(body);
   let ownMedia: string[] = [];
   if (mediaIds.length) {
-    const { data } = await supabase.from("media").select("id").in("id", mediaIds).eq("owner_id", member.id);
-    ownMedia = (data ?? []).map((m) => m.id);
+    const [{ data }, { data: already }] = await Promise.all([
+      supabase.from("media").select("id").in("id", mediaIds).eq("owner_id", member.id),
+      input.id ? supabase.from("links").select("to_media_id").eq("from_entry_id", input.id).not("to_media_id", "is", null) : { data: [] },
+    ]);
+    const allowed = new Set([...(data ?? []).map((m) => m.id as string), ...((already ?? []) as { to_media_id: string }[]).map((l) => l.to_media_id)]);
+    ownMedia = mediaIds.filter((id) => allowed.has(id));
     if (ownMedia.length < mediaIds.length) body = cleanDoc(withMediaUrls(body, new Map(ownMedia.map((id) => [id, "-"]))))!;
   }
 
@@ -72,7 +85,9 @@ export async function saveEntry(_prev: SaveState, formData: FormData): Promise<S
     location: input.place && okCoord(input.place.lat, input.place.lng) ? point(input.place.lat, input.place.lng) : null,
     weather: clip(input.weather, 200),
     tags: parseTags(input.tags ?? ""),
-    is_shared: Boolean(input.isShared),
+    // Who sees an entry stays its author's choice, even when the admin fixes it.
+    is_shared: adminEdit ? current!.is_shared : Boolean(input.isShared),
+    ...(adminEdit ? { admin_edited_at: new Date().toISOString() } : {}),
   };
   if (!row.title && !row.body_text && ownMedia.length === 0) return { error: "Write something, or add a photo, before saving." };
 

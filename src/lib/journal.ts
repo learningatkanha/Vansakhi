@@ -64,6 +64,7 @@ export type Entry = {
   tags: string[];
   is_shared: boolean;
   updated_at: string;
+  admin_edited_at: string | null;
   owner: { name: string | null } | null;
   observationIds: string[];
 };
@@ -164,7 +165,7 @@ export async function getEntry(id: string): Promise<Entry | null> {
   const { data } = await supabase
     .from("journal_entries")
     .select(
-      "id, owner_id, title, body, entry_date, place_name, lat, lng, weather, tags, is_shared, updated_at, owner:owner_id (name), links (to_observation_id)",
+      "id, owner_id, title, body, entry_date, place_name, lat, lng, weather, tags, is_shared, updated_at, admin_edited_at, owner:owner_id (name), links (to_observation_id)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -194,6 +195,7 @@ export async function getEntry(id: string): Promise<Entry | null> {
     title,
     body: withMediaUrls(body, urls),
     entry_date: row.entry_date,
+    admin_edited_at: row.admin_edited_at,
     place_name: row.place_name,
     lat: row.lat,
     lng: row.lng,

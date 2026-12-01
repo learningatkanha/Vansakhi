@@ -130,6 +130,9 @@ and **Run**, before the new version of the app goes live. Run each file once, in
 - `0015_explorations_only.sql` (Curiosity, explorations only): "The answer so far" goes; answers already
   written become explorations by their writers. Researchers pin one exploration as "Best so far". Statuses are
   just Open and Being explored. Safe to run again.
+- `0016_admin_edits.sql` (admin edits): the admin can edit anyone's sightings, journal entries, Adda creations,
+  Curiosity questions and explorations. Authors stay the authors, and changed items show "Edited by the admin".
+  Safe to run again.
 
 ## Later phases
 

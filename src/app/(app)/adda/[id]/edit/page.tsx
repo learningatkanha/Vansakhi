@@ -5,18 +5,20 @@ import { getCreation } from "@/lib/creations";
 import { toDaySighting } from "@/lib/journal";
 import { listObservations } from "@/lib/observations";
 import { CreationForm } from "../../creation-form";
+import { AdminEditingHint } from "@/components/admin-editing-hint";
 
 export default async function EditCreationPage({ params }: PageProps<"/adda/[id]/edit">) {
   const member = await getCurrentMember();
   const { id } = await params;
   const creation = await getCreation(id);
   if (!creation) notFound();
-  if (creation.author_id !== member.id) redirect(`/adda/${id}`);
+  if (creation.author_id !== member.id && member.role !== "admin") redirect(`/adda/${id}`);
   const sightings = await listObservations({ ids: creation.sightingIds }, 20);
   const audio = creation.media.find((m) => m.media_type === "audio");
   return (
     <>
       <PageHeader title="Edit creation" />
+      {creation.author_id !== member.id && <AdminEditingHint author={creation.author?.name} />}
       <CreationForm
         initial={{
           id: creation.id,

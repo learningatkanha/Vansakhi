@@ -44,7 +44,15 @@ function SightingRow({ s, children }: { s: DaySighting; children?: ReactNode }) 
   );
 }
 
-export function EntryForm({ initial, initialSightings }: { initial: EntryFormValues; initialSightings: DaySighting[] }) {
+export function EntryForm({
+  initial,
+  initialSightings,
+  editingFor,
+}: {
+  initial: EntryFormValues;
+  initialSightings: DaySighting[];
+  editingFor?: string | null; // set when the admin edits someone else's entry: their name
+}) {
   const [state, action, pending] = useActionState<SaveState, FormData>(saveEntry, {});
   const [title, setTitle] = useState(initial.title);
   const [body, setBody] = useState<DocNode>(initial.body);
@@ -286,7 +294,9 @@ export function EntryForm({ initial, initialSightings }: { initial: EntryFormVal
                           className={`flex w-full items-center gap-2 rounded-md border p-1.5 text-left text-sm ${on ? "border-forest-600 bg-forest-50" : "border-transparent hover:bg-wash"}`}
                         >
                           <SightingRow s={s}>
-                            <span className={`shrink-0 text-xs ${on ? "font-medium text-forest-700" : "text-muted"}`}>{on ? "✓ Linked" : "Link"}</span>
+                            <span className={`shrink-0 text-xs ${on ? "font-medium text-forest-700" : "text-muted"}`}>
+                              {on ? "✓ Linked" : "Link"}
+                            </span>
                           </SightingRow>
                         </button>
                       </li>
@@ -298,21 +308,27 @@ export function EntryForm({ initial, initialSightings }: { initial: EntryFormVal
           )}
         </div>
 
-        <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-line bg-paper p-3 text-sm">
-          <input
-            type="checkbox"
-            checked={isShared}
-            onChange={(e) => {
-              touch();
-              setIsShared(e.target.checked);
-            }}
-            className="mt-0.5 accent-forest-600"
-          />
-          <span>
-            <span className="font-medium">Share with the team</span>
-            <span className="block text-xs text-muted">Untick so only you and the admin can see this entry.</span>
-          </span>
-        </label>
+        {editingFor !== undefined ? (
+          <p className="rounded-lg border border-line bg-paper p-3 text-sm text-muted">
+            {isShared ? "Shared with the team" : "Private"}. Only {editingFor ?? "its author"} can change who sees this entry.
+          </p>
+        ) : (
+          <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-line bg-paper p-3 text-sm">
+            <input
+              type="checkbox"
+              checked={isShared}
+              onChange={(e) => {
+                touch();
+                setIsShared(e.target.checked);
+              }}
+              className="mt-0.5 accent-forest-600"
+            />
+            <span>
+              <span className="font-medium">Share with the team</span>
+              <span className="block text-xs text-muted">Untick so only you and the admin can see this entry.</span>
+            </span>
+          </label>
+        )}
 
         {state.error && <p className="text-sm text-red-700">{state.error}</p>}
 

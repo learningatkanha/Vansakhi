@@ -13,6 +13,7 @@ export type Question = {
   topics: Topic[];
   status: QuestionStatus;
   pinned_exploration_id: string | null;
+  admin_edited_at: string | null;
   created_at: string;
   asker: { name: string | null } | null;
   pinned: { body: string } | null; // the "Best so far" exploration, for list previews
@@ -28,12 +29,13 @@ export type Exploration = {
   confidence: Confidence;
   created_at: string;
   updated_at: string;
+  admin_edited_at: string | null;
   author: { name: string | null } | null;
   sightingIds: string[];
 };
 
 const FIELDS = `
-  id, asker_id, question, details, topics, status, pinned_exploration_id, created_at,
+  id, asker_id, question, details, topics, status, pinned_exploration_id, admin_edited_at, created_at,
   asker:asker_id (name), pinned:explorations!questions_pinned_exploration_id_fkey (body),
   question_links (observation_id), explorations!explorations_question_id_fkey (id)
 `;
@@ -100,7 +102,7 @@ export async function getQuestion(id: string): Promise<{ question: Question; exp
   if (!data) return null;
   const { data: ex } = await supabase
     .from("explorations")
-    .select("id, author_id, body, sources, confidence, created_at, updated_at, author:author_id (name), exploration_links (observation_id)")
+    .select("id, author_id, body, sources, confidence, created_at, updated_at, admin_edited_at, author:author_id (name), exploration_links (observation_id)")
     .eq("question_id", id)
     .order("created_at", { ascending: true });
   type ExRow = Omit<Exploration, "sightingIds"> & { exploration_links: { observation_id: string }[] };

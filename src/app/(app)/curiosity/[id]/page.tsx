@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdminEditedNote } from "@/components/admin-edited-note";
 import { notFound } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
 import { inspiringSightings, type InspiringSighting } from "@/lib/creations";
@@ -55,6 +56,7 @@ export default async function QuestionPage({ params }: PageProps<"/curiosity/[id
         <p className="mt-1 text-muted">
           Asked by {nameOf(q.asker_id, q.asker?.name)}, {formatWhen(q.created_at, false)}
         </p>
+        <AdminEditedNote at={q.admin_edited_at} />
         {!mine && (
           <div className="mt-1">
             <ReportButton targetType="question" targetId={q.id} />
@@ -107,6 +109,8 @@ export default async function QuestionPage({ params }: PageProps<"/curiosity/[id
                 confidence: e.confidence,
                 byLine: `${nameOf(e.author_id, e.author?.name).replace(/^you$/, "You")}, ${formatWhen(e.created_at, false)}`,
                 mine: e.author_id === member.id,
+                canEdit: e.author_id === member.id || admin,
+                adminEdited: e.admin_edited_at ? formatWhen(e.admin_edited_at, false) : null,
                 canDelete: e.author_id === member.id || admin,
                 pinned: e.id === q.pinned_exploration_id,
                 canPin: reviewer,
@@ -123,7 +127,7 @@ export default async function QuestionPage({ params }: PageProps<"/curiosity/[id
 
       {(mine || admin) && (
         <div className="mt-10 flex items-center gap-4 border-t border-line pt-6 text-sm">
-          {mine && (
+          {(mine || admin) && (
             <Link href={`/curiosity/${q.id}/edit`} className="font-medium text-forest-700 hover:underline">
               Edit question
             </Link>

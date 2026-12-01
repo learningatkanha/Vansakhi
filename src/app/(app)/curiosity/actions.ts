@@ -34,10 +34,20 @@ export async function saveQuestion(_prev: FormState, formData: FormData): Promis
 
   let id = input.id && UUID.test(input.id) ? input.id : null;
   if (id) {
-    const { data, error } = await supabase.from("questions").update(row).eq("id", id).eq("asker_id", member.id).select("id").maybeSingle();
-    if (error || !data) {
-      console.error("edit question:", error?.message ?? "not yours");
+    // The admin may fix anyone's question (it stays theirs, with a note); everyone else only their own.
+    const { data: current } = await supabase.from("questions").select("asker_id").eq("id", id).maybeSingle();
+    if (!current || (current.asker_id !== member.id && member.role !== "admin"))
       return { error: "Could not save. Only the person who asked can edit the question." };
+    const adminEdit = current.asker_id !== member.id;
+    const { data, error } = await supabase
+      .from("questions")
+      .update(adminEdit ? { ...row, admin_edited_at: new Date().toISOString() } : row)
+      .eq("id", id)
+      .select("id")
+      .maybeSingle();
+    if (error || !data) {
+      console.error("edit question:", error?.message ?? "not saved");
+      return { error: "Could not save. Please try again." };
     }
   } else {
     const { data, error } = await supabase.from("questions").insert({ ...row, asker_id: member.id }).select("id").single();
@@ -86,8 +96,17 @@ export async function saveExploration(_prev: FormState, formData: FormData): Pro
 
   let id = input.id && UUID.test(input.id) ? input.id : null;
   if (id) {
-    const { data, error } = await supabase.from("explorations").update(row).eq("id", id).eq("author_id", member.id).select("id").maybeSingle();
-    if (error || !data) return { error: "Could not save. Only the author can edit an exploration." };
+    // The admin may fix anyone's exploration (it stays theirs, with a note); everyone else only their own.
+    const { data: current } = await supabase.from("explorations").select("author_id").eq("id", id).maybeSingle();
+    if (!current || (current.author_id !== member.id && member.role !== "admin")) return { error: "Could not save. Only the author can edit an exploration." };
+    const adminEdit = current.author_id !== member.id;
+    const { data, error } = await supabase
+      .from("explorations")
+      .update(adminEdit ? { ...row, admin_edited_at: new Date().toISOString() } : row)
+      .eq("id", id)
+      .select("id")
+      .maybeSingle();
+    if (error || !data) return { error: "Could not save. Please try again." };
   } else {
     const { data, error } = await supabase
       .from("explorations")

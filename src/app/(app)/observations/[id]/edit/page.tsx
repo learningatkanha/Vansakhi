@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { PageHeader } from "@/components/ui";
+import { AdminEditingHint } from "@/components/admin-editing-hint";
 import { getCurrentMember } from "@/lib/auth";
 import { getObservation } from "@/lib/observations";
 import { AddForm } from "../../../add/add-form";
@@ -10,8 +11,8 @@ export default async function EditObservationPage({ params }: PageProps<"/observ
   const { id } = await params;
   const [member, obs] = await Promise.all([getCurrentMember(), getObservation(id)]);
   if (!obs) notFound();
-  // Only the person who recorded a sighting can change it (the database enforces this too).
-  if (obs.observer_id !== member.id) redirect(`/observations/${id}`);
+  // Only the person who recorded a sighting, or the admin, can change it (the database enforces this too).
+  if (obs.observer_id !== member.id && member.role !== "admin") redirect(`/observations/${id}`);
 
   const s = obs.species;
   const species =
@@ -22,6 +23,7 @@ export default async function EditObservationPage({ params }: PageProps<"/observ
   return (
     <>
       <PageHeader title="Edit observation" />
+      {obs.observer_id !== member.id && <AdminEditingHint author={obs.observer?.name} />}
       <AddForm
         reviewer={isReviewerRole(member.role)}
         initial={{

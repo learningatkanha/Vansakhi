@@ -75,10 +75,19 @@ export async function saveCreation(_prev: CreationSaveState, formData: FormData)
 
   let id = input.id && UUID.test(input.id) ? input.id : null;
   if (id) {
-    const { data, error } = await supabase.from("creations").update(row).eq("id", id).eq("author_id", member.id).select("id").maybeSingle();
+    // The admin may fix anyone's creation (it stays the author's, with a note); everyone else only their own.
+    const { data: current } = await supabase.from("creations").select("author_id").eq("id", id).maybeSingle();
+    if (!current || (current.author_id !== member.id && member.role !== "admin")) return { error: "Could not save. Only the author can edit a creation." };
+    const adminEdit = current.author_id !== member.id;
+    const { data, error } = await supabase
+      .from("creations")
+      .update(adminEdit ? { ...row, admin_edited_at: new Date().toISOString() } : row)
+      .eq("id", id)
+      .select("id")
+      .maybeSingle();
     if (error || !data) {
-      console.error("update creation:", error?.message ?? "not yours");
-      return { error: "Could not save. Only the author can edit a creation." };
+      console.error("update creation:", error?.message ?? "not saved");
+      return { error: "Could not save. Please try again." };
     }
   } else {
     const { data, error } = await supabase.from("creations").insert({ ...row, author_id: member.id }).select("id").single();
