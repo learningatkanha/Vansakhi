@@ -12,6 +12,7 @@ import { DeleteButton } from "./delete-button";
 import { SuggestForm } from "./suggest-form";
 import { acceptSuggestion, deleteSuggestion, markSure } from "./actions";
 import { ReviewBox } from "./review-box";
+import { ReportButton } from "@/components/report-button";
 import { creationsForSighting } from "@/lib/creations";
 import { questionsForSighting } from "@/lib/curiosity";
 import { statusLabel } from "@/lib/curiosity-topics";
@@ -123,6 +124,16 @@ export default async function ObservationPage({ params, searchParams }: PageProp
           {obs.place_name && <p>{obs.place_name}</p>}
           {obs.count && obs.count > 1 && <p>{obs.count} seen</p>}
           <p className="text-muted">by {mine ? "you" : (obs.observer?.name ?? "a teammate")}</p>
+          {obs.hidden_at && (
+            <p className="mt-2 rounded-lg bg-meadow-50 p-2.5 text-sm text-meadow-800">
+              Hidden after several reports. Only {mine ? "you" : "its author"} and the admin can see it until the admin decides.
+            </p>
+          )}
+          {!mine && (
+            <div className="mt-1">
+              <ReportButton targetType="observation" targetId={obs.id} />
+            </div>
+          )}
         </div>
 
         {obs.lat !== null && obs.lng !== null && <MiniMap lat={obs.lat} lng={obs.lng} />}

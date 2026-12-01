@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { getCurrentMember } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { speciesRowId } from "@/lib/species-rows";
+import { isKind, kindOfGroup } from "@/lib/categories";
 import { isReviewerRole, statusAfterNaming, type IdStatus } from "@/lib/id-status";
 import { sightingTitle } from "@/lib/observations";
 
@@ -17,12 +18,14 @@ type MediaInput = {
   lat?: number;
   lng?: number;
   mediaId?: string; // a photo already attached to the sighting being edited
+  flagged?: boolean; // held by the on-device photo check
 };
 
 export type ObservationInput = {
   id?: string; // set when editing an existing sighting
   species: { gbifKey: number; scientificName: string; commonName: string | null; hindiName: string | null; group: string | null } | null;
-  speciesGuess: string;
+  speciesGuess: string; // the name as the person gave it (kept even when a species is attached)
+  kind: string | null; // "What is it?"
   sure: boolean; // "I'm sure" (Self-confirmed, or Verified for researchers) vs "Not sure" (Named)
   observedAt: string; // ISO
   place: { name: string; lat: number; lng: number } | null;
@@ -160,7 +163,9 @@ export async function saveObservation(_prev: SaveState, formData: FormData): Pro
   const count = input.count && input.count > 0 ? Math.min(Math.round(input.count), 100000) : null;
   const row = {
     species_id: speciesId,
-    species_guess: speciesId ? null : clip(input.speciesGuess, 200),
+    species_guess: clip(input.speciesGuess, 200) || null,
+    // "What is it?": as chosen, else from the species, else left empty.
+    kind: isKind(input.kind) ? input.kind : input.species ? kindOfGroup(input.species.group) : null,
     observed_at: observedAt.toISOString(),
     place_name: input.place ? clip(input.place.name, 300) : null,
     location: input.place && okCoord(input.place.lat, input.place.lng) ? point(input.place.lat, input.place.lng) : null,
@@ -172,7 +177,7 @@ export async function saveObservation(_prev: SaveState, formData: FormData): Pro
     habitat: clip(input.details.habitat, 500),
     weather: clip(input.details.weather, 200),
     id_status: statusAfterNaming({
-      named: speciesId !== null,
+      named: speciesId !== null || Boolean(clip(input.speciesGuess, 200)),
       sure: input.sure === true,
       reviewer: isReviewerRole(member.role),
       current: existing?.id_status ?? null,
@@ -207,6 +212,7 @@ export async function saveObservation(_prev: SaveState, formData: FormData): Pro
           size_bytes: m.size,
           taken_at: m.takenAt ?? null,
           location: okCoord(m.lat, m.lng) ? point(m.lat!, m.lng!) : null,
+          flagged_at: m.flagged === true ? new Date().toISOString() : null,
         })),
       )
       .select("id, file_key");

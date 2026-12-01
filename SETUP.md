@@ -124,6 +124,9 @@ and **Run**, before the new version of the app goes live. Run each file once, in
   the sightings that inspired them, and "This moved me". Safe to run again.
 - `0013_curiosity.sql` (Curiosity): questions raised by sightings, explorations with sources and how solid
   they are, answer summaries anyone can improve (every version kept), and researcher checks. Safe to run again.
+- `0014_kinds_and_reports.sql` (kinds and reports): a "what is it" kind on each sighting (filled in from the
+  species, changeable), the Report button with auto-hide after 3 different reporters, and photos held by the
+  on-device check until the admin releases them. Safe to run again.
 
 ## Later phases
 

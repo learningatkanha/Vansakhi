@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Button, Card, Input, Label } from "@/components/ui";
 import { PlaceSearch } from "@/components/place-search";
 import { SpeciesSearch } from "@/components/species-search";
 import { SureChoice } from "@/components/sure-choice";
 import { MediaUploader, type UploadItem } from "@/components/media-uploader";
 import type { SpeciesMatch } from "@/lib/gbif";
+import { KIND_CHOICES, kindOfGroup, type Kind } from "@/lib/categories";
 import type { PlaceMatch } from "@/lib/places";
 import { monthOf, timeOfDayOf, WEATHER_CHOICES } from "@/lib/when";
 import { saveObservation, type ObservationInput, type SaveState } from "./actions";
@@ -30,7 +31,9 @@ const DETAIL_FIELDS = [
 export type ObservationInitial = {
   id: string;
   species: SpeciesMatch | null;
-  speciesGuess: string;
+  speciesGuess: string; // text in the species box when no species is attached
+  ownName: string; // the person's own name for it, shown alongside an attached species
+  kind: Kind | null; // "What is it?"
   sure: boolean | null; // null = the sighting has no name yet
   observedAt: string; // ISO
   place: PlaceMatch | null;
@@ -54,6 +57,36 @@ export function AddForm({
   const [species, setSpecies] = useState<SpeciesMatch | null>(initial?.species ?? startSpecies ?? null);
   const [speciesGuess, setSpeciesGuess] = useState(initial?.speciesGuess ?? "");
   const [sure, setSure] = useState<boolean | null>(initial?.sure ?? null);
+  const [ownName, setOwnName] = useState(initial?.ownName ?? "");
+  const [kind, setKind] = useState<Kind | "">(initial?.kind ?? "");
+  const [kindTouched, setKindTouched] = useState(Boolean(initial?.kind));
+  // A typed name that wasn't picked from the list is matched to the closest species (shown before saving).
+  const [match, setMatch] = useState<{ for: string; species: SpeciesMatch | null } | null>(null);
+  const [keepOwn, setKeepOwn] = useState(false);
+  const [notThis, setNotThis] = useState(false);
+  const typed = speciesGuess.trim();
+  useEffect(() => {
+    if (species || keepOwn || typed.length < 3) return;
+    let live = true;
+    const t = setTimeout(() => {
+      fetch(`/api/species?q=${encodeURIComponent(typed)}`)
+        .then((r) => (r.ok ? r.json() : { results: [] }))
+        .then((d: { results?: SpeciesMatch[] }) => live && setMatch({ for: typed, species: d.results?.[0] ?? null }))
+        .catch(() => live && setMatch({ for: typed, species: null }));
+    }, 500);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [typed, species, keepOwn]);
+  const matched = !species && !keepOwn && match?.for === typed ? match.species : null;
+  const effectiveSpecies = species ?? matched;
+  const sameName = (a: string, b: string | null) => !!b && a.toLowerCase() === b.toLowerCase();
+  // The name shown on the sighting: your own wording, unless it simply repeats the species' name.
+  const nameToSave = species ? ownName.trim() : typed && !(matched && sameName(typed, matched.commonName)) ? typed : "";
+  const autoKind = effectiveSpecies ? kindOfGroup(effectiveSpecies.group) : null;
+  const kindValue: Kind | "" = kindTouched ? kind : (autoKind ?? kind);
+  const named = Boolean(effectiveSpecies || nameToSave);
   const [place, setPlace] = useState<PlaceMatch | null>(initial?.place ?? null);
   const [placeNote, setPlaceNote] = useState<string | null>(null);
   const [when, setWhen] = useState(() => toLocalInput(initial ? new Date(initial.observedAt) : new Date()));
@@ -93,8 +126,9 @@ export function AddForm({
 
   const payload: ObservationInput = {
     id: initial?.id,
-    species,
-    speciesGuess,
+    species: effectiveSpecies,
+    speciesGuess: nameToSave,
+    kind: kindValue || null,
     sure: sure === true,
     observedAt: whenIso,
     place,
@@ -103,7 +137,7 @@ export function AddForm({
     details,
     media: media
       .filter((m) => m.status === "done" && m.key)
-      .map((m) => ({ key: m.key!, kind: m.kind, mime: m.mime, size: m.size, takenAt: m.takenAt, lat: m.lat, lng: m.lng, mediaId: m.mediaId })),
+      .map((m) => ({ key: m.key!, kind: m.kind, mime: m.mime, size: m.size, takenAt: m.takenAt, lat: m.lat, lng: m.lng, mediaId: m.mediaId, flagged: m.flagged })),
   };
 
   return (
@@ -114,18 +148,97 @@ export function AddForm({
 
         <div>
           <Label htmlFor="species">Species</Label>
-          <SpeciesSearch value={species} onSelect={setSpecies} onQueryChange={setSpeciesGuess} initialQuery={initial?.speciesGuess} />
-          {!species && speciesGuess.trim() ? (
-            <p className="mt-2 rounded-lg border border-amber-500 bg-amber-50 p-2.5 text-sm text-amber-900">
-              Pick the species from the list to name it. Typed text is saved only as a guess (Needs ID). If the common
-              name in the list looks slightly different, check the scientific name in italics.
-            </p>
-          ) : (
-            <p className="mt-1.5 text-xs text-muted">
-              No idea? Leave it, or type what you think it is, and the team can help identify it.
+          <SpeciesSearch
+            value={species}
+            onSelect={(s) => {
+              setSpecies(s);
+              setKeepOwn(false);
+              setNotThis(false);
+            }}
+            onQueryChange={setSpeciesGuess}
+            initialQuery={initial?.speciesGuess}
+          />
+          {!species && typed && keepOwn && (
+            <p className="mt-2 text-sm text-muted">
+              Saved with your name only. Choose <em>What is it?</em> below.{" "}
+              <button type="button" onClick={() => setKeepOwn(false)} className="font-medium text-forest-700 hover:underline">
+                Find the closest species
+              </button>
             </p>
           )}
+          {!species && typed && !keepOwn && typed.length >= 3 && match?.for !== typed && (
+            <p className="mt-2 text-sm text-muted">Looking for the closest species…</p>
+          )}
+          {!species && typed && !keepOwn && match?.for === typed && (
+            <div className="mt-2 rounded-lg border border-forest-100 bg-forest-50 p-3 text-sm">
+              {matched ? (
+                <>
+                  <p>
+                    Will be saved as <strong>{typed}</strong>, <em className="font-serif">{matched.scientificName}</em>
+                    {matched.commonName && !sameName(typed, matched.commonName) ? ` (${matched.commonName})` : ""}
+                    {autoKind ? `. ${KIND_CHOICES.find((k) => k.key === autoKind)?.label}` : ""}.
+                  </p>
+                  {notThis ? (
+                    <p className="mt-1.5 text-muted">
+                      Pick the right species from the list that opens as you type in the box above, or{" "}
+                      <button type="button" onClick={() => setKeepOwn(true)} className="font-medium text-forest-700 hover:underline">
+                        keep just your name
+                      </button>
+                      .
+                    </p>
+                  ) : (
+                    <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
+                      <button type="button" onClick={() => setNotThis(true)} className="font-medium text-forest-700 hover:underline">
+                        Not this one?
+                      </button>
+                      <button type="button" onClick={() => setKeepOwn(true)} className="font-medium text-forest-700 hover:underline">
+                        Keep just my name
+                      </button>
+                    </p>
+                  )}
+                </>
+              ) : (
+                <p>No close species found. It will be saved with your name. Choose <em>What is it?</em> below.</p>
+              )}
+            </div>
+          )}
+          {!typed && !species && (
+            <p className="mt-1.5 text-xs text-muted">No idea? Leave it, and the team can help identify it.</p>
+          )}
           {species && (
+            <div className="mt-3">
+              <Label htmlFor="own-name">Name to show (optional)</Label>
+              <Input
+                id="own-name"
+                value={ownName}
+                maxLength={200}
+                onChange={(e) => setOwnName(e.target.value)}
+                placeholder={species.commonName ?? species.scientificName}
+              />
+              <p className="mt-1 text-xs text-muted">Your own or a local name. The scientific name is always shown with it.</p>
+            </div>
+          )}
+          <div className="mt-3">
+            <Label htmlFor="kind">What is it?</Label>
+            <select
+              id="kind"
+              value={kindValue}
+              onChange={(e) => {
+                setKind(e.target.value as Kind | "");
+                setKindTouched(true);
+              }}
+              className="h-10 w-full rounded-lg border border-line bg-paper px-3 text-sm sm:w-64"
+            >
+              <option value="">Choose…</option>
+              {KIND_CHOICES.map((k) => (
+                <option key={k.key} value={k.key}>
+                  {k.label}
+                </option>
+              ))}
+            </select>
+            {autoKind && !kindTouched && <p className="mt-1 text-xs text-muted">Filled in from the species. Change it if it&apos;s wrong.</p>}
+          </div>
+          {named && (
             <div className="mt-3">
               <SureChoice value={sure} onChange={setSure} reviewer={reviewer} />
             </div>
@@ -221,10 +334,10 @@ export function AddForm({
         {state.error && <p className="text-sm text-red-700">{state.error}</p>}
         {failed && <p className="text-sm text-amber-800">Some uploads failed. Remove them (✕) or try adding them again.</p>}
 
-        {species && sure === null && (
+        {named && sure === null && (
           <p className="text-sm text-amber-800">Please choose &ldquo;I&apos;m sure&rdquo; or &ldquo;Not sure&rdquo; for the species.</p>
         )}
-        <Button type="submit" disabled={pending || uploading || (species !== null && sure === null)} className="w-full">
+        <Button type="submit" disabled={pending || uploading || (named && sure === null)} className="w-full">
           {uploading ? "Waiting for uploads…" : pending ? "Saving…" : initial ? "Save changes" : "Save observation"}
         </Button>
         {initial && (

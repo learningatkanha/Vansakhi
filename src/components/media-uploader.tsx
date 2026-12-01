@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { preloadPhotoCheck } from "@/lib/photo-check";
 import { kindOf, readPhotoData, uploadFile, videoWarning } from "@/lib/upload-client";
 
 export type UploadItem = {
@@ -18,6 +19,7 @@ export type UploadItem = {
   lng?: number;
   error?: string;
   warning?: string; // e.g. an HEVC video that won't play on computers
+  flagged?: boolean; // held for the admin by the on-device photo check
   mediaId?: string; // set for photos already saved with the sighting (when editing)
 };
 
@@ -26,6 +28,11 @@ export function MediaUploader({ onChange, initial = [] }: { onChange: (items: Up
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const latest = useRef<UploadItem[]>(initial);
+
+  // Get the on-device photo check ready while the person fills in the form.
+  useEffect(() => {
+    void preloadPhotoCheck();
+  }, []);
 
   function update(id: string, patch: Partial<UploadItem>) {
     latest.current = latest.current.map((it) => (it.id === id ? { ...it, ...patch } : it));
@@ -61,7 +68,7 @@ export function MediaUploader({ onChange, initial = [] }: { onChange: (items: Up
       // Read the photo's date and GPS first, so the form can fill them in while the upload runs.
       if (kind === "photo") update(id, await readPhotoData(file));
       const done = await uploadFile(file, (progress) => update(id, { progress }));
-      update(id, { status: "done", progress: 100, key: done.key, mime: done.mime, size: done.size });
+      update(id, { status: "done", progress: 100, key: done.key, mime: done.mime, size: done.size, flagged: done.flagged });
     } catch (e) {
       update(id, { status: "error", error: e instanceof Error ? e.message : "Upload failed." });
     }
@@ -112,12 +119,18 @@ export function MediaUploader({ onChange, initial = [] }: { onChange: (items: Up
               </button>
               <div className="absolute inset-x-0 bottom-0 bg-black/55 px-2 py-1 text-[11px] text-white">
                 {it.status === "uploading" && `Uploading ${it.progress}%`}
-                {it.status === "done" && (it.warning ? "⚠ May not play" : it.kind === "video" ? "▶ Video ready" : "Ready")}
+                {it.status === "done" && (it.flagged ? "Held for review" : it.warning ? "⚠ May not play" : it.kind === "video" ? "▶ Video ready" : "Ready")}
                 {it.status === "error" && <span className="text-red-200">{it.error}</span>}
               </div>
             </li>
           ))}
         </ul>
+      )}
+
+      {items.some((it) => it.flagged) && (
+        <p className="mt-3 rounded-lg bg-meadow-50 px-3 py-2 text-sm text-meadow-800">
+          A photo was held for review by the automatic check. Only you and the admin can see it until the admin looks at it.
+        </p>
       )}
 
       {items.some((it) => it.warning) && (

@@ -14,6 +14,7 @@ export type CreationMediaInput = {
   kind: "photo" | "video" | "audio";
   mime?: string;
   size?: number;
+  flagged?: boolean; // held by the on-device photo check
 };
 
 export type CreationInput = {
@@ -94,7 +95,7 @@ export async function saveCreation(_prev: CreationSaveState, formData: FormData)
   if (fresh.length) {
     const { data: rows, error } = await supabase
       .from("media")
-      .insert(fresh.map((m) => ({ owner_id: member.id, file_key: m.key!, media_type: m.kind, mime_type: clip(m.mime, 100) || null, size_bytes: Number(m.size) || null })))
+      .insert(fresh.map((m) => ({ owner_id: member.id, file_key: m.key!, media_type: m.kind, mime_type: clip(m.mime, 100) || null, size_bytes: Number(m.size) || null, flagged_at: m.flagged === true ? new Date().toISOString() : null })))
       .select("id, file_key");
     if (error || !rows) {
       console.error("creation media:", error?.message);

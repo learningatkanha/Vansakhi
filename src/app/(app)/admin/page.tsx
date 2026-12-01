@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { serviceStatus } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
@@ -20,6 +21,11 @@ export default async function AdminPage() {
   return (
     <>
       <PageHeader title="Admin" />
+      <p className="-mt-4 mb-6 text-sm">
+        <Link href="/admin/reports" className="font-medium text-forest-700 hover:underline">
+          Reports and held photos
+        </Link>
+      </p>
 
       <section className="mb-8">
         <h2 className="mb-3 font-medium">Add someone to the team</h2>

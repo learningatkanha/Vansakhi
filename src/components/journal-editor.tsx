@@ -1,5 +1,6 @@
 "use client";
 
+import { preloadPhotoCheck } from "@/lib/photo-check";
 import { useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import { Placeholder } from "@tiptap/extensions";
@@ -31,6 +32,10 @@ export function JournalEditor({
   useEffect(() => {
     busyCallback.current = onBusyChange;
   }, [onBusyChange]);
+  // Get the on-device photo check ready while the person writes.
+  useEffect(() => {
+    void preloadPhotoCheck();
+  }, []);
 
   const editor = useEditor({
     extensions: [...journalExtensions, Placeholder.configure({ placeholder: "What happened in the forest today?" })],
@@ -73,6 +78,11 @@ export function JournalEditor({
         const up = await uploadFile(file, (progress) => setPending((p) => p.map((x) => (x.id === id ? { ...x, progress } : x))));
         const saved = await addEntryMedia(up);
         if ("error" in saved) throw new Error(saved.error);
+        if (up.flagged)
+          setWarnings((w) => [
+            ...w,
+            { id, name: file.name, text: "Held for review by the automatic check. Only you and the admin can see it until the admin looks at it." },
+          ]);
         editorRef.current?.chain().focus().insertContent({ type: "media", attrs: { mediaId: saved.id, kind: up.kind, src: saved.url } }).run();
         setPending((p) => p.filter((x) => x.id !== id));
       } catch (e) {

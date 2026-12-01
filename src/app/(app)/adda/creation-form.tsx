@@ -49,7 +49,7 @@ export function CreationForm({ initial }: { initial: CreationInitial }) {
           ...(usesPhotos
             ? photos
                 .filter((p) => p.status === "done")
-                .map((p) => ({ mediaId: p.mediaId, key: p.key, kind: p.kind, mime: p.mime, size: p.size }))
+                .map((p) => ({ mediaId: p.mediaId, key: p.key, kind: p.kind, mime: p.mime, size: p.size, flagged: p.flagged }))
             : []),
           ...(usesAudio && audio ? [{ mediaId: audio.mediaId, key: audio.key, kind: "audio" as const, mime: audio.mime, size: audio.size }] : []),
         ],

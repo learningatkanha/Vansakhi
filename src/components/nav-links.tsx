@@ -12,9 +12,14 @@ const LINKS = [
 ];
 
 /** `reviewWaiting` is set (a number) only for researchers and admins: it adds the Review link. */
-export function NavLinks({ reviewWaiting = null }: { reviewWaiting?: number | null }) {
+export function NavLinks({ reviewWaiting = null, reportsWaiting = 0 }: { reviewWaiting?: number | null; reportsWaiting?: number }) {
   const pathname = usePathname();
-  const links = reviewWaiting === null ? LINKS : [...LINKS, { href: "/review", label: "Review" }];
+  // Admin only, and only while something waits: reported items and held photos.
+  const links = [
+    ...LINKS,
+    ...(reviewWaiting === null ? [] : [{ href: "/review", label: "Review" }]),
+    ...(reportsWaiting > 0 ? [{ href: "/admin/reports", label: "Reports" }] : []),
+  ];
   return (
     <nav className="flex h-full items-stretch gap-1 sm:gap-4">
       {links.map(({ href, label }) => {
@@ -28,6 +33,9 @@ export function NavLinks({ reviewWaiting = null }: { reviewWaiting?: number | nu
             }`}
           >
             {label}
+            {href === "/admin/reports" ? (
+              <span className="ml-1 rounded-full bg-red-100 px-1.5 text-xs font-semibold text-red-800">{reportsWaiting}</span>
+            ) : null}
             {href === "/review" && reviewWaiting ? (
               <span className="ml-1 rounded-full bg-meadow-50 px-1.5 text-xs font-semibold text-meadow-800">{reviewWaiting}</span>
             ) : null}

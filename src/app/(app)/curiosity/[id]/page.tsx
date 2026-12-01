@@ -12,6 +12,7 @@ import { DeleteQuestionButton } from "../delete-question";
 import { ExplorationForm } from "../exploration-form";
 import { ExplorationItem } from "../exploration-item";
 import { SummaryForm } from "../summary-form";
+import { ReportButton } from "@/components/report-button";
 import { StatusTag } from "../status-tag";
 
 const asDay = (s: InspiringSighting, me: string): DaySighting => ({
@@ -56,6 +57,11 @@ export default async function QuestionPage({ params }: PageProps<"/curiosity/[id
         <p className="mt-1 text-muted">
           Asked by {nameOf(q.asker_id, q.asker?.name)}, {formatWhen(q.created_at, false)}
         </p>
+        {!mine && (
+          <div className="mt-1">
+            <ReportButton targetType="question" targetId={q.id} />
+          </div>
+        )}
         {q.details && <p className="mt-4 whitespace-pre-line text-[17px] leading-relaxed">{q.details}</p>}
       </header>
 

@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { viewUrls } from "@/lib/media";
+import { sightingTitle } from "@/lib/observations";
 import { KIND_GROUP, type CreationKind, type KindTab } from "@/lib/creation-kinds";
 
 /** Creative Adda: creations (paintings, stories, poems, audio, anything) inspired by sightings or by Kanha. */
@@ -126,7 +127,7 @@ export async function inspiringSightings(ids: string[]): Promise<InspiringSighti
       const [withUrl] = cover ? await viewUrls([cover]) : [null];
       return {
         id: o.id,
-        title: o.species?.common_name ?? o.species?.scientific_name ?? (o.species_guess ? `${o.species_guess}?` : "Unknown species"),
+        title: sightingTitle(o.species, o.species_guess),
         observed_at: o.observed_at,
         observer_id: o.observer_id,
         observer_name: o.observer?.name ?? null,

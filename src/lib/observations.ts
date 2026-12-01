@@ -3,9 +3,9 @@ import { createClient } from "@/lib/supabase/server";
 import { viewUrls } from "@/lib/media";
 import { byNearness } from "@/lib/journal-doc";
 import type { IdStatus } from "@/lib/id-status";
-import { CATEGORIES, GROUPS, NAMED_GROUPS, categoryOf, type Category } from "@/lib/categories";
+import { CATEGORIES, categoryOfSighting, type Category } from "@/lib/categories";
 
-const FIELDS = `id, observer_id, observed_at, place_name, lat, lng, count, notes, life_stage, sex, behaviour, habitat, weather, id_status, species_guess,
+const FIELDS = `id, observer_id, observed_at, place_name, lat, lng, count, notes, life_stage, sex, behaviour, habitat, weather, id_status, species_guess, kind, hidden_at,
   species:species_id (id, gbif_key, common_name, scientific_name, hindi_name, group_name),
   observer:observer_id (name),
   verified_at, verifier:verified_by (name),
@@ -28,7 +28,9 @@ type Row = {
   id_status: IdStatus;
   verified_at: string | null;
   verifier: { name: string | null } | null;
-  species_guess: string | null;
+  species_guess: string | null; // the name as the person gave it (shown first); may sit alongside a species
+  kind: string | null; // "What is it?" (mammals, birds, …)
+  hidden_at: string | null; // hidden after 3 reports
   species: { id: number; gbif_key: number | null; common_name: string | null; scientific_name: string; hindi_name: string | null; group_name: string | null } | null;
   observer: { name: string | null } | null;
   observation_media: { position: number; media: { id: string; file_key: string; media_type: string } | null }[];
@@ -40,8 +42,10 @@ export type Observation = Omit<Row, "observation_media"> & {
 };
 
 /** A sighting's display name: the species, else the guess with a "?", else "Unknown species". */
-export function sightingTitle(species: { common_name: string | null; scientific_name: string } | null, guess: string | null) {
-  return species?.common_name ?? species?.scientific_name ?? (guess ? `${guess.replace(/\?+$/, "")}?` : "Unknown species");
+/** A sighting's name: the person's own wording first, else the species' common or scientific name. */
+export function sightingTitle(species: { common_name: string | null; scientific_name: string } | null, ownName: string | null) {
+  const own = ownName?.replace(/\?+$/, "").trim();
+  return own || species?.common_name || species?.scientific_name || "Unknown species";
 }
 
 async function withMedia(row: Row): Promise<Observation> {
@@ -63,14 +67,10 @@ export async function listObservations(
 ) {
   if (filter.ids && filter.ids.length === 0) return [];
   const supabase = await createClient();
-  const byGroup = filter.category && filter.category !== "unnamed";
-  // To filter on the species' group, the species must be joined as required ("!inner").
-  const fields = byGroup ? FIELDS.replace("species:species_id (", "species:species_id!inner (") : FIELDS;
-  let query = supabase.from("observations").select(fields).order("observed_at", { ascending: false }).limit(limit);
-  if (filter.category === "unnamed") query = query.is("species_id", null);
-  else if (filter.category === "others")
-    query = query.or(`group_name.is.null,group_name.not.in.(${NAMED_GROUPS.join(",")})`, { referencedTable: "species" });
-  else if (filter.category) query = query.in("species.group_name", GROUPS[filter.category]);
+  let query = supabase.from("observations").select(FIELDS).order("observed_at", { ascending: false }).limit(limit);
+  // Tabs: by the sighting's kind ("What is it?"); "Not named yet" = no species and no name given.
+  if (filter.category === "unnamed") query = query.is("species_id", null).or("species_guess.is.null,species_guess.eq.");
+  else if (filter.category) query = query.eq("kind", filter.category);
   if (filter.needsId) query = query.eq("id_status", "needs_id");
   if (filter.status) query = query.eq("id_status", filter.status);
   if (filter.notVerified) query = query.neq("id_status", "verified");
@@ -233,7 +233,7 @@ export async function reviewCounts(): Promise<Record<ReviewTab, number>> {
 /** How many sightings are in each type tab (and in total), with the same person / Needs ID filter as the list. */
 export async function categoryCounts(filter: { needsId?: boolean; observerId?: string }) {
   const supabase = await createClient();
-  let query = supabase.from("observations").select("species:species_id (group_name)").limit(10000);
+  let query = supabase.from("observations").select("kind, species_id, species_guess, species:species_id (group_name)").limit(10000);
   if (filter.needsId) query = query.eq("id_status", "needs_id");
   if (filter.observerId) query = query.eq("observer_id", filter.observerId);
   const { data, error } = await query;
@@ -242,6 +242,12 @@ export async function categoryCounts(filter: { needsId?: boolean; observerId?: s
     console.error("category counts:", error.message);
     return { all: 0, ...counts };
   }
-  for (const row of data as unknown as { species: { group_name: string | null } | null }[]) counts[categoryOf(row.species)]++;
+  type R = { kind: string | null; species_id: number | null; species_guess: string | null; species: { group_name: string | null } | null };
+  for (const row of data as unknown as R[]) {
+    const unnamed = row.species_id === null && !row.species_guess?.trim();
+    if (unnamed) counts.unnamed++;
+    const cat = categoryOfSighting(row);
+    if (cat !== "unnamed") counts[cat]++;
+  }
   return { all: data.length, ...counts };
 }

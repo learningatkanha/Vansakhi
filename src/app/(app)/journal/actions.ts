@@ -120,7 +120,7 @@ export async function deleteEntry(formData: FormData) {
   redirect(entry && entry.owner_id !== member.id ? "/journal?show=team&all=1" : "/journal");
 }
 
-export type UploadedMedia = { key: string; kind: "photo" | "video" | "audio"; mime: string; size: number; takenAt?: string; lat?: number; lng?: number };
+export type UploadedMedia = { key: string; kind: "photo" | "video" | "audio"; mime: string; size: number; flagged?: boolean; takenAt?: string; lat?: number; lng?: number };
 
 /** Records a photo or video uploaded from the journal editor, and returns its id and a view link. */
 export async function addEntryMedia(m: UploadedMedia): Promise<{ id: string; url: string } | { error: string }> {
@@ -137,6 +137,7 @@ export async function addEntryMedia(m: UploadedMedia): Promise<{ id: string; url
       size_bytes: Number(m.size) || null,
       taken_at: m.takenAt && !isNaN(+new Date(m.takenAt)) ? m.takenAt : null,
       location: okCoord(m.lat, m.lng) ? point(m.lat!, m.lng!) : null,
+      flagged_at: m.flagged === true ? new Date().toISOString() : null,
     })
     .select("id")
     .single();

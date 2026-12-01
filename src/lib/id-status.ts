@@ -28,7 +28,7 @@ export const isReviewerRole = (role: string) => role === "researcher" || role ==
 
 /**
  * The state after the owner names (or re-saves) their own sighting.
- * - no name -> Needs ID; "Not sure" -> Named
+ * - no name (no species and no own name) -> Needs ID; "Not sure" -> Named
  * - "I'm sure" -> Self-confirmed, or Verified straight away for a researcher/admin
  * - an already Verified sighting stays Verified if the name didn't change and they're still sure
  */

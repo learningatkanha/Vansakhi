@@ -3,6 +3,7 @@ import { getCurrentMember } from "@/lib/auth";
 import { TopBar } from "@/components/top-bar";
 import { isReviewerRole } from "@/lib/id-status";
 import { reviewCounts } from "@/lib/observations";
+import { moderationWaiting } from "@/lib/moderation";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const member = await getCurrentMember();
@@ -16,7 +17,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
 
   return (
     <>
-      <TopBar member={member} reviewWaiting={reviewWaiting} />
+      <TopBar member={member} reviewWaiting={reviewWaiting} reportsWaiting={member.role === "admin" ? await moderationWaiting().catch(() => 0) : 0} />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
     </>
   );

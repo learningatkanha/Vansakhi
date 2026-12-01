@@ -6,6 +6,7 @@ import { getCreation, inspiringSightings } from "@/lib/creations";
 import { formatWhen } from "@/lib/media";
 import { deleteCreation, toggleMoved } from "../actions";
 import { DeleteCreationButton } from "./delete-button";
+import { ReportButton } from "@/components/report-button";
 
 /** One creation, shown with care: a painting beside the moment that inspired it, a poem set like a book page, audio over the sighting. */
 export default async function CreationPage({ params }: PageProps<"/adda/[id]">) {
@@ -34,6 +35,11 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
         <p className="mt-1 text-muted">
           By {author}, {formatWhen(c.created_at, false)}
         </p>
+        {!mine && (
+          <div className="mt-1">
+            <ReportButton targetType="creation" targetId={c.id} />
+          </div>
+        )}
       </header>
 
       {/* The work */}

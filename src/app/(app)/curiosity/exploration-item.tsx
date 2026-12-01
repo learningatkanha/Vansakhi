@@ -6,6 +6,7 @@ import { confidenceLabel, type Confidence } from "@/lib/curiosity-topics";
 import type { DaySighting } from "@/lib/journal";
 import { deleteExploration } from "./actions";
 import { ExplorationForm } from "./exploration-form";
+import { ReportButton } from "@/components/report-button";
 
 export type ExplorationView = {
   id: string;
@@ -82,6 +83,11 @@ export function ExplorationItem({ questionId, e }: { questionId: string; e: Expl
               </li>
             ))}
           </ul>
+        </div>
+      )}
+      {!e.mine && (
+        <div className="mt-3">
+          <ReportButton targetType="exploration" targetId={e.id} />
         </div>
       )}
       {(e.mine || e.canDelete) && (

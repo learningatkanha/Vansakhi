@@ -1,6 +1,7 @@
 "use client";
 
 import exifr from "exifr";
+import { looksExplicit } from "@/lib/photo-check";
 import { HEVC_WARNING, UNPLAYABLE_WARNING, hasHevcMarker } from "@/lib/video-check";
 
 /** Browser-side upload of one photo or video straight to R2. Used by the sighting form and the journal editor. */
@@ -8,7 +9,7 @@ import { HEVC_WARNING, UNPLAYABLE_WARNING, hasHevcMarker } from "@/lib/video-che
 export const MAX_BYTES = 100 * 1024 * 1024;
 const MAX_SIDE = 2560;
 
-export type Uploaded = { key: string; kind: "photo" | "video" | "audio"; mime: string; size: number; takenAt?: string; lat?: number; lng?: number };
+export type Uploaded = { key: string; kind: "photo" | "video" | "audio"; mime: string; size: number; flagged?: boolean; takenAt?: string; lat?: number; lng?: number };
 
 export function kindOf(file: File): "photo" | "video" | null {
   return file.type.startsWith("video/") ? "video" : file.type.startsWith("image/") ? "photo" : null;
@@ -107,9 +108,11 @@ export async function uploadFile(
   if (!kind) throw new Error(opts.allowAudio ? "Only photos, videos and audio can be added." : "Only photos and videos can be added.");
   let body: Blob = file;
   let exif = {};
+  let flagged = false;
   if (kind === "photo") {
     exif = await readPhotoData(file);
     body = await shrinkPhoto(file);
+    flagged = await looksExplicit(body);
   }
   // Recorders report e.g. "audio/webm;codecs=opus": keep just the type.
   const contentType = (body.type || file.type).split(";")[0].trim();
@@ -124,5 +127,5 @@ export async function uploadFile(
   if (!res.ok) throw new Error(signed.error ?? "Could not start the upload.");
 
   await putWithProgress(signed.url, body, contentType, onProgress);
-  return { key: signed.key, kind, mime: contentType, size: body.size, ...exif };
+  return { key: signed.key, kind, mime: contentType, size: body.size, flagged, ...exif };
 }

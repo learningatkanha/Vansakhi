@@ -81,3 +81,29 @@ export function categoryOf(species: { group_name: string | null } | null): Categ
   for (const [key, list] of Object.entries(GROUPS)) if (list.includes(group)) return key as Category;
   return "others";
 }
+
+/** "What is it?" choices on a sighting: the same groups as the tabs (without "Not named yet"). */
+export const KIND_CHOICES = [
+  { key: "mammals", label: "Mammal" },
+  { key: "birds", label: "Bird" },
+  { key: "reptiles", label: "Reptile" },
+  { key: "amphibians", label: "Amphibian" },
+  { key: "insects", label: "Insect" },
+  { key: "arachnids", label: "Spider or scorpion" },
+  { key: "fungi", label: "Fungus" },
+  { key: "plants", label: "Plant" },
+  { key: "others", label: "Something else" },
+] as const;
+export type Kind = (typeof KIND_CHOICES)[number]["key"];
+export const isKind = (v: unknown): v is Kind => KIND_CHOICES.some((k) => k.key === v);
+
+/** The kind a species belongs to, from its group (what the tabs used before kinds were stored). */
+export function kindOfGroup(group: string | null | undefined): Kind {
+  return categoryOf({ group_name: group ?? null }) as Kind;
+}
+
+/** A sighting's tab: its stored kind; else from its species; else "Not named yet". */
+export function categoryOfSighting(o: { kind: string | null; species: { group_name: string | null } | null }): Category {
+  if (isKind(o.kind)) return o.kind;
+  return categoryOf(o.species);
+}
