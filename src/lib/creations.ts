@@ -1,4 +1,5 @@
 import "server-only";
+import { whereBetween, type Between } from "@/lib/date-range";
 import { createClient } from "@/lib/supabase/server";
 import { viewUrls } from "@/lib/media";
 import { sightingTitle } from "@/lib/observations";
@@ -65,11 +66,11 @@ async function shape(r: Row): Promise<Creation> {
 export async function listCreations(
   tab: KindTab = "all",
   limit = 60,
-  f: { q?: string; between?: { from: string; to: string } } = {},
+  f: { q?: string; between?: Between } = {},
 ): Promise<Creation[]> {
   const supabase = await createClient();
   let query = supabase.from("creations").select(FIELDS).order("created_at", { ascending: false }).limit(limit);
-  if (f.between) query = query.gte("created_at", f.between.from).lt("created_at", f.between.to);
+  query = whereBetween(query, "created_at", f.between);
   const words = (f.q ?? "").replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 80);
   if (words) query = query.or(`title.ilike.%${words}%,text_body.ilike.%${words}%`);
   if (tab !== "all") query = query.in("kind", Object.keys(KIND_GROUP).filter((k) => KIND_GROUP[k as CreationKind] === tab));

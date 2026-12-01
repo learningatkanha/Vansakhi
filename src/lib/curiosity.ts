@@ -1,4 +1,5 @@
 import "server-only";
+import { whereBetween, type Between } from "@/lib/date-range";
 import { createClient } from "@/lib/supabase/server";
 import type { Confidence, QuestionStatus, Topic } from "@/lib/curiosity-topics";
 
@@ -56,14 +57,14 @@ const clean = (q: string) => q.replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(/\s+/
  * exploration (English or Hindi).
  */
 export async function listQuestions(
-  f: { status?: QuestionStatus; topic?: Topic; q?: string; between?: { from: string; to: string } } = {},
+  f: { status?: QuestionStatus; topic?: Topic; q?: string; between?: Between } = {},
   limit = 60,
 ): Promise<Question[]> {
   const supabase = await createClient();
   let query = supabase.from("questions").select(FIELDS).order("created_at", { ascending: false }).limit(limit);
   if (f.status) query = query.eq("status", f.status);
   if (f.topic) query = query.contains("topics", [f.topic]);
-  if (f.between) query = query.gte("created_at", f.between.from).lt("created_at", f.between.to);
+  query = whereBetween(query, "created_at", f.between);
   const words = clean(f.q ?? "");
   if (words) {
     const like = `%${words}%`;

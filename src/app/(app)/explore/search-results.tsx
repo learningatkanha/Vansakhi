@@ -29,7 +29,7 @@ export async function SearchResults({ member, q, range, tab }: { member: Member;
     q ? searchObservations(q, 60, undefined, between) : listObservations({ between }, 60),
     listQuestions({ q, between }),
     listCreations("all", 60, { q, between }),
-    listEntries({ scope: "all", memberId: member.id, isAdmin: member.role === "admin", q, from: range?.from, to: range?.to }).catch(() => []),
+    listEntries({ scope: "all", memberId: member.id, isAdmin: member.role === "admin", q, from: range?.from, to: range?.to, spans: range?.spans }).catch(() => []),
   ]);
   const counts: Record<Tab, number> = { sightings: sightings.length, questions: questions.length, creations: creations.length, journal: entries.length };
   const active: Tab = (TABS.find((t) => t.key === tab)?.key ?? TABS.find((t) => counts[t.key] > 0)?.key ?? "sightings") as Tab;

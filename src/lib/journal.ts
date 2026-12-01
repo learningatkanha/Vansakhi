@@ -79,6 +79,7 @@ export type JournalFilter = {
   observationId?: string;
   from?: string;
   to?: string;
+  spans?: { from: string; to: string }[]; // a season over several years: any of these stretches (India days, inclusive)
 };
 
 /** Entries for the journal timeline, newest first. Row-level security keeps other people's private entries out (except for the admin). */
@@ -122,6 +123,7 @@ export async function listEntries(f: JournalFilter): Promise<EntrySummary[]> {
   }
   if (f.from) query = query.gte("entry_date", f.from);
   if (f.to) query = query.lte("entry_date", f.to);
+  if (f.spans?.length) query = query.or(f.spans.map((s) => `and(entry_date.gte.${s.from},entry_date.lte.${s.to})`).join(","));
 
   const { data, error } = await query;
   if (error) throw new Error(error.message);

@@ -1,4 +1,5 @@
 import "server-only";
+import { whereBetween, type Between } from "@/lib/date-range";
 import { createClient } from "@/lib/supabase/server";
 import { viewUrls } from "@/lib/media";
 import { byNearness } from "@/lib/journal-doc";
@@ -58,7 +59,7 @@ export async function listObservations(
     needsId?: boolean;
     status?: IdStatus;
     observerId?: string;
-    between?: { from: string; to: string };
+    between?: Between;
     ids?: string[];
     notVerified?: boolean;
     category?: Category;
@@ -75,7 +76,7 @@ export async function listObservations(
   if (filter.status) query = query.eq("id_status", filter.status);
   if (filter.notVerified) query = query.neq("id_status", "verified");
   if (filter.observerId) query = query.eq("observer_id", filter.observerId);
-  if (filter.between) query = query.gte("observed_at", filter.between.from).lt("observed_at", filter.between.to);
+  query = whereBetween(query, "observed_at", filter.between);
   if (filter.ids) query = query.in("id", filter.ids);
   const { data, error } = await query;
   if (error) throw new Error(error.message);
@@ -96,7 +97,7 @@ export async function searchObservations(
   q: string,
   limit = 20,
   day?: { from: string; to: string },
-  between?: { from: string; to: string },
+  between?: Between,
 ) {
   const words = cleanSearch(q);
   const supabase = await createClient();
@@ -115,7 +116,7 @@ export async function searchObservations(
   }
   const base = () => {
     let query = supabase.from("observations").select(FIELDS);
-    if (between) query = query.gte("observed_at", between.from).lt("observed_at", between.to);
+    query = whereBetween(query, "observed_at", between);
     return match ? query.or(match) : query;
   };
   const rows = async (query: ReturnType<typeof base>) => {

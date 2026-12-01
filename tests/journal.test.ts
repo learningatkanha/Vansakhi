@@ -181,3 +181,27 @@ test("the When drop-down's quick choices", () => {
   assert.deepEqual(rangeParams(readRange({ when: "summer" }, "2026-12-01")), { when: "summer" });
   assert.deepEqual(rangeParams(readRange({ from: "2026-10-01", to: "2026-10-05" }, "2026-12-01")), { when: "dates", from: "2026-10-01", to: "2026-10-05" });
 });
+
+test("a season over several years", () => {
+  // On 1 Dec 2026: the last 3 summers are 2026, 2025 and 2024, as separate stretches.
+  const r = readRange({ when: "summer-years", years: "3" }, "2026-12-01")!;
+  assert.deepEqual(r.spans, [
+    { from: "2026-03-01", to: "2026-06-30" },
+    { from: "2025-03-01", to: "2025-06-30" },
+    { from: "2024-03-01", to: "2024-06-30" },
+  ]);
+  assert.equal(r.label, "Summers 2024–2026 (3 years)");
+  assert.deepEqual(rangeParams(r), { when: "summer-years", years: "3" });
+  // Winters cross the new year, and February's end follows leap years.
+  const w = readRange({ when: "winter-years", years: "2" }, "2026-12-01")!;
+  assert.deepEqual(w.spans, [
+    { from: "2026-11-01", to: "2027-02-28" },
+    { from: "2025-11-01", to: "2026-02-28" },
+  ]);
+  assert.equal(readRange({ when: "winter-years", years: "4" }, "2026-12-01")!.spans![3].to, "2024-02-29"); // winter 2023–24
+  // The number is kept between 1 and 20; one year is just that season.
+  assert.equal(readRange({ when: "monsoon-years", years: "99" }, "2026-12-01")!.spans!.length, 20);
+  assert.equal(readRange({ when: "monsoon-years", years: "1" }, "2026-12-01")!.label, "Monsoon 2026");
+  // Each stretch becomes exact India times for the database.
+  assert.equal(instants(r).spans?.[2].from, "2024-02-29T18:30:00.000Z");
+});
