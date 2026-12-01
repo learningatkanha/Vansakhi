@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getCurrentMember } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { isKind } from "@/lib/categories";
 import { speciesFromForm, speciesRowId } from "@/lib/species-rows";
 import { isReviewerRole, statusAfterNaming, type IdStatus } from "@/lib/id-status";
 
@@ -172,4 +174,24 @@ export async function deleteSuggestion(formData: FormData) {
   const { error } = await supabase.from("identifications").delete().eq("id", id);
   if (error) console.error("delete suggestion:", error.message);
   revalidatePath(`/observations/${observationId}`);
+}
+
+export type KindState = { error?: string; saved?: boolean };
+
+/** Researchers and the admin set "What is it?" on any sighting. Only the kind changes; name, notes and photos stay. */
+export async function setKind(_prev: KindState, formData: FormData): Promise<KindState> {
+  const member = await getCurrentMember();
+  if (!isReviewerRole(member.role)) return { error: "Only researchers and the admin can change this." };
+  const id = String(formData.get("id") ?? "");
+  const kind = formData.get("kind");
+  if (!UUID.test(id) || !isKind(kind)) return { error: "Please pick what it is." };
+  const { error } = await createAdminClient().from("observations").update({ kind }).eq("id", id);
+  if (error) {
+    console.error("set kind:", error.message);
+    return { error: "Could not save. Please try again." };
+  }
+  revalidatePath(`/observations/${id}`);
+  revalidatePath("/");
+  revalidatePath("/explore");
+  return { saved: true };
 }

@@ -2,7 +2,12 @@
  * Date ranges for searching: from/to days, a month, or one of Kanha's seasons.
  * Days are India dates ("2026-10-31"); `instants` turns a range into exact times for the database.
  */
-export type DayRange = { from: string; to: string; label: string };
+export type DayRange = { from: string; to: string; label: string; when?: When };
+
+/** The quick choices in the "When" drop-down. "dates" means the person picks From and To. */
+export const WHENS = ["last-7", "this-month", "last-month", "this-year", "winter", "summer", "monsoon", "dates"] as const;
+export type When = (typeof WHENS)[number];
+const isWhen = (v: string): v is When => (WHENS as readonly string[]).includes(v);
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -39,11 +44,42 @@ export function seasonRange(season: Season, today: string): DayRange {
   return { from: `${year}-${pad(a)}-01`, to: `${year}-${pad(b)}-${pad(lastDay(year, b))}`, label: `${season === "summer" ? "Summer" : "Monsoon"} ${year}` };
 }
 
-/** Reads ?from=&to= (days), ?month=YYYY-MM or ?season= from search params. */
+/** The range for a quick choice, as of `today`. ("dates" has no range of its own.) */
+export function whenRange(when: When, today: string): DayRange | null {
+  const [y] = today.split("-").map(Number);
+  const { thisMonth, lastMonth } = nearbyMonths(today);
+  const r =
+    when === "last-7"
+      ? { from: addDays(today, -6), to: today, label: "Last 7 days" }
+      : when === "this-month"
+        ? monthRange(thisMonth)
+        : when === "last-month"
+          ? monthRange(lastMonth)
+          : when === "this-year"
+            ? { from: `${y}-01-01`, to: `${y}-12-31`, label: String(y) }
+            : when === "dates"
+              ? null
+              : seasonRange(when, today);
+  return r ? { ...r, when } : null;
+}
+
+/** The address parts for a range: the quick choice if there is one, otherwise From and To. */
+export function rangeParams(r: DayRange | null): Record<string, string> {
+  if (!r) return {};
+  return r.when && r.when !== "dates" ? { when: r.when } : { when: "dates", from: r.from, to: r.to };
+}
+
+function addDays(day: string, n: number) {
+  return new Date(+new Date(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Reads ?when=, or ?from=&to= (days), or the older ?month=YYYY-MM and ?season= from search params. */
 export function readRange(p: Record<string, string | string[] | undefined>, today: string): DayRange | null {
   const one = (k: string) => (typeof p[k] === "string" ? (p[k] as string) : "");
+  const when = one("when");
+  if (isWhen(when) && when !== "dates") return whenRange(when, today);
   const season = SEASONS.find((s) => s.key === one("season"));
-  if (season) return seasonRange(season.key, today);
+  if (season) return { ...seasonRange(season.key, today), when: season.key };
   if (one("month")) return monthRange(one("month"));
   let from = DAY.test(one("from")) ? one("from") : "";
   let to = DAY.test(one("to")) ? one("to") : "";
@@ -51,7 +87,7 @@ export function readRange(p: Record<string, string | string[] | undefined>, toda
   if (from && to && from > to) [from, to] = [to, from];
   from ||= "2000-01-01";
   to ||= today;
-  return { from, to, label: `${prettyDay(from)} to ${prettyDay(to)}` };
+  return { from, to, label: `${prettyDay(from)} to ${prettyDay(to)}`, when: "dates" };
 }
 
 export function prettyDay(d: string) {

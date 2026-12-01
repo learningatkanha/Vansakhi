@@ -7,7 +7,7 @@ import { Card } from "@/components/ui";
 import type { Member } from "@/lib/auth";
 import { creationsBySighting, inspiringSightings, listCreations } from "@/lib/creations";
 import { listQuestions, questionCountsBySighting } from "@/lib/curiosity";
-import { instants, prettyDay, type DayRange } from "@/lib/date-range";
+import { instants, prettyDay, rangeParams, type DayRange } from "@/lib/date-range";
 import { listEntries } from "@/lib/journal";
 import { listObservations, searchObservations } from "@/lib/observations";
 
@@ -37,10 +37,7 @@ export async function SearchResults({ member, q, range, tab }: { member: Member;
   const href = (t: Tab) => {
     const p = new URLSearchParams();
     if (q) p.set("q", q);
-    if (range) {
-      p.set("from", range.from);
-      p.set("to", range.to);
-    }
+    for (const [k, v] of Object.entries(rangeParams(range))) p.set(k, v);
     p.set("in", t);
     return `/explore?${p.toString()}`;
   };

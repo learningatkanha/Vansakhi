@@ -3,7 +3,7 @@ import { FolderTabs } from "@/components/folder-tabs";
 import { Card, PageHeader } from "@/components/ui";
 import { QuestionList } from "@/components/question-list";
 import { SearchBar } from "@/components/search-bar";
-import { instants, readRange, todayIST } from "@/lib/date-range";
+import { instants, rangeParams, readRange, todayIST } from "@/lib/date-range";
 import { listQuestions, questionCounts } from "@/lib/curiosity";
 import { STATUSES, TOPICS, isTopic, type QuestionStatus } from "@/lib/curiosity-topics";
 
@@ -26,10 +26,7 @@ export default async function CuriosityPage({ searchParams }: PageProps<"/curios
     if (next.show) p.set("show", next.show);
     if (next.topic) p.set("topic", next.topic);
     if (next.q) p.set("q", next.q);
-    if (range) {
-      p.set("from", range.from);
-      p.set("to", range.to);
-    }
+    for (const [k, v] of Object.entries(rangeParams(range))) p.set(k, v);
     const s = p.toString();
     return s ? `/curiosity?${s}` : "/curiosity";
   };

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { instants, monthRange, readRange, seasonRange } from "../src/lib/date-range.ts";
+import { instants, monthRange, rangeParams, readRange, seasonRange } from "../src/lib/date-range.ts";
 import { categoryOf } from "../src/lib/categories.ts";
 import { statusAfterNaming } from "../src/lib/id-status.ts";
 import { hasHevcMarker } from "../src/lib/video-check.ts";
@@ -167,4 +167,17 @@ test("date ranges: months, Kanha seasons and from/to", () => {
     from: "2026-09-30T18:30:00.000Z",
     to: "2026-10-01T18:30:00.000Z",
   });
+});
+
+test("the When drop-down's quick choices", () => {
+  assert.deepEqual(readRange({ when: "last-7" }, "2026-12-01"), { from: "2026-11-25", to: "2026-12-01", label: "Last 7 days", when: "last-7" });
+  assert.equal(readRange({ when: "last-month" }, "2026-01-15")?.from, "2025-12-01");
+  assert.equal(readRange({ when: "this-year" }, "2026-12-01")?.to, "2026-12-31");
+  assert.equal(readRange({ when: "winter" }, "2026-12-01")?.label, "Winter 2026–27");
+  // "Choose dates" uses From and To; on its own it's no filter.
+  assert.equal(readRange({ when: "dates" }, "2026-12-01"), null);
+  assert.equal(readRange({ when: "dates", from: "2026-10-01", to: "2026-10-05" }, "2026-12-01")?.to, "2026-10-05");
+  // Links between tabs keep the quick choice rather than fixed dates.
+  assert.deepEqual(rangeParams(readRange({ when: "summer" }, "2026-12-01")), { when: "summer" });
+  assert.deepEqual(rangeParams(readRange({ from: "2026-10-01", to: "2026-10-05" }, "2026-12-01")), { when: "dates", from: "2026-10-01", to: "2026-10-05" });
 });

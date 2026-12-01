@@ -12,6 +12,7 @@ import { DeleteButton } from "./delete-button";
 import { SuggestForm } from "./suggest-form";
 import { acceptSuggestion, deleteSuggestion, markSure } from "./actions";
 import { ReviewBox } from "./review-box";
+import { KindPicker } from "./kind-picker";
 import { ReportButton } from "@/components/report-button";
 import { creationsForSighting } from "@/lib/creations";
 import { questionsForSighting } from "@/lib/curiosity";
@@ -294,6 +295,7 @@ export default async function ObservationPage({ params, searchParams }: PageProp
         </section>
 
         {reviewer && <ReviewBox id={obs.id} status={obs.id_status} named={named} />}
+        {reviewer && <KindPicker id={obs.id} kind={obs.kind} />}
 
         <section className="rounded-xl border border-line bg-paper p-4 text-sm">
           <h2 className="font-medium">Name suggestions</h2>
