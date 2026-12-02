@@ -97,6 +97,28 @@ export const KIND_CHOICES = [
 export type Kind = (typeof KIND_CHOICES)[number]["key"];
 export const isKind = (v: unknown): v is Kind => KIND_CHOICES.some((k) => k.key === v);
 
+/** Everyday words for each kind, so a search for "fungus" or "mushroom" finds sightings of that kind even unnamed. */
+const KIND_WORDS: Record<Kind, string[]> = {
+  mammals: ["mammal", "mammals"],
+  birds: ["bird", "birds"],
+  reptiles: ["reptile", "reptiles", "snake", "snakes", "lizard", "lizards"],
+  amphibians: ["amphibian", "amphibians", "frog", "frogs", "toad", "toads"],
+  insects: ["insect", "insects", "bug", "bugs"],
+  arachnids: ["spider", "spiders", "scorpion", "scorpions", "arachnid", "arachnids"],
+  fungi: ["fungus", "fungi", "mushroom", "mushrooms", "toadstool", "toadstools"],
+  plants: ["plant", "plants"],
+  others: [],
+};
+export function kindsInSearch(q: string): Kind[] {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  return (Object.keys(KIND_WORDS) as Kind[]).filter((k) => words.some((w) => KIND_WORDS[k].includes(w)));
+}
+
+/** "Fungus", "Bird" … for naming an unnamed sighting by its kind. */
+export function kindLabel(kind: string | null | undefined): string | null {
+  return KIND_CHOICES.find((k) => k.key === kind)?.label ?? null;
+}
+
 /** The kind a species belongs to, from its group (what the tabs used before kinds were stored). */
 export function kindOfGroup(group: string | null | undefined): Kind {
   return categoryOf({ group_name: group ?? null }) as Kind;

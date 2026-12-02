@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { instants, monthRange, rangeParams, readRange, seasonRange } from "../src/lib/date-range.ts";
-import { categoryOf } from "../src/lib/categories.ts";
+import { categoryOf, kindsInSearch } from "../src/lib/categories.ts";
 import { statusAfterNaming } from "../src/lib/id-status.ts";
 import { hasHevcMarker } from "../src/lib/video-check.ts";
 import { byNearness, cleanDoc, docText, istDateOf, istDayRange, mediaIdsIn, parseTags, searchTerm, withMediaUrls } from "../src/lib/journal-doc.ts";
@@ -204,4 +204,11 @@ test("a season over several years", () => {
   assert.equal(readRange({ when: "monsoon-years", years: "1" }, "2026-12-01")!.label, "Monsoon 2026");
   // Each stretch becomes exact India times for the database.
   assert.equal(instants(r).spans?.[2].from, "2024-02-29T18:30:00.000Z");
+});
+
+test("searching by kind words", () => {
+  assert.deepEqual(kindsInSearch("fungus"), ["fungi"]);
+  assert.deepEqual(kindsInSearch("Mushrooms near the gate"), ["fungi"]);
+  assert.deepEqual(kindsInSearch("snake"), ["reptiles"]);
+  assert.deepEqual(kindsInSearch("tiger"), []);
 });

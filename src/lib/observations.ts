@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { viewUrls } from "@/lib/media";
 import { byNearness } from "@/lib/journal-doc";
 import type { IdStatus } from "@/lib/id-status";
-import { CATEGORIES, categoryOfSighting, type Category } from "@/lib/categories";
+import { CATEGORIES, categoryOfSighting, kindLabel, kindsInSearch, type Category } from "@/lib/categories";
 
 const FIELDS = `id, observer_id, observed_at, place_name, lat, lng, count, notes, life_stage, sex, behaviour, habitat, weather, id_status, species_guess, kind, hidden_at, admin_edited_at,
   species:species_id (id, gbif_key, common_name, scientific_name, hindi_name, group_name),
@@ -43,16 +43,20 @@ export type Observation = Omit<Row, "observation_media"> & {
   media: { id: string; file_key: string; media_type: string; url: string | null }[];
 };
 
-/** A sighting's display name: the species, else the guess with a "?", else "Unknown species". */
-/** A sighting's name: the person's own wording first, else the species' common or scientific name. */
-export function sightingTitle(species: { common_name: string | null; scientific_name: string } | null, ownName: string | null) {
+/** A sighting's name: the person's own wording first, else the species' name, else its kind ("Unnamed fungus"). */
+export function sightingTitle(
+  species: { common_name: string | null; scientific_name: string } | null,
+  ownName: string | null,
+  kind?: string | null,
+) {
   const own = ownName?.replace(/\?+$/, "").trim();
-  return own || species?.common_name || species?.scientific_name || "Unknown species";
+  const k = kindLabel(kind);
+  return own || species?.common_name || species?.scientific_name || (k && k !== "Something else" ? `Unnamed ${k.toLowerCase()}` : "Unknown species");
 }
 
 async function withMedia(row: Row): Promise<Observation> {
   const ordered = [...row.observation_media].sort((a, b) => a.position - b.position).flatMap((om) => (om.media ? [om.media] : []));
-  return { ...row, title: sightingTitle(row.species, row.species_guess), media: await viewUrls(ordered) };
+  return { ...row, title: sightingTitle(row.species, row.species_guess, row.kind), media: await viewUrls(ordered) };
 }
 
 export async function listObservations(
@@ -90,7 +94,8 @@ export function cleanSearch(q: string) {
 }
 
 /**
- * Sightings from any day whose species name (English, scientific or Hindi), guess or place contains `q`
+ * Sightings from any day whose species name (English, scientific or Hindi), guess or place contains `q`,
+ * or whose kind it names ("fungus", "birds", "snake" …)
  * (empty `q` = all). Your teammates' sightings are included (the database's privacy rules decide what you can see).
  * Newest first; or, given a `day`, that day's first and then the nearest days.
  */
@@ -113,6 +118,8 @@ export async function searchObservations(
     const speciesIds = (species ?? []).map((s: { id: number }) => s.id);
     const conditions = [`species_guess.ilike.${like}`, `place_name.ilike.${like}`];
     if (speciesIds.length) conditions.push(`species_id.in.(${speciesIds.join(",")})`);
+    const kinds = kindsInSearch(words);
+    if (kinds.length) conditions.push(`kind.in.(${kinds.join(",")})`);
     match = conditions.join(",");
   }
   const base = () => {
