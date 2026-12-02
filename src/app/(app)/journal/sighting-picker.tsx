@@ -11,6 +11,7 @@ export type PickerSighting = {
   place: string | null;
   thumb: string | null;
   status: string; // "Needs ID", "Named" or "Verified"
+  by: string | null; // who recorded it (null = you)
 };
 
 function Thumb({ src, size = "h-10 w-10" }: { src: string | null; size?: string }) {
@@ -35,7 +36,14 @@ export function SightingPicker({ sightings, selected, team }: { sightings: Picke
 
   const q = query.trim().toLowerCase();
   const matches = sightings
-    .filter((s) => !q || s.title.toLowerCase().includes(q) || (s.place ?? "").toLowerCase().includes(q) || s.status.toLowerCase().includes(q))
+    .filter(
+      (s) =>
+        !q ||
+        s.title.toLowerCase().includes(q) ||
+        (s.place ?? "").toLowerCase().includes(q) ||
+        s.status.toLowerCase().includes(q) ||
+        (s.by ?? "").toLowerCase().includes(q),
+    )
     .slice(0, 60);
 
   if (selected) {
@@ -70,7 +78,7 @@ export function SightingPicker({ sightings, selected, team }: { sightings: Picke
         }}
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
-        placeholder={team ? "Choose one of the team's sightings…" : "Choose one of your sightings…"}
+        placeholder="Choose a sighting (anyone's)…"
         aria-label="Choose a sighting"
         autoComplete="off"
         className="h-11 w-full rounded-xl border border-line bg-paper px-4 text-sm outline-none placeholder:text-muted focus:border-forest-600 focus:ring-2 focus:ring-forest-100"
@@ -92,6 +100,7 @@ export function SightingPicker({ sightings, selected, team }: { sightings: Picke
                   <span className="block truncate text-xs text-muted">
                     {s.when}
                     {s.place ? ` · ${s.place}` : ""}
+                    {s.by ? ` · by ${s.by}` : ""}
                   </span>
                 </span>
                 {s.status === "Needs ID" && (
