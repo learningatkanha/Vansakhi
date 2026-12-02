@@ -147,6 +147,8 @@ test("categoryOf sorts species into the type tabs", () => {
   assert.equal(categoryOf({ group_name: "Agaricomycetes" }), "fungi");
   assert.equal(categoryOf({ group_name: "Magnoliopsida" }), "plants");
   assert.equal(categoryOf({ group_name: "Gastropoda" }), "others"); // snails
+  assert.equal(categoryOf({ group_name: "Lepidoptera" }), "butterflies");
+  assert.equal(categoryOf({ group_name: "Insecta" }), "insects");
   assert.equal(categoryOf({ group_name: null }), "others");
 });
 
@@ -211,4 +213,5 @@ test("searching by kind words", () => {
   assert.deepEqual(kindsInSearch("Mushrooms near the gate"), ["fungi"]);
   assert.deepEqual(kindsInSearch("snake"), ["reptiles"]);
   assert.deepEqual(kindsInSearch("tiger"), []);
+  assert.deepEqual(kindsInSearch("moth"), ["butterflies"]);
 });

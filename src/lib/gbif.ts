@@ -18,8 +18,14 @@ type GbifResult = {
   scientificName?: string;
   kingdom?: string;
   class?: string;
+  order?: string;
   vernacularNames?: GbifVernacular[];
 };
+
+/** The app's group for a species: its class (or kingdom), except butterflies and moths, kept as their order. */
+export function groupOf(r: { class?: string; order?: string; kingdom?: string }): string | null {
+  return r.order === "Lepidoptera" ? "Lepidoptera" : (r.class ?? r.kingdom ?? null);
+}
 
 function pickName(names: GbifVernacular[], languages: string[]) {
   const found = names.find((n) => n.vernacularName && languages.includes((n.language ?? "").toLowerCase()));
@@ -37,7 +43,7 @@ export function toSpeciesMatch(r: GbifResult): SpeciesMatch | null {
     scientificName,
     commonName: pickName(names, ["eng", "en"]),
     hindiName: pickName(names, ["hin", "hi"]),
-    group: r.class ?? r.kingdom ?? null,
+    group: groupOf(r),
   };
 }
 
@@ -58,10 +64,10 @@ export async function gbifKeyFor(scientificName: string): Promise<{ key: number;
   url.searchParams.set("name", scientificName);
   url.searchParams.set("rank", "SPECIES");
   url.searchParams.set("strict", "true");
-  const m = await gbifJson<{ matchType?: string; usageKey?: number; acceptedUsageKey?: number; class?: string; kingdom?: string }>(url);
+  const m = await gbifJson<{ matchType?: string; usageKey?: number; acceptedUsageKey?: number; class?: string; order?: string; kingdom?: string }>(url);
   const key = m?.acceptedUsageKey ?? m?.usageKey;
   if (!m || m.matchType === "NONE" || !key) return null;
-  return { key, group: m.class ?? m.kingdom ?? null };
+  return { key, group: groupOf(m) };
 }
 
 /** A Hindi name for the species from GBIF, preferring one written in Devanagari. Exported for tests. */

@@ -1,6 +1,7 @@
 /**
  * Type tabs: which group of living things a sighting belongs to, from the species' scientific classification
- * (species.group_name holds GBIF's class, or the kingdom when there is no class). Sightings without a species
+ * (species.group_name holds GBIF's class, or the kingdom when there is no class; butterflies and moths are kept
+ * apart from other insects as "Lepidoptera", their order). Sightings without a species
  * picked from the list are "Not named yet".
  */
 export const CATEGORIES = [
@@ -9,6 +10,7 @@ export const CATEGORIES = [
   { key: "reptiles", label: "Reptiles" },
   { key: "amphibians", label: "Amphibians" },
   { key: "insects", label: "Insects" },
+  { key: "butterflies", label: "Butterflies & moths" },
   { key: "arachnids", label: "Spiders & scorpions" },
   { key: "fungi", label: "Fungi" },
   { key: "plants", label: "Plants" },
@@ -26,6 +28,7 @@ export const GROUPS: Record<Exclude<Category, "others" | "unnamed">, string[]> =
   reptiles: ["Reptilia", "Squamata", "Testudines", "Crocodylia", "Sauria"],
   amphibians: ["Amphibia"],
   insects: ["Insecta"],
+  butterflies: ["Lepidoptera"],
   arachnids: ["Arachnida"],
   fungi: [
     "Fungi",
@@ -89,6 +92,7 @@ export const KIND_CHOICES = [
   { key: "reptiles", label: "Reptile" },
   { key: "amphibians", label: "Amphibian" },
   { key: "insects", label: "Insect" },
+  { key: "butterflies", label: "Butterfly or moth" },
   { key: "arachnids", label: "Spider or scorpion" },
   { key: "fungi", label: "Fungus" },
   { key: "plants", label: "Plant" },
@@ -104,6 +108,7 @@ const KIND_WORDS: Record<Kind, string[]> = {
   reptiles: ["reptile", "reptiles", "snake", "snakes", "lizard", "lizards"],
   amphibians: ["amphibian", "amphibians", "frog", "frogs", "toad", "toads"],
   insects: ["insect", "insects", "bug", "bugs"],
+  butterflies: ["butterfly", "butterflies", "moth", "moths", "caterpillar", "caterpillars"],
   arachnids: ["spider", "spiders", "scorpion", "scorpions", "arachnid", "arachnids"],
   fungi: ["fungus", "fungi", "mushroom", "mushrooms", "toadstool", "toadstools"],
   plants: ["plant", "plants"],

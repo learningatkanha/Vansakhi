@@ -35,7 +35,7 @@ async function searchInat(q: string): Promise<SpeciesMatch[]> {
     taxa.map(async (t): Promise<SpeciesMatch | null> => {
       const g = await gbifKeyFor(t.name);
       if (!g) return null;
-      return { gbifKey: g.key, scientificName: t.name, commonName: t.preferred_common_name ?? null, hindiName: null, group: t.iconic_taxon_name ?? g.group };
+      return { gbifKey: g.key, scientificName: t.name, commonName: t.preferred_common_name ?? null, hindiName: null, group: g.group === "Lepidoptera" ? g.group : (t.iconic_taxon_name ?? g.group) };
     }),
   );
   const seen = new Set<number>();

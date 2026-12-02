@@ -133,6 +133,8 @@ and **Run**, before the new version of the app goes live. Run each file once, in
 - `0016_admin_edits.sql` (admin edits): the admin can edit anyone's sightings, journal entries, Adda creations,
   Curiosity questions and explorations. Authors stay the authors, and changed items show "Edited by the admin".
   Safe to run again.
+- `0017_butterflies.sql` (butterflies & moths): their own tab and "What is it?" choice, apart from insects. After
+  it's live, press "Sort butterflies & moths" once on the Admin page. Safe to run again.
 
 ## Later phases
 
