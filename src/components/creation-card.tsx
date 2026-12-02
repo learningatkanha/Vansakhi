@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Creation, InspiringSighting } from "@/lib/creations";
 import { kindInfo } from "@/lib/creation-kinds";
 import { formatWhen } from "@/lib/media";
+import { languageLabel } from "@/lib/languages";
 
 /** A creation in the Adda gallery: the artwork itself, the opening lines, or a listening card. */
 export function CreationCard({ c, me, inspiredBy = [] }: { c: Creation; me: string; inspiredBy?: InspiringSighting[] }) {
@@ -31,7 +32,14 @@ export function CreationCard({ c, me, inspiredBy = [] }: { c: Creation; me: stri
         </div>
       )}
       <div className="flex-1 border-t border-line px-3 pb-3 pt-2.5">
-        <p className="text-xs text-forest-700">{kindInfo(c.kind).short}</p>
+        <p className="text-xs text-forest-700">
+          {kindInfo(c.kind).short}
+          {c.translation && (
+            <span className="ml-2 text-muted">
+              {languageLabel(c.text_lang) ?? "Original"} · {languageLabel(c.translation_lang) ?? "Translation"}
+            </span>
+          )}
+        </p>
         <p className="font-serif text-[1.15rem] font-semibold leading-snug group-hover:text-forest-700">{c.title}</p>
         <p className="mt-1 text-[13px] text-muted">
           {c.author_id === me ? "You" : (c.author?.name ?? "A teammate")}, {formatWhen(c.created_at, false)}

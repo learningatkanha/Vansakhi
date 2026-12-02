@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { languageLabel } from "@/lib/languages";
+import { TwoVersions } from "./two-versions";
 import { AdminEditedNote } from "@/components/admin-edited-note";
 import { notFound } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
@@ -89,13 +91,13 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
         )}
 
         {c.text_body && (
-          <div
-            className={`mx-auto mt-8 max-w-2xl font-serif text-ink ${
-              c.kind === "poem" ? "whitespace-pre-wrap text-xl leading-[1.9]" : "whitespace-pre-line text-lg leading-[1.85]"
-            }`}
-          >
-            {c.text_body}
-          </div>
+          <TwoVersions
+            poem={c.kind === "poem"}
+            original={{ label: languageLabel(c.text_lang) ?? "Original", title: c.title, body: c.text_body }}
+            translation={
+              c.translation ? { label: languageLabel(c.translation_lang) ?? "Translation", title: c.translation_title, body: c.translation } : null
+            }
+          />
         )}
 
         {c.link_url && (

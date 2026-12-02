@@ -1,5 +1,6 @@
 "use server";
 
+import { isLanguage } from "@/lib/languages";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
@@ -22,6 +23,10 @@ export type CreationInput = {
   kind: CreationKind;
   title: string;
   textBody: string;
+  textLang?: string; // the language it was written in
+  translation?: string; // the same piece in a second language
+  translationLang?: string;
+  translationTitle?: string;
   movedNote: string;
   linkUrl: string;
   media: CreationMediaInput[];
@@ -44,6 +49,12 @@ export async function saveCreation(_prev: CreationSaveState, formData: FormData)
   const title = clip(input.title, 200);
   if (!title) return { error: "Give your creation a title." };
   const textBody = typeof input.textBody === "string" ? input.textBody.replace(/\r\n/g, "\n").slice(0, 100000).trimEnd() : "";
+  const textLang = isLanguage(input.textLang) ? input.textLang : null;
+  const translation = typeof input.translation === "string" ? input.translation.replace(/\r\n/g, "\n").slice(0, 100000).trimEnd() : "";
+  const translationLang = translation.trim() && isLanguage(input.translationLang) ? input.translationLang : null;
+  const translationTitle = translation.trim() ? clip(input.translationTitle, 200) : "";
+  if (translation.trim() && !translationLang) return { error: "Choose the language of the translation." };
+  if (translation.trim() && translationLang === textLang && textLang !== "other") return { error: "The translation should be in a different language." };
   const movedNote = clip(input.movedNote, 1000);
   const linkUrl = clip(input.linkUrl, 2000);
   if (linkUrl && !/^https?:\/\/\S+$/i.test(linkUrl)) return { error: "The link should start with https://" };
@@ -68,6 +79,10 @@ export async function saveCreation(_prev: CreationSaveState, formData: FormData)
     kind: input.kind,
     title,
     text_body: textBody || null,
+    text_lang: textBody ? textLang : null,
+    translation: translation.trim() ? translation : null,
+    translation_lang: translationLang,
+    translation_title: translationTitle || null,
     moved_note: movedNote || null,
     link_url: linkUrl || null,
     updated_at: new Date().toISOString(),

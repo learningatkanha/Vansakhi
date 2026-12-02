@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { guessLanguage, languageLabel } from "../src/lib/languages.ts";
 import assert from "node:assert/strict";
 import { instants, monthRange, rangeParams, readRange, seasonRange } from "../src/lib/date-range.ts";
 import { categoryOf, kindsInSearch } from "../src/lib/categories.ts";
@@ -214,4 +215,11 @@ test("searching by kind words", () => {
   assert.deepEqual(kindsInSearch("snake"), ["reptiles"]);
   assert.deepEqual(kindsInSearch("tiger"), []);
   assert.deepEqual(kindsInSearch("moth"), ["butterflies"]);
+});
+
+test("guessing a creation's language from its script", () => {
+  assert.equal(guessLanguage("बाघ ने पानी पिया"), "hi");
+  assert.equal(guessLanguage("The tiger drank"), "en");
+  assert.equal(languageLabel("hi"), "हिंदी");
+  assert.equal(languageLabel(null), null);
 });

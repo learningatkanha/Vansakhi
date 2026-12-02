@@ -25,6 +25,10 @@ export default async function EditCreationPage({ params }: PageProps<"/adda/[id]
           kind: creation.kind,
           title: creation.title,
           textBody: creation.text_body ?? "",
+          textLang: creation.text_lang,
+          translation: creation.translation ?? "",
+          translationLang: creation.translation_lang,
+          translationTitle: creation.translation_title ?? "",
           movedNote: creation.moved_note ?? "",
           linkUrl: creation.link_url ?? "",
           photos: creation.media

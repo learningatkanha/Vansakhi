@@ -23,6 +23,10 @@ export type Creation = {
   kind: CreationKind;
   title: string;
   text_body: string | null;
+  text_lang: string | null;
+  translation: string | null; // the same piece in a second language
+  translation_lang: string | null;
+  translation_title: string | null;
   moved_note: string | null;
   link_url: string | null;
   created_at: string;
@@ -35,7 +39,7 @@ export type Creation = {
 };
 
 const FIELDS = `
-  id, author_id, kind, title, text_body, moved_note, link_url, created_at, updated_at, admin_edited_at,
+  id, author_id, kind, title, text_body, text_lang, translation, translation_lang, translation_title, moved_note, link_url, created_at, updated_at, admin_edited_at,
   author:author_id (name),
   creation_media (position, media:media_id (id, file_key, media_type)),
   creation_reactions (member_id, member:member_id (name)),
@@ -73,7 +77,7 @@ export async function listCreations(
   let query = supabase.from("creations").select(FIELDS).order("created_at", { ascending: false }).limit(limit);
   query = whereBetween(query, "created_at", f.between);
   const words = (f.q ?? "").replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 80);
-  if (words) query = query.or(`title.ilike.%${words}%,text_body.ilike.%${words}%`);
+  if (words) query = query.or(`title.ilike.%${words}%,text_body.ilike.%${words}%,translation.ilike.%${words}%,translation_title.ilike.%${words}%`);
   if (tab !== "all") query = query.in("kind", Object.keys(KIND_GROUP).filter((k) => KIND_GROUP[k as CreationKind] === tab));
   const { data, error } = await query;
   if (error) {

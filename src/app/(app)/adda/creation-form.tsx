@@ -5,6 +5,7 @@ import { AudioInput, type AudioValue } from "@/components/audio-input";
 import { MediaUploader, type UploadItem } from "@/components/media-uploader";
 import { Button, Input, Label } from "@/components/ui";
 import { KINDS, isWritten, type CreationKind } from "@/lib/creation-kinds";
+import { LANGUAGES, guessLanguage } from "@/lib/languages";
 import type { DaySighting } from "@/lib/journal";
 import { SightingChooser } from "@/components/sighting-chooser";
 import { saveCreation, type CreationInput, type CreationSaveState } from "./actions";
@@ -14,6 +15,10 @@ export type CreationInitial = {
   kind: CreationKind | null;
   title: string;
   textBody: string;
+  textLang: string | null;
+  translation: string;
+  translationLang: string | null;
+  translationTitle: string;
   movedNote: string;
   linkUrl: string;
   photos: UploadItem[];
@@ -26,6 +31,11 @@ export function CreationForm({ initial }: { initial: CreationInitial }) {
   const [kind, setKind] = useState<CreationKind | null>(initial.kind);
   const [title, setTitle] = useState(initial.title);
   const [textBody, setTextBody] = useState(initial.textBody);
+  const [textLang, setTextLang] = useState<string | null>(initial.textLang);
+  const [showTranslation, setShowTranslation] = useState(Boolean(initial.translation));
+  const [translation, setTranslation] = useState(initial.translation);
+  const [translationLang, setTranslationLang] = useState<string | null>(initial.translationLang);
+  const [translationTitle, setTranslationTitle] = useState(initial.translationTitle);
   const [linkUrl, setLinkUrl] = useState(initial.linkUrl);
   const [photos, setPhotos] = useState<UploadItem[]>(initial.photos);
   const [audio, setAudio] = useState<AudioValue | null>(initial.audio);
@@ -35,6 +45,10 @@ export function CreationForm({ initial }: { initial: CreationInitial }) {
   const usesPhotos = kind === "painting" || kind === "other";
   const usesAudio = kind === "audio_story" || kind === "audio_poem" || kind === "other";
   const usesText = kind !== null && (isWritten(kind) || kind === "other");
+  // Until chosen, the language is guessed from the script (Devanagari is Hindi), and the translation's is the other one.
+  const mainLang = textLang ?? guessLanguage(textBody);
+  const otherLang = translationLang ?? (mainLang === "hi" ? "en" : "hi");
+  const translating = usesText && showTranslation && translation.trim() !== "";
   const uploading = photos.some((p) => p.status === "uploading") || audioBusy;
 
   const input: CreationInput | null = kind
@@ -43,6 +57,10 @@ export function CreationForm({ initial }: { initial: CreationInitial }) {
         kind,
         title,
         textBody: usesText ? textBody : "",
+        textLang: usesText && textBody.trim() ? mainLang : undefined,
+        translation: translating ? translation : "",
+        translationLang: translating ? otherLang : undefined,
+        translationTitle: translating ? translationTitle : "",
         movedNote: initial.movedNote,
         linkUrl: kind === "other" ? linkUrl : "",
         media: [
@@ -121,6 +139,71 @@ export function CreationForm({ initial }: { initial: CreationInitial }) {
                 className="w-full rounded-lg border border-line bg-paper p-4 font-serif text-lg leading-relaxed outline-none focus:border-forest-600 focus:ring-2 focus:ring-forest-100"
                 placeholder={kind === "poem" ? "Write line by line. Your line breaks and spacing are kept." : ""}
               />
+              <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+                <label className="flex items-center gap-2 text-muted">
+                  Written in
+                  <select value={mainLang} onChange={(e) => setTextLang(e.target.value)} className="rounded-lg border border-line bg-paper px-2 py-1 text-ink">
+                    {LANGUAGES.map((l) => (
+                      <option key={l.key} value={l.key}>
+                        {l.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {!showTranslation && (
+                  <button type="button" onClick={() => setShowTranslation(true)} className="font-medium text-forest-700 hover:underline">
+                    + Add a translation
+                  </button>
+                )}
+              </div>
+
+              {showTranslation && (
+                <div className="mt-6 rounded-xl border border-line bg-wash/50 p-4">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                    <label className="flex items-center gap-2 text-sm font-medium">
+                      Translation in
+                      <select
+                        value={otherLang}
+                        onChange={(e) => setTranslationLang(e.target.value)}
+                        className="rounded-lg border border-line bg-paper px-2 py-1 font-normal"
+                      >
+                        {LANGUAGES.filter((l) => l.key !== mainLang || l.key === "other").map((l) => (
+                          <option key={l.key} value={l.key}>
+                            {l.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (translation.trim() && !confirm("Remove the translation?")) return;
+                        setTranslation("");
+                        setTranslationTitle("");
+                        setShowTranslation(false);
+                      }}
+                      className="text-sm text-muted hover:text-red-700"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                  <input
+                    value={translationTitle}
+                    maxLength={200}
+                    onChange={(e) => setTranslationTitle(e.target.value)}
+                    placeholder="Title in this language (optional)"
+                    aria-label="Title in the translation's language"
+                    className="mb-3 w-full border-b-2 border-line bg-transparent pb-1 font-serif text-xl font-semibold outline-none placeholder:font-normal placeholder:text-muted/70 focus:border-forest-600"
+                  />
+                  <textarea
+                    value={translation}
+                    onChange={(e) => setTranslation(e.target.value)}
+                    rows={kind === "other" ? 4 : 14}
+                    aria-label="The translation"
+                    className="w-full rounded-lg border border-line bg-paper p-4 font-serif text-lg leading-relaxed outline-none focus:border-forest-600 focus:ring-2 focus:ring-forest-100"
+                  />
+                </div>
+              )}
             </div>
           )}
 
