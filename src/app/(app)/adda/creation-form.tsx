@@ -135,7 +135,7 @@ export function CreationForm({ initial }: { initial: CreationInitial }) {
           <div>
             <p className="mb-1.5 text-sm font-medium">Inspired by</p>
             {sightings.length === 0 && (
-              <p className="mb-2 text-sm text-muted">Kanha in general. Add sightings below if a particular moment inspired it.</p>
+              <p className="mb-2 text-sm text-muted">Add sightings below if a particular moment inspired it, or leave this empty.</p>
             )}
             <SightingChooser value={sightings} onChange={setSightings} />
           </div>

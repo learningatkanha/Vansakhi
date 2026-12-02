@@ -9,7 +9,7 @@ const spectral = Spectral({ variable: "--font-spectral", subsets: ["latin"], wei
 
 export const metadata: Metadata = {
   title: "Vansakhi",
-  description: "The team's field journal for Kanha: sightings, photos and journal entries in one place.",
+  description: "The team's field journal for the forest: sightings, photos and journal entries in one place.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

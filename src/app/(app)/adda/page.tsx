@@ -6,7 +6,7 @@ import { getCurrentMember } from "@/lib/auth";
 import { KIND_TABS, type KindTab } from "@/lib/creation-kinds";
 import { creationCounts, inspiringSightings, listCreations } from "@/lib/creations";
 
-/** Creative Adda: the team's paintings, stories, poems and recordings, inspired by sightings or by Kanha. */
+/** Creative Adda: the team's paintings, stories, poems and recordings, inspired by sightings or by the forest. */
 export default async function AddaPage({ searchParams }: PageProps<"/adda">) {
   const member = await getCurrentMember();
   const { kind } = await searchParams;
@@ -27,7 +27,7 @@ export default async function AddaPage({ searchParams }: PageProps<"/adda">) {
         </Link>
       </PageHeader>
       <p className="-mt-3 mb-6 max-w-2xl font-serif text-lg italic text-muted">
-        Paintings, stories, poems and recordings from the team, inspired by what we see in Kanha.
+        Paintings, stories, poems and recordings from the team, inspired by what we see in the forest.
       </p>
 
       <FolderTabs

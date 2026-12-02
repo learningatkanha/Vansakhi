@@ -5,7 +5,7 @@ import { viewUrls } from "@/lib/media";
 import { sightingTitle } from "@/lib/observations";
 import { KIND_GROUP, type CreationKind, type KindTab } from "@/lib/creation-kinds";
 
-/** Creative Adda: creations (paintings, stories, poems, audio, anything) inspired by sightings or by Kanha. */
+/** Creative Adda: creations (paintings, stories, poems, audio, anything) inspired by sightings or by the forest. */
 
 export type CreationMedia = { id: string; file_key: string; media_type: string; position: number; url: string | null };
 export type InspiringSighting = {

@@ -132,7 +132,7 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
       <section className="mt-8">
         <h2 className="font-serif text-xl font-medium">Inspired by</h2>
         {sightings.length === 0 ? (
-          <p className="mt-1 text-muted">Kanha</p>
+          <p className="mt-1 text-muted">No particular sighting.</p>
         ) : (
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {sightings.map((s) => (

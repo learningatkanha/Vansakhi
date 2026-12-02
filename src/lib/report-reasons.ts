@@ -1,7 +1,7 @@
 /** Reasons a team member can give when reporting something, and what can be reported. */
 export const REPORT_REASONS = [
   { key: "offensive", label: "Inappropriate or offensive" },
-  { key: "not_real", label: "Not from Kanha, or not real" },
+  { key: "not_real", label: "Not from the forest, or not real" },
   { key: "spam", label: "Spam or junk" },
   { key: "other", label: "Something else" },
 ] as const;

@@ -85,7 +85,8 @@ export default async function JournalPage({ searchParams }: PageProps<"/journal"
     <>
       <PageHeader title="Journal">
         <Link
-          href="/journal/new"
+          // With a sighting chosen, a new entry starts already linked to it.
+          href={selected ? `/journal/new?obs=${selected.id}` : "/journal/new"}
           className="inline-flex h-10 items-center rounded-full bg-forest-600 px-5 text-sm font-medium text-white hover:bg-forest-700"
         >
           + New entry

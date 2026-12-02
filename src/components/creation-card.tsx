@@ -55,9 +55,7 @@ export function CreationCard({ c, me, inspiredBy = [] }: { c: Creation; me: stri
                 </span>
               </span>
             </>
-          ) : (
-            <span>Inspired by Kanha</span>
-          )}
+          ) : null}
         </div>
         {c.moved.length > 0 && <p className="mt-1 text-[13px] text-muted">Moved {c.moved.length}</p>}
       </div>
