@@ -213,12 +213,13 @@ export async function getEntry(id: string): Promise<Entry | null> {
 }
 
 /** A sighting as shown in the journal editor's lists. `by` is null for your own. */
-export type DaySighting = { id: string; title: string; when: string; thumb: string | null; place: string | null; by: string | null };
+export type DaySighting = { id: string; title: string; when: string; at?: string; thumb: string | null; place: string | null; by: string | null };
 
 export function toDaySighting(o: Observation, me: string): DaySighting {
   return {
     id: o.id,
     title: o.title,
+    at: o.observed_at,
     when: new Date(o.observed_at).toLocaleString("en-IN", {
       day: "numeric",
       month: "short",

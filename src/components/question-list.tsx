@@ -31,7 +31,7 @@ export async function QuestionList({ questions }: { questions: Question[] }) {
                 <span className="mt-1 block font-serif text-lg font-semibold leading-snug group-hover:text-forest-700">{x.question}</span>
                 {x.pinned && <span className="mt-0.5 line-clamp-2 block text-sm text-ink/80">★ {x.pinned.body}</span>}
                 <span className="mt-1 block text-xs text-muted">
-                  {x.asker?.name ?? "A teammate"}, {formatWhen(x.created_at, false)}
+                  {x.asker?.name ?? "A teammate"}, noticed {formatWhen(x.noticed_at, false)}
                   {x.explorationCount ? `. ${x.explorationCount} exploration${x.explorationCount > 1 ? "s" : ""}` : ""}
                   {x.topics.length ? `. ${x.topics.map(topicLabel).join(", ")}` : ""}
                 </span>

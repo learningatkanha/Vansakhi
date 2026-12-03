@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import { guessLanguage, languageLabel } from "../src/lib/languages.ts";
+import { suggestTopics } from "../src/lib/curiosity-topics.ts";
 import assert from "node:assert/strict";
 import { instants, monthRange, rangeParams, readRange, seasonRange } from "../src/lib/date-range.ts";
 import { categoryOf, kindsInSearch } from "../src/lib/categories.ts";
@@ -224,4 +225,15 @@ test("guessing a creation's language from its script", () => {
   assert.equal(guessLanguage("The tiger drank"), "en");
   assert.equal(languageLabel("hi"), "हिंदी");
   assert.equal(languageLabel(null), null);
+});
+
+test("Curiosity questions find their own topics", () => {
+  assert.deepEqual(suggestTopics("Why do langurs and chital stay together?"), ["animals"]);
+  assert.deepEqual(suggestTopics("When do barasingha fawns drop?"), ["breeding"]);
+  assert.deepEqual(suggestTopics("Which alarm call means a tiger, not a leopard?"), ["calls"]);
+  assert.deepEqual(suggestTopics("Whose pugmark is this, leopard or young tiger?"), ["signs"]);
+  assert.deepEqual(suggestTopics("बाघ शिकार कैसे करता है?"), ["feeding"]);
+  assert.deepEqual(suggestTopics("My grandmother said owls bring bad luck"), ["stories"]);
+  assert.deepEqual(suggestTopics("What is the diet of a sloth bear?"), ["feeding"]); // "diet" is not "die"
+  assert.deepEqual(suggestTopics("Why is the sky blue?"), ["behaviour"]); // nothing matched
 });

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { isConfidence, isTopic } from "@/lib/curiosity-topics";
+import { isConfidence, isTopic, suggestTopics } from "@/lib/curiosity-topics";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const text = (v: unknown, n: number) => (typeof v === "string" ? v.replace(/\r\n/g, "\n").trim().slice(0, n) : "");
@@ -15,7 +15,7 @@ export type FormState = { error?: string; done?: boolean };
 /** Ask a question (or edit your own): the question, more detail, topics, and the sightings that raised it. */
 export async function saveQuestion(_prev: FormState, formData: FormData): Promise<FormState> {
   const member = await getCurrentMember();
-  let input: { id?: string; question?: string; details?: string; topics?: string[]; sightingIds?: string[] };
+  let input: { id?: string; question?: string; details?: string; topics?: string[]; noticedAt?: string; sightingIds?: string[] };
   try {
     input = JSON.parse(String(formData.get("input") ?? ""));
   } catch {
@@ -23,14 +23,26 @@ export async function saveQuestion(_prev: FormState, formData: FormData): Promis
   }
   const question = text(input.question, 300);
   if (question.length < 5) return { error: "Write your question in a few words." };
-  const row = {
-    question,
-    details: text(input.details, 5000) || null,
-    topics: (Array.isArray(input.topics) ? input.topics : []).filter(isTopic),
-    updated_at: new Date().toISOString(),
-  };
+  const details = text(input.details, 5000);
+  // Topics: what the person ticked, or (if none) what the question's words suggest. Always from the fixed list.
+  const ticked = [...new Set((Array.isArray(input.topics) ? input.topics : []).filter(isTopic))];
   const sightingIds = ids(input.sightingIds);
   const supabase = await createClient();
+
+  // When it was noticed: the date given; else the earliest linked sighting's time; else now.
+  const given = typeof input.noticedAt === "string" ? new Date(input.noticedAt) : null;
+  let noticedAt = given && !isNaN(+given) && +given <= Date.now() + 86_400_000 ? given.toISOString() : null;
+  if (!noticedAt && sightingIds.length) {
+    const { data } = await supabase.from("observations").select("observed_at").in("id", sightingIds).order("observed_at").limit(1);
+    noticedAt = (data?.[0]?.observed_at as string | undefined) ?? null;
+  }
+  const row = {
+    question,
+    details: details || null,
+    topics: ticked.length ? ticked : suggestTopics(`${question} ${details}`),
+    ...(noticedAt ? { noticed_at: noticedAt } : {}),
+    updated_at: new Date().toISOString(),
+  };
 
   let id = input.id && UUID.test(input.id) ? input.id : null;
   if (id) {

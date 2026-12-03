@@ -1,22 +1,53 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { suggestTopics } from "@/lib/curiosity-topics";
 import { SightingChooser } from "@/components/sighting-chooser";
 import { Button, Label } from "@/components/ui";
 import { TOPICS, type Topic } from "@/lib/curiosity-topics";
 import type { DaySighting } from "@/lib/journal";
 import { saveQuestion, type FormState } from "./actions";
 
-export type QuestionInitial = { id?: string; question: string; details: string; topics: Topic[]; sightings: DaySighting[] };
+export type QuestionInitial = {
+  id?: string;
+  question: string;
+  details: string;
+  topics: Topic[];
+  noticedAt?: string; // ISO, when editing
+  sightings: DaySighting[];
+};
+
+/** An ISO time as the value of a datetime-local box, in the device's own time (India for the team). */
+function localValue(iso: string) {
+  const d = new Date(iso);
+  return new Date(+d - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
 
 export function QuestionForm({ initial }: { initial: QuestionInitial }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveQuestion, {});
   const [question, setQuestion] = useState(initial.question);
   const [details, setDetails] = useState(initial.details);
-  const [topics, setTopics] = useState<Topic[]>(initial.topics);
+  const [chosen, setChosen] = useState<Topic[]>(initial.topics);
+  // Until someone taps a topic, the topics follow the question's words. Saved questions keep theirs.
+  const [topicsTouched, setTopicsTouched] = useState(Boolean(initial.id) && initial.topics.length > 0);
   const [sightings, setSightings] = useState<DaySighting[]>(initial.sightings);
+  const [noticed, setNoticed] = useState<string | null>(initial.noticedAt ? localValue(initial.noticedAt) : null);
+  const [now] = useState(() => localValue(new Date().toISOString()));
 
-  const input = { id: initial.id, question, details, topics, sightingIds: sightings.map((s) => s.id) };
+  const typed = `${question} ${details}`.trim();
+  const topics: Topic[] = topicsTouched ? chosen : typed.length >= 5 ? suggestTopics(typed) : [];
+  // When it was noticed: what the person set; else the earliest linked sighting's time; else now.
+  const earliest = sightings.map((s) => s.at).filter((t): t is string => Boolean(t)).sort()[0];
+  const noticedValue = noticed ?? (earliest ? localValue(earliest) : now);
+
+  const input = {
+    id: initial.id,
+    question,
+    details,
+    topics,
+    noticedAt: noticed ? new Date(noticed).toISOString() : undefined,
+    sightingIds: sightings.map((s) => s.id),
+  };
   return (
     <form action={action} className="max-w-2xl space-y-7">
       <input type="hidden" name="input" value={JSON.stringify(input)} />
@@ -45,7 +76,10 @@ export function QuestionForm({ initial }: { initial: QuestionInitial }) {
         />
       </div>
       <fieldset>
-        <legend className="mb-2 text-sm font-medium">Topics (choose any)</legend>
+        <legend className="mb-1 text-sm font-medium">Topics</legend>
+        <p className="mb-2 text-xs text-muted">
+          {topicsTouched ? "Tap to add or remove a topic." : "Filled in from your question as you type. Tap to change them."}
+        </p>
         <div className="flex flex-wrap gap-2">
           {TOPICS.map((t) => {
             const on = topics.includes(t.key);
@@ -54,7 +88,10 @@ export function QuestionForm({ initial }: { initial: QuestionInitial }) {
                 key={t.key}
                 type="button"
                 aria-pressed={on}
-                onClick={() => setTopics((x) => (on ? x.filter((y) => y !== t.key) : [...x, t.key]))}
+                onClick={() => {
+                  setChosen(on ? topics.filter((y) => y !== t.key) : [...topics, t.key]);
+                  setTopicsTouched(true);
+                }}
                 className={`rounded-full border px-3 py-1 text-sm ${on ? "border-forest-600 bg-forest-50 font-medium text-forest-800" : "border-line bg-paper hover:bg-wash"}`}
               >
                 {t.label}
@@ -63,6 +100,20 @@ export function QuestionForm({ initial }: { initial: QuestionInitial }) {
           })}
         </div>
       </fieldset>
+      <div>
+        <Label htmlFor="noticed">When did you notice it?</Label>
+        <input
+          id="noticed"
+          type="datetime-local"
+          value={noticedValue}
+          max={now}
+          onChange={(e) => setNoticed(e.target.value || null)}
+          className="h-10 rounded-lg border border-line bg-paper px-3 text-sm outline-none focus:border-forest-600"
+        />
+        <p className="mt-1 text-xs text-muted">
+          {noticed ? (initial.id ? "Change it if you noticed it another time." : "Set by you.") : earliest ? "Taken from the sighting. Change it if you noticed it another time." : "Now, unless you noticed it earlier."}
+        </p>
+      </div>
       <div>
         <p className="mb-1.5 text-sm font-medium">Sightings that raised it</p>
         {sightings.length === 0 && <p className="mb-2 text-sm text-muted">None yet. You can ask without one, too.</p>}

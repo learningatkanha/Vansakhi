@@ -1,7 +1,8 @@
 import "server-only";
 import { whereBetween, type Between } from "@/lib/date-range";
 import { createClient } from "@/lib/supabase/server";
-import type { Confidence, QuestionStatus, Topic } from "@/lib/curiosity-topics";
+import { suggestTopics, type Confidence, type QuestionStatus, type Topic } from "@/lib/curiosity-topics";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 /** Curiosity: questions raised by sightings and the team's explorations (one can be pinned as "Best so far"). */
 
@@ -14,6 +15,7 @@ export type Question = {
   status: QuestionStatus;
   pinned_exploration_id: string | null;
   admin_edited_at: string | null;
+  noticed_at: string; // when the thing was seen (the linked sighting's time, or when asked)
   created_at: string;
   asker: { name: string | null } | null;
   pinned: { body: string } | null; // the "Best so far" exploration, for list previews
@@ -35,7 +37,7 @@ export type Exploration = {
 };
 
 const FIELDS = `
-  id, asker_id, question, details, topics, status, pinned_exploration_id, admin_edited_at, created_at,
+  id, asker_id, question, details, topics, status, pinned_exploration_id, admin_edited_at, noticed_at, created_at,
   asker:asker_id (name), pinned:explorations!questions_pinned_exploration_id_fkey (body),
   question_links (observation_id), explorations!explorations_question_id_fkey (id)
 `;
@@ -66,7 +68,7 @@ export async function listQuestions(
   let query = supabase.from("questions").select(FIELDS).order("created_at", { ascending: false }).limit(limit);
   if (f.status) query = query.eq("status", f.status);
   if (f.topic) query = query.contains("topics", [f.topic]);
-  query = whereBetween(query, "created_at", f.between);
+  query = whereBetween(query, "noticed_at", f.between); // like Explore: by when it was noticed
   const words = clean(f.q ?? "");
   if (words) {
     const like = `%${words}%`;
@@ -134,4 +136,16 @@ export async function questionCountsBySighting(observationIds: string[]): Promis
   const { data } = await supabase.from("question_links").select("observation_id").in("observation_id", observationIds.slice(0, 300));
   for (const r of (data ?? []) as { observation_id: string }[]) map.set(r.observation_id, (map.get(r.observation_id) ?? 0) + 1);
   return map;
+}
+
+/**
+ * Questions saved without topics (from before topics were filled in automatically) get them from their words,
+ * once. Uses the admin key because the asker may be someone else; it only ever fills empty topic lists.
+ */
+export async function tagUntaggedQuestions(): Promise<void> {
+  const admin = createAdminClient();
+  const { data } = await admin.from("questions").select("id, question, details").eq("topics", "{}").limit(200);
+  for (const q of (data ?? []) as { id: string; question: string; details: string | null }[]) {
+    await admin.from("questions").update({ topics: suggestTopics(`${q.question} ${q.details ?? ""}`) }).eq("id", q.id).eq("topics", "{}");
+  }
 }

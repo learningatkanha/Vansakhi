@@ -4,7 +4,7 @@ import { Card, PageHeader } from "@/components/ui";
 import { QuestionList } from "@/components/question-list";
 import { SearchBar } from "@/components/search-bar";
 import { instants, rangeParams, readRange, todayIST } from "@/lib/date-range";
-import { listQuestions, questionCounts } from "@/lib/curiosity";
+import { listQuestions, questionCounts, tagUntaggedQuestions } from "@/lib/curiosity";
 import { STATUSES, TOPICS, isTopic, type QuestionStatus } from "@/lib/curiosity-topics";
 
 /** Curiosity: the team's questions and what we've found, searchable by everyone. */
@@ -15,6 +15,7 @@ export default async function CuriosityPage({ searchParams }: PageProps<"/curios
   const q = typeof sp.q === "string" ? sp.q.slice(0, 80) : "";
   const today = todayIST();
   const range = readRange(sp, today);
+  await tagUntaggedQuestions().catch(() => {}); // older questions get their topics once
   const [questions, counts] = await Promise.all([
     listQuestions({ status, topic, q, between: range ? instants(range) : undefined }),
     questionCounts(),
@@ -47,24 +48,15 @@ export default async function CuriosityPage({ searchParams }: PageProps<"/curios
         q={q}
         range={range}
         today={today}
-        keep={{ show: status, topic }}
+        keep={{ show: status }}
         placeholder="Search questions and explorations"
+        choice={{
+          name: "topic",
+          label: "Topic",
+          value: topic ?? "",
+          options: [{ value: "", label: "All topics" }, ...TOPICS.map((t) => ({ value: t.key, label: t.label }))],
+        }}
       />
-
-      <div className="mb-5 flex flex-wrap gap-2 text-sm">
-        <Link href={href({ topic: "" })} className={`rounded-full border px-3 py-1 ${!topic ? "border-forest-600 bg-forest-50 font-medium" : "border-line bg-paper text-muted hover:text-ink"}`}>
-          All topics
-        </Link>
-        {TOPICS.map((t) => (
-          <Link
-            key={t.key}
-            href={href({ topic: t.key })}
-            className={`rounded-full border px-3 py-1 ${topic === t.key ? "border-forest-600 bg-forest-50 font-medium" : "border-line bg-paper text-muted hover:text-ink"}`}
-          >
-            {t.label}
-          </Link>
-        ))}
-      </div>
 
       <FolderTabs
         label="Question status"

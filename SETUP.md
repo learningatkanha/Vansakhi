@@ -139,6 +139,8 @@ and **Run**, before the new version of the app goes live. Run each file once, in
   (e.g. Hindi and English), with a switch on its page. Safe to run again.
 - `0019_trees_medicinal.sql` (trees and medicinal plants): "Plants" becomes "Plants & grasses", a "Trees" tab
   and choice is added, and plant or tree sightings can carry a 🌿 medicinal mark. Safe to run again.
+- `0020_curiosity_topics_dates.sql` (Curiosity topics and dates): sixteen topics (old ones carried across),
+  filled in automatically from a question's words, and a "noticed" date the When search uses. Safe to run again.
 
 ## Later phases
 

@@ -20,7 +20,7 @@ export default async function EditQuestionPage({ params }: PageProps<"/curiosity
       <PageHeader title="Edit question" />
       {q.asker_id !== member.id && <AdminEditingHint author={q.asker?.name} />}
       <QuestionForm
-        initial={{ id: q.id, question: q.question, details: q.details ?? "", topics: q.topics, sightings: sightings.map((s) => toDaySighting(s, member.id)) }}
+        initial={{ id: q.id, question: q.question, details: q.details ?? "", topics: q.topics, noticedAt: q.noticed_at, sightings: sightings.map((s) => toDaySighting(s, member.id)) }}
       />
     </>
   );

@@ -1,5 +1,6 @@
 import { SEASONS, seasonRange, type DayRange } from "@/lib/date-range";
 import { WhenSelect } from "./when-select";
+import { AutoSelect } from "./auto-select";
 
 /**
  * Search words plus one "When" drop-down (last 7 days, this month, the seasons, a season over several years, or chosen dates).
@@ -12,6 +13,7 @@ export function SearchBar({
   today,
   keep = {},
   placeholder,
+  choice,
 }: {
   action: string;
   q: string;
@@ -19,6 +21,8 @@ export function SearchBar({
   today: string;
   keep?: Record<string, string | undefined>;
   placeholder: string;
+  /** An extra drop-down in the same row (e.g. Topic), searching as soon as it changes. */
+  choice?: { name: string; label: string; value: string; options: { value: string; label: string }[] };
 }) {
   const options = [
     { value: "", label: "Any time" },
@@ -43,6 +47,7 @@ export function SearchBar({
           aria-label="Search"
           className="h-11 min-w-0 flex-1 basis-60 rounded-full border border-line bg-paper px-5 outline-none focus:border-forest-600 focus:ring-2 focus:ring-forest-100"
         />
+        {choice && <AutoSelect {...choice} />}
         <WhenSelect options={options} when={range?.when ?? ""} from={range?.from ?? ""} to={range?.to ?? ""} years={range?.years ?? 3} today={today} />
         <button type="submit" className="h-11 shrink-0 rounded-full bg-ink px-5 text-sm font-medium text-paper hover:bg-forest-800">
           Search
