@@ -13,7 +13,8 @@ export const CATEGORIES = [
   { key: "butterflies", label: "Butterflies & moths" },
   { key: "arachnids", label: "Spiders & scorpions" },
   { key: "fungi", label: "Fungi" },
-  { key: "plants", label: "Plants" },
+  { key: "plants", label: "Plants & grasses" },
+  { key: "trees", label: "Trees" },
   { key: "others", label: "Others" },
   { key: "unnamed", label: "Not named yet" },
 ] as const;
@@ -49,6 +50,7 @@ export const GROUPS: Record<Exclude<Category, "others" | "unnamed">, string[]> =
     "Geoglossomycetes",
     "Saccharomycetes",
   ],
+  trees: [], // a growth form, not a class: chosen by hand under "What is it?"
   plants: [
     "Plantae",
     "Magnoliopsida",
@@ -95,7 +97,8 @@ export const KIND_CHOICES = [
   { key: "butterflies", label: "Butterfly or moth" },
   { key: "arachnids", label: "Spider or scorpion" },
   { key: "fungi", label: "Fungus" },
-  { key: "plants", label: "Plant" },
+  { key: "plants", label: "Plant or grass" },
+  { key: "trees", label: "Tree" },
   { key: "others", label: "Something else" },
 ] as const;
 export type Kind = (typeof KIND_CHOICES)[number]["key"];
@@ -111,7 +114,8 @@ const KIND_WORDS: Record<Kind, string[]> = {
   butterflies: ["butterfly", "butterflies", "moth", "moths", "caterpillar", "caterpillars"],
   arachnids: ["spider", "spiders", "scorpion", "scorpions", "arachnid", "arachnids"],
   fungi: ["fungus", "fungi", "mushroom", "mushrooms", "toadstool", "toadstools"],
-  plants: ["plant", "plants"],
+  plants: ["plant", "plants", "grass", "grasses", "herb", "herbs", "shrub", "shrubs", "climber", "climbers"],
+  trees: ["tree", "trees"],
   others: [],
 };
 export function kindsInSearch(q: string): Kind[] {

@@ -185,7 +185,8 @@ export async function setKind(_prev: KindState, formData: FormData): Promise<Kin
   const id = String(formData.get("id") ?? "");
   const kind = formData.get("kind");
   if (!UUID.test(id) || !isKind(kind)) return { error: "Please pick what it is." };
-  const { error } = await createAdminClient().from("observations").update({ kind }).eq("id", id);
+  const medicinal = (kind === "plants" || kind === "trees") && formData.get("medicinal") === "on";
+  const { error } = await createAdminClient().from("observations").update({ kind, medicinal }).eq("id", id);
   if (error) {
     console.error("set kind:", error.message);
     return { error: "Could not save. Please try again." };

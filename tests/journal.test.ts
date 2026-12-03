@@ -215,6 +215,8 @@ test("searching by kind words", () => {
   assert.deepEqual(kindsInSearch("snake"), ["reptiles"]);
   assert.deepEqual(kindsInSearch("tiger"), []);
   assert.deepEqual(kindsInSearch("moth"), ["butterflies"]);
+  assert.deepEqual(kindsInSearch("old tree"), ["trees"]);
+  assert.deepEqual(kindsInSearch("grass"), ["plants"]);
 });
 
 test("guessing a creation's language from its script", () => {

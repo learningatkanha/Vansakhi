@@ -104,6 +104,7 @@ export default async function ObservationPage({ params, searchParams }: PageProp
           {obs.species?.hindi_name && <p className="text-sm text-muted">{obs.species.hindi_name}</p>}
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
             <StatusBadge status={obs.id_status} />
+            {obs.medicinal && <span className="specimen-tag bg-forest-50 text-forest-800 ring-1 ring-inset ring-forest-100">🌿 Medicinal</span>}
             {obs.id_status === "verified" && (
               <span className="text-xs text-muted">
                 Verified by {obs.verifier?.name ?? "a researcher"}
@@ -169,6 +170,7 @@ export default async function ObservationPage({ params, searchParams }: PageProp
                   <li key={c.id}>
                     <Link href={`/adda/${c.id}`} className="block rounded-md bg-paper px-3 py-2 hover:ring-1 hover:ring-forest-600">
                       <span className="block font-serif font-semibold">{c.title}</span>
+                      {c.translation_title && <span className="block font-serif text-sm text-ink/75">{c.translation_title}</span>}
                       <span className="block text-xs text-muted">
                         {kindInfo(c.kind).short} by {c.author_id === member.id ? "you" : (c.author?.name ?? "a teammate")}
                       </span>
@@ -297,7 +299,7 @@ export default async function ObservationPage({ params, searchParams }: PageProp
         </section>
 
         {reviewer && <ReviewBox id={obs.id} status={obs.id_status} named={named} />}
-        {reviewer && <KindPicker id={obs.id} kind={obs.kind} />}
+        {reviewer && <KindPicker id={obs.id} kind={obs.kind} medicinal={obs.medicinal} />}
 
         <section className="rounded-xl border border-line bg-paper p-4 text-sm">
           <h2 className="font-medium">Name suggestions</h2>

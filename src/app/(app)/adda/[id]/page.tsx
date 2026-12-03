@@ -35,6 +35,7 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
       <header className="mt-4">
         <p className="text-sm text-forest-700">{kindInfo(c.kind).label}</p>
         <h1 className="mt-1 font-serif text-[2.5rem] font-semibold leading-tight">{c.title}</h1>
+        {c.translation_title && <p className="font-serif text-2xl leading-snug text-ink/75">{c.translation_title}</p>}
         <p className="mt-1 text-muted">
           By {author}, {formatWhen(c.created_at, false)}
         </p>

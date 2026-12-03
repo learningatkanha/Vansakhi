@@ -13,8 +13,9 @@ export function TwoVersions({ original, translation, poem }: { original: Version
   return (
     <div className="mt-8">
       {translation && (
-        <div className="mx-auto flex max-w-2xl justify-center" role="group" aria-label="Language">
-          <div className="inline-flex rounded-full border border-line bg-paper p-1 text-sm">
+        <div className="mx-auto flex max-w-2xl flex-col items-center gap-2" role="group" aria-label="Language">
+          <p className="text-sm text-muted">Read it in</p>
+          <div className="inline-flex rounded-full border-2 border-forest-600 bg-paper p-1 text-base">
             {(["original", "translation"] as const).map((key) => {
               const on = showing === key;
               return (
@@ -23,7 +24,7 @@ export function TwoVersions({ original, translation, poem }: { original: Version
                   type="button"
                   aria-pressed={on}
                   onClick={() => setShowing(key)}
-                  className={`rounded-full px-4 py-1.5 font-medium ${on ? "bg-forest-700 text-white" : "text-muted hover:text-ink"}`}
+                  className={`min-w-28 rounded-full px-6 py-2 font-semibold ${on ? "bg-forest-700 text-white" : "text-forest-800 hover:bg-forest-50"}`}
                 >
                   {(key === "original" ? original : translation).label}
                 </button>
@@ -32,7 +33,6 @@ export function TwoVersions({ original, translation, poem }: { original: Version
           </div>
         </div>
       )}
-      {showing === "translation" && v.title && <h2 className="mx-auto mt-6 max-w-2xl text-center font-serif text-2xl font-semibold">{v.title}</h2>}
       <div className={text}>{v.body}</div>
     </div>
   );

@@ -71,7 +71,10 @@ export type Entry = {
 
 /** scope "all": your entries and every entry you may see (search in Explore). from/to: India days, inclusive. */
 export type JournalFilter = {
-  scope: "mine" | "team" | "all";
+  // mine: yours. everyone: yours + teammates' shared. team: teammates' shared. private: teammates' private (admin).
+  // all: everything you may see (Explore search; includes private ones for the admin).
+  scope: "mine" | "everyone" | "team" | "private" | "all";
+  limit?: number;
   memberId: string;
   isAdmin?: boolean;
   q?: string;
@@ -101,16 +104,17 @@ export async function listEntries(f: JournalFilter): Promise<EntrySummary[]> {
     .select("id, owner_id, title, entry_date, place_name, tags, is_shared, body_text, owner:owner_id (name), links (to_observation_id)")
     .order("entry_date", { ascending: false })
     .order("created_at", { ascending: false })
-    .limit(200);
+    .limit(f.limit ?? 200);
 
   // Team view: other people's shared entries; the admin sees their private ones too.
   if (f.scope === "mine") query = query.eq("owner_id", f.memberId);
-  else if (f.scope === "all") {
-    // Row-level security already limits this to your own entries and those you may see.
-  } else {
-    query = query.neq("owner_id", f.memberId);
-    if (!f.isAdmin) query = query.eq("is_shared", true);
+  else if (f.scope === "everyone") query = query.or(`owner_id.eq.${f.memberId},is_shared.eq.true`);
+  else if (f.scope === "team") query = query.neq("owner_id", f.memberId).eq("is_shared", true);
+  else if (f.scope === "private") {
+    if (!f.isAdmin) return [];
+    query = query.neq("owner_id", f.memberId).eq("is_shared", false);
   }
+  // "all": row-level security already limits this to your own entries and those you may see.
 
   if (onlyIds) query = query.in("id", onlyIds);
 

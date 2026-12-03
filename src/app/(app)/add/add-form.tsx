@@ -34,6 +34,7 @@ export type ObservationInitial = {
   speciesGuess: string; // text in the species box when no species is attached
   ownName: string; // the person's own name for it, shown alongside an attached species
   kind: Kind | null; // "What is it?"
+  medicinal: boolean; // a plant or tree with medicinal value
   sure: boolean | null; // null = the sighting has no name yet
   observedAt: string; // ISO
   place: PlaceMatch | null;
@@ -60,6 +61,7 @@ export function AddForm({
   const [ownName, setOwnName] = useState(initial?.ownName ?? "");
   const [kind, setKind] = useState<Kind | "">(initial?.kind ?? "");
   const [kindTouched, setKindTouched] = useState(Boolean(initial?.kind));
+  const [medicinal, setMedicinal] = useState(initial?.medicinal ?? false);
   // A typed name that wasn't picked from the list is matched to the closest species (shown before saving).
   const [match, setMatch] = useState<{ for: string; species: SpeciesMatch | null } | null>(null);
   const [keepOwn, setKeepOwn] = useState(false);
@@ -129,6 +131,7 @@ export function AddForm({
     species: effectiveSpecies,
     speciesGuess: nameToSave,
     kind: kindValue || null,
+    medicinal: (kindValue === "plants" || kindValue === "trees") && medicinal,
     sure: sure === true,
     observedAt: whenIso,
     place,
@@ -237,6 +240,14 @@ export function AddForm({
               ))}
             </select>
             {autoKind && !kindTouched && <p className="mt-1 text-xs text-muted">Filled in from the species. Change it if it&apos;s wrong.</p>}
+            {(kindValue === "plants" || kindValue === "trees") && (
+              <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm">
+                <input type="checkbox" checked={medicinal} onChange={(e) => setMedicinal(e.target.checked)} className="h-4 w-4 accent-forest-700" />
+                <span>
+                  <span aria-hidden>🌿</span> Has medicinal value
+                </span>
+              </label>
+            )}
           </div>
           {named && (
             <div className="mt-3">

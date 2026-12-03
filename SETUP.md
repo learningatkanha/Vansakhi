@@ -137,6 +137,8 @@ and **Run**, before the new version of the app goes live. Run each file once, in
   it's live, press "Sort butterflies & moths" once on the Admin page. Safe to run again.
 - `0018_translations.sql` (translations): a story or poem in the Adda can carry a second-language version
   (e.g. Hindi and English), with a switch on its page. Safe to run again.
+- `0019_trees_medicinal.sql` (trees and medicinal plants): "Plants" becomes "Plants & grasses", a "Trees" tab
+  and choice is added, and plant or tree sightings can carry a 🌿 medicinal mark. Safe to run again.
 
 ## Later phases
 

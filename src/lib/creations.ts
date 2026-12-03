@@ -153,7 +153,7 @@ export async function creationsForSighting(observationId: string): Promise<Creat
   return Promise.all(((data ?? []) as unknown as Row[]).map(shape));
 }
 
-export type InspiredCreation = { id: string; title: string; kind: CreationKind };
+export type InspiredCreation = { id: string; title: string; kind: CreationKind; translation_title: string | null };
 
 /** For sighting cards: the creations each sighting inspired (sightings with none are left out). */
 export async function creationsBySighting(observationIds: string[]): Promise<Map<string, InspiredCreation[]>> {
@@ -162,7 +162,7 @@ export async function creationsBySighting(observationIds: string[]): Promise<Map
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("creation_links")
-    .select("observation_id, creation:creation_id (id, title, kind, created_at)")
+    .select("observation_id, creation:creation_id (id, title, kind, translation_title, created_at)")
     .in("observation_id", observationIds.slice(0, 300));
   if (error) {
     console.error("creations by sighting:", error.message);
@@ -172,7 +172,7 @@ export async function creationsBySighting(observationIds: string[]): Promise<Map
   for (const r of (data ?? []) as unknown as R[]) {
     if (!r.creation) continue;
     const list = map.get(r.observation_id) ?? [];
-    list.push({ id: r.creation.id, title: r.creation.title, kind: r.creation.kind });
+    list.push({ id: r.creation.id, title: r.creation.title, kind: r.creation.kind, translation_title: r.creation.translation_title });
     map.set(r.observation_id, list);
   }
   return map;

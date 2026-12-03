@@ -4,11 +4,13 @@ import { useActionState, useState } from "react";
 import { KIND_CHOICES } from "@/lib/categories";
 import { setKind, type KindState } from "./actions";
 
-/** For researchers and the admin: set "What is it?" on any sighting, so it lands in the right tab. */
-export function KindPicker({ id, kind }: { id: string; kind: string | null }) {
+/** For researchers and the admin: set "What is it?" (and the medicinal mark for plants and trees) on any sighting. */
+export function KindPicker({ id, kind, medicinal }: { id: string; kind: string | null; medicinal: boolean }) {
   const [value, setValue] = useState(kind ?? "");
+  const [isMedicinal, setIsMedicinal] = useState(medicinal);
+  const plantLike = value === "plants" || value === "trees";
   const [state, action, pending] = useActionState<KindState, FormData>(setKind, {});
-  const changed = value !== (kind ?? "");
+  const changed = value !== (kind ?? "") || (plantLike && isMedicinal !== medicinal);
 
   return (
     <form action={action} className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-paper p-4 text-sm">
@@ -30,6 +32,18 @@ export function KindPicker({ id, kind }: { id: string; kind: string | null }) {
           </option>
         ))}
       </select>
+      {plantLike && (
+        <label className="flex items-center gap-1.5">
+          <input
+            type="checkbox"
+            name="medicinal"
+            checked={isMedicinal}
+            onChange={(e) => setIsMedicinal(e.target.checked)}
+            className="h-4 w-4 accent-forest-700"
+          />
+          <span aria-hidden>🌿</span> Medicinal
+        </label>
+      )}
       <button
         type="submit"
         disabled={!changed || !value || pending}

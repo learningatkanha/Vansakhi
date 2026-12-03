@@ -6,7 +6,7 @@ import { byNearness } from "@/lib/journal-doc";
 import type { IdStatus } from "@/lib/id-status";
 import { CATEGORIES, categoryOfSighting, kindLabel, kindsInSearch, type Category } from "@/lib/categories";
 
-const FIELDS = `id, observer_id, observed_at, place_name, lat, lng, count, notes, life_stage, sex, behaviour, habitat, weather, id_status, species_guess, kind, hidden_at, admin_edited_at,
+const FIELDS = `id, observer_id, observed_at, place_name, lat, lng, count, notes, life_stage, sex, behaviour, habitat, weather, id_status, species_guess, kind, medicinal, hidden_at, admin_edited_at,
   species:species_id (id, gbif_key, common_name, scientific_name, hindi_name, group_name),
   observer:observer_id (name),
   verified_at, verifier:verified_by (name),
@@ -32,6 +32,7 @@ type Row = {
   species_guess: string | null; // the name as the person gave it (shown first); may sit alongside a species
   kind: string | null; // "What is it?" (mammals, birds, …)
   admin_edited_at: string | null; // set when the admin changed someone else's sighting
+  medicinal: boolean; // a plant or tree with medicinal value (leaf mark)
   hidden_at: string | null; // hidden after 3 reports
   species: { id: number; gbif_key: number | null; common_name: string | null; scientific_name: string; hindi_name: string | null; group_name: string | null } | null;
   observer: { name: string | null } | null;
@@ -120,6 +121,7 @@ export async function searchObservations(
     if (speciesIds.length) conditions.push(`species_id.in.(${speciesIds.join(",")})`);
     const kinds = kindsInSearch(words);
     if (kinds.length) conditions.push(`kind.in.(${kinds.join(",")})`);
+    if (/\bmedicinal\b/i.test(words)) conditions.push("medicinal.is.true");
     match = conditions.join(",");
   }
   const base = () => {

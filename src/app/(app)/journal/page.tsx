@@ -5,6 +5,8 @@ import { getObservation, listObservations, STATUS_LABEL, type Observation } from
 import { Card, PageHeader } from "@/components/ui";
 import { SightingPicker, type PickerSighting } from "./sighting-picker";
 
+type View = "mine" | "everyone" | "private";
+
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
 function monthLabel(date: string) {
@@ -27,31 +29,27 @@ function toPicker(o: Observation, me: string): PickerSighting {
 export default async function JournalPage({ searchParams }: PageProps<"/journal">) {
   const member = await getCurrentMember();
   const sp = await searchParams;
-  const scope = one(sp.show) === "team" ? "team" : "mine";
+  const admin = member.role === "admin";
+  // The Journal opens on your own entries. "Everyone" adds what teammates have shared; the admin can also look at
+  // teammates' private entries, kept out of the everyday views.
+  const view: View = one(sp.show) === "everyone" ? "everyone" : one(sp.show) === "private" && admin ? "private" : "mine";
   const q = one(sp.q).slice(0, 100);
   const tag = one(sp.tag).slice(0, 40);
   const month = one(sp.month);
   const obsId = one(sp.obs);
   const filtered = Boolean(q || tag || month);
-  // The Journal starts empty: pick a sighting to see its entries, or press "Show all".
-  const mode: "sighting" | "all" | "pick" = obsId ? "sighting" : one(sp.all) === "1" || filtered ? "all" : "pick";
+  const mode: "sighting" | "list" = obsId ? "sighting" : "list";
+  const scope = mode === "sighting" && view === "mine" ? "everyone" : view; // a chosen sighting: yours and the team's
 
-  const [entries, tags, sightingList] = await Promise.all([
-    // A chosen sighting shows every entry about it you may see: yours and the team's.
-    mode === "pick"
-      ? Promise.resolve([])
-      : listEntries({
-          scope: mode === "sighting" ? "all" : scope,
-          memberId: member.id,
-          isAdmin: member.role === "admin",
-          q,
-          tag,
-          month,
-          observationId: mode === "sighting" ? obsId : undefined,
-        }),
-    scope === "mine" && mode === "all" ? myTags(member.id) : Promise.resolve([]),
-    // Everyone's sightings, in both tabs: entries can be about any teammate's sighting.
+  const [entries, tags, sightingList, fromTeam] = await Promise.all([
+    listEntries({ scope, memberId: member.id, isAdmin: admin, q, tag, month, observationId: mode === "sighting" ? obsId : undefined }),
+    view === "mine" && mode === "list" ? myTags(member.id) : Promise.resolve([]),
+    // Everyone's sightings: entries can be about any teammate's sighting.
     listObservations({}, 150),
+    // On your own journal, a glimpse of what teammates have shared lately.
+    view === "mine" && mode === "list" && !filtered
+      ? listEntries({ scope: "team", memberId: member.id, isAdmin: admin, limit: 3 })
+      : Promise.resolve([] as EntrySummary[]),
   ]);
   const sightings = sightingList.map((o) => toPicker(o, member.id));
   let selected = mode === "sighting" ? (sightings.find((s) => s.id === obsId) ?? null) : null;
@@ -69,8 +67,7 @@ export default async function JournalPage({ searchParams }: PageProps<"/journal"
 
   const href = (patch: Record<string, string>) => {
     const p = new URLSearchParams({
-      ...(scope === "team" ? { show: "team" } : {}),
-      all: "1",
+      ...(view !== "mine" ? { show: view } : {}),
       ...(q ? { q } : {}),
       ...(tag ? { tag } : {}),
       ...(month ? { month } : {}),
@@ -105,31 +102,25 @@ export default async function JournalPage({ searchParams }: PageProps<"/journal"
 
       <div className="mb-4 flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1 basis-72">
-          <SightingPicker sightings={sightings} selected={selected} team={scope === "team"} />
+          <SightingPicker sightings={sightings} selected={selected} team={view !== "mine"} />
         </div>
-        <Link
-          href={scope === "team" ? "/journal?show=team&all=1" : "/journal?all=1"}
-          className={`inline-flex h-11 shrink-0 items-center rounded-full border px-5 text-sm font-medium ${
-            mode === "all" ? "border-forest-600 bg-forest-50 text-forest-800" : "border-line bg-paper hover:bg-wash"
-          }`}
-        >
-          Show all entries
-        </Link>
       </div>
 
       <div className="mb-6 flex flex-wrap items-center gap-3">
         {mode === "sighting" ? (
           <p className="text-sm text-muted">All journal entries about this sighting: yours, and the ones your teammates have shared.</p>
         ) : (
-          <div className="flex gap-2 text-sm">
+          <div className="flex gap-2 text-sm" role="group" aria-label="Whose entries">
             {[
-              { key: "mine", label: "My journal" },
-              { key: "team", label: "Shared by the team" },
+              { key: "mine", label: "Only mine" },
+              { key: "everyone", label: "Everyone" },
+              ...(admin ? [{ key: "private", label: "Private entries (admin)" }] : []),
             ].map((s) => (
               <Link
                 key={s.key}
-                href={s.key === "team" ? "/journal?show=team" : "/journal"}
-                className={`rounded-full border px-3 py-1 ${scope === s.key ? "border-forest-600 bg-forest-50" : "border-line bg-paper text-muted hover:text-ink"}`}
+                href={s.key === "mine" ? "/journal" : `/journal?show=${s.key}`}
+                aria-current={view === s.key ? "page" : undefined}
+                className={`rounded-full border px-3 py-1 ${view === s.key ? "border-forest-600 bg-forest-50" : "border-line bg-paper text-muted hover:text-ink"}`}
               >
                 {s.label}
               </Link>
@@ -137,10 +128,9 @@ export default async function JournalPage({ searchParams }: PageProps<"/journal"
           </div>
         )}
 
-        {mode === "all" && (
+        {mode === "list" && (
           <form action="/journal" className="ml-auto flex flex-wrap items-center gap-2">
-            <input type="hidden" name="all" value="1" />
-            {scope === "team" && <input type="hidden" name="show" value="team" />}
+            {view !== "mine" && <input type="hidden" name="show" value={view} />}
             {tag && <input type="hidden" name="tag" value={tag} />}
             <input
               name="q"
@@ -183,20 +173,37 @@ export default async function JournalPage({ searchParams }: PageProps<"/journal"
           {tag ? ` tagged #${tag}` : ""}
           {q ? ` containing “${q}”` : ""}
           {month ? ` in ${monthLabel(`${month}-15`)}` : ""}.{" "}
-          <Link href={scope === "team" ? "/journal?show=team&all=1" : "/journal?all=1"} className="text-forest-700 hover:underline">
+          <Link href={view === "mine" ? "/journal" : `/journal?show=${view}`} className="text-forest-700 hover:underline">
             Clear
           </Link>
         </p>
       )}
 
-      {mode === "pick" ? (
-        <Card className="py-16 text-center">
-          <p className="font-medium">Choose a sighting to see its journal entries.</p>
-          <p className="mt-2 text-sm text-muted">
-            Click the box above to pick one by its photo, or press <span className="font-medium">Show all entries</span>.
-          </p>
-        </Card>
-      ) : mode === "sighting" && entries.length === 0 ? (
+      {fromTeam.length > 0 && (
+        <section className="mb-8 rounded-xl border border-line bg-forest-50/60 p-4">
+          <div className="mb-2 flex items-baseline justify-between gap-3">
+            <h2 className="font-serif text-lg font-medium text-forest-800">Lately from the team</h2>
+            <Link href="/journal?show=everyone" className="text-sm font-medium text-forest-700 hover:underline">
+              Read everyone&apos;s
+            </Link>
+          </div>
+          <ul className="grid gap-3 sm:grid-cols-3">
+            {fromTeam.map((e) => (
+              <li key={e.id}>
+                <Link href={`/journal/${e.id}`} className="block h-full rounded-lg bg-paper p-3 hover:ring-1 hover:ring-forest-600">
+                  <p className="truncate font-serif font-semibold">{e.title || "Untitled entry"}</p>
+                  {e.preview && <p className="mt-0.5 line-clamp-2 text-sm text-muted">{e.preview}</p>}
+                  <p className="mt-1 text-xs text-muted">
+                    {e.owner?.name ?? "A teammate"}, {dayParts(e.entry_date).day} {monthLabel(e.entry_date).split(" ")[0]}
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {mode === "sighting" && entries.length === 0 ? (
         <Card className="py-16 text-center">
           <p className="font-medium">No journal entries for this sighting yet.</p>
           {selected && (
@@ -209,10 +216,12 @@ export default async function JournalPage({ searchParams }: PageProps<"/journal"
         <Card className="py-16 text-center">
           {filtered ? (
             <p className="font-medium">No entries match.</p>
-          ) : scope === "team" ? (
+          ) : view === "private" ? (
+            <p className="font-medium">No private entries from teammates.</p>
+          ) : view === "everyone" ? (
             <>
-              <p className="font-medium">Nothing shared yet.</p>
-              <p className="mt-2 text-sm text-muted">When a teammate shares a journal entry, it appears here.</p>
+              <p className="font-medium">Nothing here yet.</p>
+              <p className="mt-2 text-sm text-muted">Your entries and the ones teammates share appear here.</p>
             </>
           ) : (
             <>
@@ -233,7 +242,7 @@ export default async function JournalPage({ searchParams }: PageProps<"/journal"
                 {g.entries.map((e) => {
                   const { day, weekday } = dayParts(e.entry_date);
                   return (
-                    <li key={e.id}>
+                    <li key={e.id} className={view !== "mine" && e.owner_id === member.id ? "border-l-4 border-forest-600" : ""}>
                       <Link href={`/journal/${e.id}`} className="flex gap-5 px-5 py-4 hover:bg-wash">
                         <div className="w-10 shrink-0 text-center">
                           <p className="font-serif text-2xl font-semibold leading-none">{day}</p>
@@ -248,7 +257,7 @@ export default async function JournalPage({ searchParams }: PageProps<"/journal"
                             </p>
                           )}
                           <p className="mt-1 flex flex-wrap gap-x-2 text-xs text-muted">
-                            {(scope === "team" || mode === "sighting") && (
+                            {(view !== "mine" || mode === "sighting") && (
                               <span>by {e.owner_id === member.id ? "you" : (e.owner?.name ?? "a teammate")}</span>
                             )}
                             {e.place_name && <span>{e.place_name.split(",")[0]}</span>}
@@ -256,7 +265,7 @@ export default async function JournalPage({ searchParams }: PageProps<"/journal"
                               <span key={t}>#{t}</span>
                             ))}
                             {e.owner_id === member.id && e.is_shared && <span className="text-forest-700">Shared</span>}
-                            {e.owner_id === member.id && !e.is_shared && mode === "sighting" && <span>Private</span>}
+                            {e.owner_id === member.id && !e.is_shared && <span>Private</span>}
                             {e.owner_id !== member.id && !e.is_shared && <span className="text-amber-700">Private (admin view)</span>}
                           </p>
                         </div>

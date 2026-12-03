@@ -28,7 +28,7 @@ export function ObservationCard({
 }: {
   obs: Observation;
   me: string;
-  creations?: { id: string; title: string; kind: CreationKind }[];
+  creations?: { id: string; title: string; kind: CreationKind; translation_title?: string | null }[];
   questions?: number;
 }) {
   const inspiredLine =
@@ -100,6 +100,11 @@ export function ObservationCard({
       <div className="flex-1 px-3 pb-3 pt-2.5">
         <p className="font-serif text-[1.15rem] font-semibold leading-snug group-hover:text-forest-700">
           {obs.title}
+          {obs.medicinal && (
+            <span className="ml-1.5 align-middle text-base" title="Has medicinal value" aria-label="Has medicinal value">
+              🌿
+            </span>
+          )}
         </p>
         {scientific && (
           <p className="font-serif text-sm italic text-muted">{scientific}</p>
@@ -119,6 +124,9 @@ export function ObservationCard({
             title={creations.map((c) => c.title).join(", ")}
           >
             ✎ {inspiredLine}
+            {creations.length === 1 && creations[0].translation_title && (
+              <span className="block truncate pl-4 text-muted">{creations[0].translation_title}</span>
+            )}
           </p>
         )}
       </div>

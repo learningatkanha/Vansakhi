@@ -26,6 +26,7 @@ export type ObservationInput = {
   species: { gbifKey: number; scientificName: string; commonName: string | null; hindiName: string | null; group: string | null } | null;
   speciesGuess: string; // the name as the person gave it (kept even when a species is attached)
   kind: string | null; // "What is it?"
+  medicinal?: boolean; // a plant or tree with medicinal value
   sure: boolean; // "I'm sure" (Self-confirmed, or Verified for researchers) vs "Not sure" (Named)
   observedAt: string; // ISO
   place: { name: string; lat: number; lng: number } | null;
@@ -172,6 +173,7 @@ export async function saveObservation(_prev: SaveState, formData: FormData): Pro
     species_guess: clip(input.speciesGuess, 200) || null,
     // "What is it?": as chosen, else from the species, else left empty.
     kind: isKind(input.kind) ? input.kind : input.species ? kindOfGroup(input.species.group) : null,
+    medicinal: input.medicinal === true && (input.kind === "plants" || input.kind === "trees"),
     observed_at: observedAt.toISOString(),
     place_name: input.place ? clip(input.place.name, 300) : null,
     location: input.place && okCoord(input.place.lat, input.place.lng) ? point(input.place.lat, input.place.lng) : null,

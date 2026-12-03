@@ -41,6 +41,7 @@ export function CreationCard({ c, me, inspiredBy = [] }: { c: Creation; me: stri
           )}
         </p>
         <p className="font-serif text-[1.15rem] font-semibold leading-snug group-hover:text-forest-700">{c.title}</p>
+        {c.translation_title && <p className="font-serif text-[0.95rem] leading-snug text-ink/75">{c.translation_title}</p>}
         <p className="mt-1 text-[13px] text-muted">
           {c.author_id === me ? "You" : (c.author?.name ?? "A teammate")}, {formatWhen(c.created_at, false)}
         </p>
