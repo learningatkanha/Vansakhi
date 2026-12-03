@@ -1,16 +1,17 @@
 import "server-only";
 import { signedViewUrl } from "@/lib/r2";
 
-export type MediaRef = { file_key: string; media_type: string };
+export type MediaRef = { file_key: string; media_type: string; thumb_key?: string | null };
 
 /** Signed view links for a list of media, in the same order. Missing storage keys give null. */
 export async function viewUrls<T extends MediaRef>(items: T[]) {
   return Promise.all(
     items.map(async (m) => {
       try {
-        return { ...m, url: await signedViewUrl(m.file_key) };
+        const [url, thumb] = await Promise.all([signedViewUrl(m.file_key), m.thumb_key ? signedViewUrl(m.thumb_key) : null]);
+        return { ...m, url, thumb: thumb ?? url }; // thumb: the small preview for cards, else the full photo
       } catch {
-        return { ...m, url: null };
+        return { ...m, url: null, thumb: null };
       }
     }),
   );

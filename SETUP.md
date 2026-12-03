@@ -141,6 +141,8 @@ and **Run**, before the new version of the app goes live. Run each file once, in
   and choice is added, and plant or tree sightings can carry a 🌿 medicinal mark. Safe to run again.
 - `0020_curiosity_topics_dates.sql` (Curiosity topics and dates): sixteen topics (old ones carried across),
   filled in automatically from a question's words, and a "noticed" date the When search uses. Safe to run again.
+- `0021_thumbnails.sql` (photo previews): small previews for cards so pages load fast. After it's live, press
+  "Make photo previews" on the Admin page until it shows 0. Safe to run again.
 
 ## Later phases
 

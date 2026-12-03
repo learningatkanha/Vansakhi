@@ -7,7 +7,7 @@ import { KIND_GROUP, type CreationKind, type KindTab } from "@/lib/creation-kind
 
 /** Creative Adda: creations (paintings, stories, poems, audio, anything) inspired by sightings or by the forest. */
 
-export type CreationMedia = { id: string; file_key: string; media_type: string; position: number; url: string | null };
+export type CreationMedia = { id: string; file_key: string; media_type: string; thumb_key: string | null; position: number; url: string | null; thumb: string | null };
 export type InspiringSighting = {
   id: string;
   title: string;
@@ -41,13 +41,13 @@ export type Creation = {
 const FIELDS = `
   id, author_id, kind, title, text_body, text_lang, translation, translation_lang, translation_title, moved_note, link_url, created_at, updated_at, admin_edited_at,
   author:author_id (name),
-  creation_media (position, media:media_id (id, file_key, media_type)),
+  creation_media (position, media:media_id (id, file_key, media_type, thumb_key)),
   creation_reactions (member_id, member:member_id (name)),
   creation_links (observation_id)
 `;
 
 type Row = Omit<Creation, "media" | "moved" | "sightingIds"> & {
-  creation_media: { position: number; media: { id: string; file_key: string; media_type: string } | null }[];
+  creation_media: { position: number; media: { id: string; file_key: string; media_type: string; thumb_key: string | null } | null }[];
   creation_reactions: { member_id: string; member: { name: string | null } | null }[];
   creation_links: { observation_id: string }[];
 };

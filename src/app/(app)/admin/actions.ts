@@ -1,5 +1,6 @@
 "use server";
 
+import { readObject, thumbKeyFor, writeObject } from "@/lib/r2";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, roleFrom } from "@/lib/auth";
@@ -194,4 +195,32 @@ export async function sortButterflies() {
   revalidatePath("/");
   revalidatePath("/explore");
   redirect(`/admin?sorted=${moved}`);
+}
+
+/**
+ * Makes small previews (about 480 px) for photos uploaded before previews existed, a batch at a time so each
+ * press finishes quickly. New photos get theirs when uploaded.
+ */
+export async function makePhotoPreviews() {
+  await requireAdmin();
+  const admin = createAdminClient();
+  const { data } = await admin.from("media").select("id, file_key").eq("media_type", "photo").is("thumb_key", null).limit(25);
+  const sharp = (await import("sharp")).default;
+  let made = 0;
+  for (const m of (data ?? []) as { id: string; file_key: string }[]) {
+    try {
+      const original = await readObject(m.file_key);
+      const small = await sharp(original).rotate().resize(480, 480, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 78 }).toBuffer();
+      const key = thumbKeyFor(m.file_key);
+      await writeObject(key, small, "image/jpeg");
+      await admin.from("media").update({ thumb_key: key }).eq("id", m.id);
+      made++;
+    } catch (e) {
+      console.error("photo preview:", m.file_key, e instanceof Error ? e.message : e);
+      // e.g. a HEIC photo this server can't read: mark it so it isn't retried, cards use the full photo.
+      await admin.from("media").update({ thumb_key: m.file_key }).eq("id", m.id);
+    }
+  }
+  revalidatePath("/");
+  redirect(`/admin?previews=${made}`);
 }

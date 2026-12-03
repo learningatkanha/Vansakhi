@@ -228,7 +228,7 @@ export function toDaySighting(o: Observation, me: string): DaySighting {
       minute: "2-digit",
       timeZone: "Asia/Kolkata",
     }),
-    thumb: o.media.find((x) => x.media_type === "photo")?.url ?? null,
+    thumb: o.media.find((x) => x.media_type === "photo")?.thumb ?? null, // the small preview
     place: o.place_name?.split(",")[0] ?? null,
     by: o.observer_id === me ? null : (o.observer?.name ?? "a teammate"),
   };

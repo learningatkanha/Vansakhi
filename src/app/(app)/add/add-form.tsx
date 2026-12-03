@@ -140,7 +140,7 @@ export function AddForm({
     details,
     media: media
       .filter((m) => m.status === "done" && m.key)
-      .map((m) => ({ key: m.key!, kind: m.kind, mime: m.mime, size: m.size, takenAt: m.takenAt, lat: m.lat, lng: m.lng, mediaId: m.mediaId, flagged: m.flagged })),
+      .map((m) => ({ key: m.key!, kind: m.kind, mime: m.mime, size: m.size, takenAt: m.takenAt, lat: m.lat, lng: m.lng, mediaId: m.mediaId, flagged: m.flagged, thumbKey: m.thumbKey })),
   };
 
   return (

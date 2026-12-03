@@ -3,7 +3,8 @@ import { requireAdmin } from "@/lib/auth";
 import { serviceStatus } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { Card, PageHeader } from "@/components/ui";
-import { changeRole, sortButterflies } from "./actions";
+import { changeRole, makePhotoPreviews, sortButterflies } from "./actions";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { InviteForm } from "./invite-form";
 import { ResetPasswordButton } from "./reset-button";
 import { BlockButton } from "./block-button";
@@ -11,7 +12,14 @@ import { RemoveButton } from "./remove-button";
 
 export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const me = await requireAdmin();
-  const sorted = (await searchParams).sorted;
+  const sp = await searchParams;
+  const sorted = sp.sorted;
+  const previews = sp.previews;
+  const { count: photosWithoutPreview } = await createAdminClient()
+    .from("media")
+    .select("id", { count: "exact", head: true })
+    .eq("media_type", "photo")
+    .is("thumb_key", null);
   const supabase = await createClient();
   const { data: members } = await supabase
     .from("profiles")
@@ -78,6 +86,24 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
               </li>
             ))}
           </ul>
+        </Card>
+      </section>
+
+      <section className="mb-8">
+        <h2 className="mb-3 font-medium">Photo previews</h2>
+        <Card className="flex flex-wrap items-center gap-4 text-sm">
+          <p className="flex-1 text-muted">
+            Small previews make Home and Explore load much faster on phones. New photos get one automatically.{" "}
+            {photosWithoutPreview ? `${photosWithoutPreview} older photos still need one: press until this reaches 0.` : "All photos have one."}
+          </p>
+          {Boolean(photosWithoutPreview) && (
+            <form action={makePhotoPreviews}>
+              <button type="submit" className="rounded-lg bg-forest-700 px-4 py-2 font-medium text-white hover:bg-forest-800">
+                Make photo previews
+              </button>
+            </form>
+          )}
+          {typeof previews === "string" && <p className="w-full text-forest-700">Made {previews} previews.</p>}
         </Card>
       </section>
 

@@ -49,7 +49,7 @@ export function ObservationCard({
         {cover?.url && cover.media_type === "photo" && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={cover.url}
+            src={cover.thumb ?? cover.url}
             alt={obs.title}
             loading="lazy"
             className="h-full w-full object-cover"

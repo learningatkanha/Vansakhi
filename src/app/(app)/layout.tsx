@@ -8,16 +8,17 @@ import { moderationWaiting } from "@/lib/moderation";
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const member = await getCurrentMember();
   if (!member.name) redirect("/welcome");
-  // Researchers and admins see a Review link with how many sightings wait for them (Needs ID + Named).
-  let reviewWaiting: number | null = null;
-  if (isReviewerRole(member.role)) {
-    const c = await reviewCounts().catch(() => null);
-    reviewWaiting = c ? c["needs-id"] + c.named : 0;
-  }
+  // Researchers and admins see a Review link with how many sightings wait for them (Needs ID + Named); the admin
+  // also sees waiting reports. Both are asked at the same time.
+  const [review, reportsWaiting] = await Promise.all([
+    isReviewerRole(member.role) ? reviewCounts().catch(() => null) : Promise.resolve(undefined),
+    member.role === "admin" ? moderationWaiting().catch(() => 0) : Promise.resolve(0),
+  ]);
+  const reviewWaiting = review === undefined ? null : review ? review["needs-id"] + review.named : 0;
 
   return (
     <>
-      <TopBar member={member} reviewWaiting={reviewWaiting} reportsWaiting={member.role === "admin" ? await moderationWaiting().catch(() => 0) : 0} />
+      <TopBar member={member} reviewWaiting={reviewWaiting} reportsWaiting={reportsWaiting} />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
     </>
   );

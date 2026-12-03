@@ -20,6 +20,7 @@ export type UploadItem = {
   error?: string;
   warning?: string; // e.g. an HEVC video that won't play on computers
   flagged?: boolean; // held for the admin by the on-device photo check
+  thumbKey?: string; // the small preview for cards
   mediaId?: string; // set for photos already saved with the sighting (when editing)
 };
 
@@ -68,7 +69,7 @@ export function MediaUploader({ onChange, initial = [] }: { onChange: (items: Up
       // Read the photo's date and GPS first, so the form can fill them in while the upload runs.
       if (kind === "photo") update(id, await readPhotoData(file));
       const done = await uploadFile(file, (progress) => update(id, { progress }));
-      update(id, { status: "done", progress: 100, key: done.key, mime: done.mime, size: done.size, flagged: done.flagged });
+      update(id, { status: "done", progress: 100, key: done.key, mime: done.mime, size: done.size, flagged: done.flagged, thumbKey: done.thumbKey });
     } catch (e) {
       update(id, { status: "error", error: e instanceof Error ? e.message : "Upload failed." });
     }

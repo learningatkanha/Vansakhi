@@ -10,7 +10,7 @@ const FIELDS = `id, observer_id, observed_at, place_name, lat, lng, count, notes
   species:species_id (id, gbif_key, common_name, scientific_name, hindi_name, group_name),
   observer:observer_id (name),
   verified_at, verifier:verified_by (name),
-  observation_media (position, media:media_id (id, file_key, media_type))`;
+  observation_media (position, media:media_id (id, file_key, media_type, thumb_key))`;
 
 type Row = {
   id: string;
@@ -36,12 +36,12 @@ type Row = {
   hidden_at: string | null; // hidden after 3 reports
   species: { id: number; gbif_key: number | null; common_name: string | null; scientific_name: string; hindi_name: string | null; group_name: string | null } | null;
   observer: { name: string | null } | null;
-  observation_media: { position: number; media: { id: string; file_key: string; media_type: string } | null }[];
+  observation_media: { position: number; media: { id: string; file_key: string; media_type: string; thumb_key: string | null } | null }[];
 };
 
 export type Observation = Omit<Row, "observation_media"> & {
   title: string;
-  media: { id: string; file_key: string; media_type: string; url: string | null }[];
+  media: { id: string; file_key: string; media_type: string; thumb_key: string | null; url: string | null; thumb: string | null }[];
 };
 
 /** A sighting's name: the person's own wording first, else the species' name, else its kind ("Unnamed fungus"). */
@@ -225,19 +225,13 @@ export async function reviewCounts(): Promise<Record<ReviewTab, number>> {
     const { count: n } = await supabase.from("observations").select("id", { count: "exact", head: true }).eq("id_status", status);
     return n ?? 0;
   };
-  const ids = await idsWithSuggestions();
-  const [needsId, named, suggestions] = await Promise.all([
-    count("needs_id"),
-    count("suggested"),
-    ids.length
-      ? supabase
-          .from("observations")
-          .select("id", { count: "exact", head: true })
-          .in("id", ids.slice(0, 500))
-          .neq("id_status", "verified")
-          .then((r) => r.count ?? 0)
-      : Promise.resolve(0),
-  ]);
+  const suggestionsWaiting = async () => {
+    const ids = await idsWithSuggestions();
+    if (!ids.length) return 0;
+    const r = await supabase.from("observations").select("id", { count: "exact", head: true }).in("id", ids.slice(0, 500)).neq("id_status", "verified");
+    return r.count ?? 0;
+  };
+  const [needsId, named, suggestions] = await Promise.all([count("needs_id"), count("suggested"), suggestionsWaiting()]);
   return { "needs-id": needsId, named, suggestions };
 }
 

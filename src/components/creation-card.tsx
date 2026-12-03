@@ -18,7 +18,7 @@ export function CreationCard({ c, me, inspiredBy = [] }: { c: Creation; me: stri
     <Link href={`/adda/${c.id}`} className="group flex flex-col overflow-hidden rounded-md border border-line bg-paper transition-colors hover:border-forest-600">
       {photo ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={photo.url!} alt={c.title} loading="lazy" className="aspect-[4/5] w-full object-cover" />
+        <img src={photo.thumb ?? photo.url!} alt={c.title} loading="lazy" className="aspect-[4/5] w-full object-cover" />
       ) : isAudio ? (
         <div className="flex aspect-[4/5] flex-col items-center justify-center gap-3 bg-forest-50 px-4 text-center">
           <span className="flex h-14 w-14 items-center justify-center rounded-full bg-forest-600 text-xl text-white" aria-hidden>

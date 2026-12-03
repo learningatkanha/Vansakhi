@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { MAX_UPLOAD_BYTES, mediaTypeFor, signedUploadUrl } from "@/lib/r2";
+import { MAX_UPLOAD_BYTES, mediaTypeFor, signedUploadUrl, thumbKeyFor } from "@/lib/r2";
 
 // POST /api/uploads/sign  { contentType, size }  ->  { key, url, mediaType }
 // Hands out a 10-minute link so the browser can upload one file straight to R2.
@@ -10,7 +10,20 @@ export async function POST(request: NextRequest) {
   const userId = data?.claims?.sub;
   if (!userId) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
 
-  const body = (await request.json().catch(() => null)) as { contentType?: string; size?: number } | null;
+  const body = (await request.json().catch(() => null)) as { contentType?: string; size?: number; thumbOf?: string } | null;
+
+  // A small preview of a photo this person has just uploaded: stored next to it.
+  if (typeof body?.thumbOf === "string") {
+    if (!body.thumbOf.startsWith(`${userId}/`) || /[^\w/.-]/.test(body.thumbOf) || Number(body.size) > 2 * 1024 * 1024)
+      return NextResponse.json({ error: "Not allowed." }, { status: 400 });
+    const key = thumbKeyFor(body.thumbOf);
+    try {
+      return NextResponse.json({ key, url: await signedUploadUrl(key, "image/jpeg") });
+    } catch (error) {
+      console.error(error);
+      return NextResponse.json({ error: "Storage is not set up yet." }, { status: 503 });
+    }
+  }
   const contentType = body?.contentType ?? "";
   const size = Number(body?.size ?? 0);
 

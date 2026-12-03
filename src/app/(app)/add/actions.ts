@@ -19,6 +19,7 @@ type MediaInput = {
   lng?: number;
   mediaId?: string; // a photo already attached to the sighting being edited
   flagged?: boolean; // held by the on-device photo check
+  thumbKey?: string; // small preview, stored next to the photo
 };
 
 export type ObservationInput = {
@@ -227,6 +228,7 @@ export async function saveObservation(_prev: SaveState, formData: FormData): Pro
           taken_at: m.takenAt ?? null,
           location: okCoord(m.lat, m.lng) ? point(m.lat!, m.lng!) : null,
           flagged_at: m.flagged === true ? new Date().toISOString() : null,
+          thumb_key: m.thumbKey === `${m.key}.thumb.jpg` ? m.thumbKey : null,
         })),
       )
       .select("id, file_key");

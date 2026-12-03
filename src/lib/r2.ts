@@ -46,6 +46,20 @@ export async function signedUploadUrl(key: string, contentType: string) {
   return getSignedUrl(client(), command, { expiresIn: 600 });
 }
 
+/** A file's bytes, read on the server (for making previews of older photos). */
+export async function readObject(key: string): Promise<Uint8Array> {
+  const res = await client().send(new GetObjectCommand({ Bucket: process.env.R2_BUCKET!, Key: key }));
+  return res.Body!.transformToByteArray();
+}
+
+/** Saves a file from the server. */
+export async function writeObject(key: string, body: Uint8Array, contentType: string) {
+  await client().send(new PutObjectCommand({ Bucket: process.env.R2_BUCKET!, Key: key, Body: body, ContentType: contentType }));
+}
+
+/** The storage key of a photo's small preview. */
+export const thumbKeyFor = (key: string) => `${key}.thumb.jpg`;
+
 /** A short-lived link to view one file. */
 export async function signedViewUrl(key: string) {
   const command = new GetObjectCommand({ Bucket: process.env.R2_BUCKET!, Key: key });

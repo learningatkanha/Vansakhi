@@ -9,7 +9,7 @@ import { HEVC_WARNING, UNPLAYABLE_WARNING, hasHevcMarker } from "@/lib/video-che
 export const MAX_BYTES = 100 * 1024 * 1024;
 const MAX_SIDE = 2560;
 
-export type Uploaded = { key: string; kind: "photo" | "video" | "audio"; mime: string; size: number; flagged?: boolean; takenAt?: string; lat?: number; lng?: number };
+export type Uploaded = { key: string; kind: "photo" | "video" | "audio"; mime: string; size: number; flagged?: boolean; thumbKey?: string; takenAt?: string; lat?: number; lng?: number };
 
 export function kindOf(file: File): "photo" | "video" | null {
   return file.type.startsWith("video/") ? "video" : file.type.startsWith("image/") ? "photo" : null;
@@ -42,6 +42,22 @@ export async function shrinkPhoto(file: File): Promise<Blob> {
     return blob ?? file;
   } catch {
     return file;
+  }
+}
+
+/** A small JPEG preview (about 480 px) for cards and lists. null if the browser can't read the photo. */
+async function makeThumb(photo: Blob): Promise<Blob | null> {
+  try {
+    const bitmap = await createImageBitmap(photo);
+    const scale = Math.min(1, 480 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    return await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.78));
+  } catch {
+    return null;
   }
 }
 
@@ -127,5 +143,26 @@ export async function uploadFile(
   if (!res.ok) throw new Error(signed.error ?? "Could not start the upload.");
 
   await putWithProgress(signed.url, body, contentType, onProgress);
-  return { key: signed.key, kind, mime: contentType, size: body.size, flagged, ...exif };
+
+  // Photos also get a small preview for cards. If it fails, cards just use the full photo.
+  let thumbKey: string | undefined;
+  if (kind === "photo") {
+    try {
+      const thumb = await makeThumb(body);
+      if (thumb) {
+        const t = await fetch("/api/uploads/sign", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ thumbOf: signed.key, size: thumb.size }),
+        }).then((r) => r.json());
+        if (t.url) {
+          await putWithProgress(t.url, thumb, "image/jpeg", () => {});
+          thumbKey = t.key;
+        }
+      }
+    } catch {
+      thumbKey = undefined;
+    }
+  }
+  return { key: signed.key, kind, mime: contentType, size: body.size, flagged, thumbKey, ...exif };
 }
