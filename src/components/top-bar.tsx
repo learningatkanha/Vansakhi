@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Member } from "@/lib/auth";
 import { signOut } from "@/app/actions";
 import { NavLinks } from "./nav-links";
+import { AddSightingButton } from "./add-sighting-button";
 
 function initials(member: Member) {
   const source = member.name || member.email;
@@ -30,12 +31,7 @@ export function TopBar({
         </Link>
         <NavLinks reviewWaiting={reviewWaiting} reportsWaiting={reportsWaiting} />
         <div className="ml-auto flex items-center gap-3">
-          <Link
-            href="/add"
-            className="inline-flex h-9 items-center rounded-full bg-forest-600 px-4 text-sm font-semibold text-white hover:bg-forest-700"
-          >
-            + Add
-          </Link>
+          <AddSightingButton />
           <details className="relative">
             <summary
               aria-label="Account menu"

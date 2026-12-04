@@ -47,10 +47,28 @@ Move the file `e2e.yml` (it's in the Incoming folder) to `.github/workflows/e2e.
   screenshot and a video.
 
 ## What's tested so far
+Every test runs twice: at a laptop size and a phone size. A fourth login, Test Helper (a second observer), is the
+third person in the report test.
+
 - **Signing in**: wrong password, signed-out visitors, each role reaching Home, only the admin reaching Admin.
 - **Sightings**: adding one with a typed name and seeing it on Home; a sighting needs a photo or a name.
+- **Naming and review**: "Not sure" shows as Named and a researcher verifies it; an observer's "I'm sure" is
+  Self-confirmed; a researcher's is Verified straight away; observers don't get the review box.
 - **Journal privacy**: a private entry is seen only by its writer and the admin (under "Private entries");
   a shared entry reaches teammates under Everyone.
+- **Creative Adda**: a Hindi story with an English translation, the English title under the Hindi one, the
+  हिंदी / English switch, both titles on the Adda page, and "This moved me".
+- **Curiosity**: topics light up from the question's words, the Topic filter, adding an exploration, and pinning
+  it as "Best so far".
+- **Reports**: you can't report your own post; two reports leave it visible; three hide it from others (its author
+  still sees it with a note); the admin finds it under Reports and shows it again.
+- **Admin edits**: other members can't edit a teammate's entry; the admin can, it stays the author's, and shows
+  "Edited by the admin".
+- **Tabs and search**: a bird is under Birds and not Mammals; Explore finds it this year but not in a 2020 date
+  range; a tree marked 🌿 medicinal shows the mark, sits under Trees, and the word "medicinal" finds it.
+
+Still to come: photo and video uploads (they need the storage keys), the Journal's sighting links and voice notes,
+editing and deleting, blocking and removing members.
 
 The tests live in `tests/e2e/`. The database for the test project is rebuilt from the migrations with
 `node scripts/build-test-db.mjs`, which writes `supabase/test-database.sql`.

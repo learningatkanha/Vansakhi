@@ -27,6 +27,7 @@ setup("prepare test logins and clear old test data", async () => {
     admin: { email: "e2e-admin@example.com", name: "Test Admin" },
     researcher: { email: "e2e-researcher@example.com", name: "Test Researcher" },
     observer: { email: "e2e-observer@example.com", name: "Test Observer" },
+    helper: { email: "e2e-helper@example.com", name: "Test Helper" }, // a second observer, e.g. a third reporter
   };
 
   const { data: list, error: listError } = await admin.auth.admin.listUsers({ perPage: 1000 });
@@ -45,7 +46,10 @@ setup("prepare test logins and clear old test data", async () => {
       if (error) throw error;
       id = data.user.id;
     }
-    const { error: roleError } = await admin.from("profiles").update({ role, name: p.name, removed_at: null }).eq("id", id);
+    const { error: roleError } = await admin
+      .from("profiles")
+      .update({ role: role === "helper" ? "observer" : role, name: p.name, removed_at: null })
+      .eq("id", id);
     if (roleError) throw roleError;
     logins[role] = { ...p, password, id };
   }

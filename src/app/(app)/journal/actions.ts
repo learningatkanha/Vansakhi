@@ -132,7 +132,7 @@ export async function deleteEntry(formData: FormData) {
   const { error } = await supabase.from("journal_entries").delete().eq("id", id);
   if (error) console.error("delete journal entry:", error.message);
   revalidatePath("/journal");
-  redirect(entry && entry.owner_id !== member.id ? "/journal?show=team&all=1" : "/journal");
+  redirect(entry && entry.owner_id !== member.id ? "/journal?show=everyone" : "/journal");
 }
 
 export type UploadedMedia = { key: string; kind: "photo" | "video" | "audio"; mime: string; size: number; flagged?: boolean; thumbKey?: string; takenAt?: string; lat?: number; lng?: number };

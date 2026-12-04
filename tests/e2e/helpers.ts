@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import fs from "node:fs";
 
 /** The three test logins created by global.setup.ts. */
-export type Role = "admin" | "researcher" | "observer";
+export type Role = "admin" | "researcher" | "observer" | "helper"; // helper: a second observer
 export const AUTH_FILE = "tests/e2e/.auth/logins.json";
 
 export function login(role: Role): { email: string; password: string; name: string } {
@@ -23,4 +23,36 @@ export async function signIn(page: Page, role: Role) {
 
 export async function signOut(page: Page) {
   await page.context().clearCookies();
+}
+
+/** Signs out and in again as someone else. */
+export async function switchTo(page: Page, role: Role) {
+  await signOut(page);
+  await signIn(page, role);
+}
+
+/**
+ * Adds a sighting with a typed name (no photo) as whoever is signed in, and returns its address.
+ * sure: "I'm sure" or "Not sure"; kind: a "What is it?" choice.
+ */
+export async function addSighting(page: Page, name: string, opts: { sure?: boolean; kind?: string } = {}) {
+  await page.goto("/add");
+  await page.getByLabel("Species").fill(name);
+  const keep = page.getByRole("button", { name: "Keep just my name" });
+  if (await keep.isVisible({ timeout: 8_000 }).catch(() => false)) await keep.click();
+  await page.getByLabel("What is it?").selectOption(opts.kind ?? "birds");
+  await page.getByRole("button", { name: opts.sure ? /^I.m sure/ : /Not sure/ }).click();
+  await page.getByRole("button", { name: "Save observation" }).click();
+  await expect(page).toHaveURL(/\/observations\/[0-9a-f-]{36}/);
+  return new URL(page.url()).pathname;
+}
+
+/** Writes a journal entry as whoever is signed in, and returns its address. */
+export async function addEntry(page: Page, title: string, opts: { shared?: boolean } = {}) {
+  await page.goto("/journal/new");
+  await page.getByPlaceholder("Title").fill(title);
+  if (opts.shared === false) await page.getByLabel(/Share with the team/).uncheck();
+  await page.getByRole("button", { name: "Save entry" }).click();
+  await expect(page).toHaveURL(/\/journal\/[0-9a-f-]{36}/);
+  return new URL(page.url()).pathname;
 }
