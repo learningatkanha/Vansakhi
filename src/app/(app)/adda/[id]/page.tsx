@@ -28,36 +28,64 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
   const author = mine ? "you" : (c.author?.name ?? "a teammate");
   const written = (c.kind === "story" || c.kind === "poem") && photos.length === 0;
   const poem = c.kind === "poem";
+  const others = sightings.filter((s) => s.id !== moment?.id);
+  const whose = (s: { observer_id: string; observer_name: string | null }, capital = false) =>
+    s.observer_id === member.id ? `${capital ? "Your" : "your"} sighting` : `${s.observer_name ?? (capital ? "A teammate" : "a teammate")}'s sighting`;
 
   return (
-    <article className="mx-auto max-w-4xl">
+    <article className={`mx-auto ${written ? "max-w-2xl" : "max-w-4xl"}`}>
       <Link href="/adda" className="text-sm text-muted hover:text-ink">
         ← Creative Adda
       </Link>
       {written ? (
-        // Stories and poems open with the same cover as their card in the gallery.
-        <header className={`mx-auto mt-4 w-fit max-w-full rounded-md px-8 py-5 text-center sm:px-12 ${poem ? "bg-meadow-50" : "bg-forest-50"}`}>
-          <p className={`text-xs ${poem ? "text-meadow-800" : "text-forest-700"}`}>{poem ? "a poem" : "a story"}</p>
-          <h1 className="mx-auto mt-1 max-w-2xl font-serif text-[1.4rem] font-medium leading-snug sm:text-[1.65rem]">{c.title}</h1>
-          {c.translation_title && (
-            <>
-              <span className={`mx-auto my-2 block w-10 border-t ${poem ? "border-meadow-600/40" : "border-forest-600/40"}`} aria-hidden />
-              <p className="font-serif text-base italic leading-snug text-ink/75 sm:text-lg">{c.translation_title}</p>
-            </>
+        // Stories and poems: the sighting's photo opens the page (it inspired the story), then a title page, all on
+        // the same column as the text.
+        <>
+          {moment && (
+            <Link href={`/observations/${moment.id}`} className="group relative mt-4 block overflow-hidden rounded-md">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={moment.photo!} alt={`The sighting: ${moment.title}`} className="aspect-[16/9] w-full object-cover" />
+              <span className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-md bg-black/60 px-2.5 py-1 text-xs text-white group-hover:bg-black/75">
+                Inspired by {moment.title}, {whose(moment)}
+              </span>
+            </Link>
           )}
-          <p className="mt-3 text-sm text-muted">
-            by {author}, {formatWhen(c.created_at, false)}
-          </p>
-          {c.translation && (
-            <p
-              className={`mt-2 inline-block rounded-full border bg-paper px-3 py-0.5 text-sm ${
-                poem ? "border-meadow-100 text-meadow-800" : "border-forest-100 text-forest-800"
-              }`}
-            >
-              {languageLabel(c.text_lang) ?? "Original"} · {languageLabel(c.translation_lang) ?? "Translation"}
+          {others.length > 0 && (
+            <p className="mt-4 text-center text-sm text-muted">
+              {moment ? "Also inspired by " : "Inspired by "}
+              {others.map((s, i) => (
+                <span key={s.id}>
+                  {i > 0 && ", "}
+                  <Link href={`/observations/${s.id}`} className="text-forest-700 hover:underline">
+                    {s.title}
+                  </Link>
+                </span>
+              ))}
             </p>
           )}
-        </header>
+          <header className="mt-8 text-center">
+            <p className={`text-xs ${poem ? "text-meadow-800" : "text-forest-700"}`}>{poem ? "a poem" : "a story"}</p>
+            <h1 className="mt-1 font-serif text-[1.5rem] font-medium leading-snug sm:text-[1.75rem]">{c.title}</h1>
+            {c.translation_title && (
+              <>
+                <span className={`mx-auto my-2 block w-10 border-t ${poem ? "border-meadow-600/40" : "border-forest-600/40"}`} aria-hidden />
+                <p className="font-serif text-base italic leading-snug text-ink/75 sm:text-lg">{c.translation_title}</p>
+              </>
+            )}
+            <p className="mt-3 text-sm text-muted">
+              by {author}, {formatWhen(c.created_at, false)}
+            </p>
+            {c.translation && (
+              <p
+                className={`mt-2 inline-block rounded-full border bg-paper px-3 py-0.5 text-sm ${
+                  poem ? "border-meadow-100 text-meadow-800" : "border-forest-100 text-forest-800"
+                }`}
+              >
+                {languageLabel(c.text_lang) ?? "Original"} · {languageLabel(c.translation_lang) ?? "Translation"}
+              </p>
+            )}
+          </header>
+        </>
       ) : (
         <header className="mt-4">
           <p className="text-sm text-forest-700">{kindInfo(c.kind).label}</p>
@@ -68,7 +96,7 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
           </p>
         </header>
       )}
-      <div>
+      <div className={written ? "text-center" : ""}>
         <AdminEditedNote at={c.admin_edited_at} />
         {!mine && (
           <div className="mt-1">
@@ -77,8 +105,8 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
         )}
       </div>
 
-      {/* Inspired by: first, so the sighting comes before the work it inspired. */}
-      {sightings.length > 0 && (
+      {/* Inspired by: first, so the sighting comes before the work it inspired. (Stories and poems show it above.) */}
+      {!written && sightings.length > 0 && (
         <section className="mt-6">
           <h2 className="font-serif text-xl font-medium">Inspired by</h2>
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -94,7 +122,7 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
                   <span className="min-w-0">
                     <span className="block truncate font-serif font-semibold">{s.title}</span>
                     <span className="block text-sm text-muted">
-                      {s.observer_id === member.id ? "Your sighting" : `${s.observer_name ?? "A teammate"}'s sighting`}, {formatWhen(s.observed_at, false)}
+                      {whose(s, true)}, {formatWhen(s.observed_at, false)}
                     </span>
                   </span>
                 </Link>
@@ -105,7 +133,7 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
       )}
 
       {/* The work */}
-      <div className="mt-8">
+      <div className={written ? "mt-2" : "mt-8"}>
         {photos.length > 0 && moment && (
           <div className="grid gap-4 sm:grid-cols-2">
             <figure>
