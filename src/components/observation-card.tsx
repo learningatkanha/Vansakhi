@@ -71,22 +71,23 @@ export function ObservationCard({
         <div className="absolute left-2.5 top-2.5">
           <StatusBadge status={obs.id_status} />
         </div>
+        {/* In tab order: Adda, then Curiosity. */}
         {(creations.length > 0 || questions > 0) && (
           <div className="absolute right-2.5 top-2.5 flex flex-col items-end gap-1">
-            {questions > 0 && (
-              <span
-                title={`Raised ${questions} question${questions > 1 ? "s" : ""} in Curiosity`}
-                className="specimen-tag bg-meadow-50 text-meadow-800 ring-1 ring-inset ring-meadow-100"
-              >
-                ? {questions}
-              </span>
-            )}
             {creations.length > 0 && (
               <span
                 title={`Inspired ${creations.length} creation${creations.length > 1 ? "s" : ""} in the Creative Adda`}
                 className="specimen-tag bg-paper text-forest-800 ring-1 ring-inset ring-forest-100"
               >
                 ✎ {creations.length}
+              </span>
+            )}
+            {questions > 0 && (
+              <span
+                title={`Raised ${questions} question${questions > 1 ? "s" : ""} in Curiosity`}
+                className="specimen-tag bg-meadow-50 text-meadow-800 ring-1 ring-inset ring-meadow-100"
+              >
+                ? {questions}
               </span>
             )}
           </div>

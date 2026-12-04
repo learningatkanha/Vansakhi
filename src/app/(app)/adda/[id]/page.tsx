@@ -47,6 +47,33 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
         )}
       </header>
 
+      {/* Inspired by: first, so the sighting comes before the work it inspired. */}
+      {sightings.length > 0 && (
+        <section className="mt-6">
+          <h2 className="font-serif text-xl font-medium">Inspired by</h2>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+            {sightings.map((s) => (
+              <li key={s.id}>
+                <Link href={`/observations/${s.id}`} className="flex items-center gap-3 rounded-md border border-line bg-paper p-2 hover:border-forest-600">
+                  {s.photo ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={s.photo} alt="" className="h-14 w-14 rounded object-cover" />
+                  ) : (
+                    <span className="h-14 w-14 rounded bg-wash" />
+                  )}
+                  <span className="min-w-0">
+                    <span className="block truncate font-serif font-semibold">{s.title}</span>
+                    <span className="block text-sm text-muted">
+                      {s.observer_id === member.id ? "Your sighting" : `${s.observer_name ?? "A teammate"}'s sighting`}, {formatWhen(s.observed_at, false)}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* The work */}
       <div className="mt-8">
         {photos.length > 0 && moment && (
@@ -130,35 +157,6 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
           </p>
         )}
       </div>
-
-      {/* Inspired by */}
-      <section className="mt-8">
-        <h2 className="font-serif text-xl font-medium">Inspired by</h2>
-        {sightings.length === 0 ? (
-          <p className="mt-1 text-muted">No particular sighting.</p>
-        ) : (
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-            {sightings.map((s) => (
-              <li key={s.id}>
-                <Link href={`/observations/${s.id}`} className="flex items-center gap-3 rounded-md border border-line bg-paper p-2 hover:border-forest-600">
-                  {s.photo ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={s.photo} alt="" className="h-14 w-14 rounded object-cover" />
-                  ) : (
-                    <span className="h-14 w-14 rounded bg-wash" />
-                  )}
-                  <span className="min-w-0">
-                    <span className="block truncate font-serif font-semibold">{s.title}</span>
-                    <span className="block text-sm text-muted">
-                      {s.observer_id === member.id ? "Your sighting" : `${s.observer_name ?? "A teammate"}'s sighting`}, {formatWhen(s.observed_at, false)}
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
 
       {(mine || admin) && (
         <div className="mt-10 flex items-center gap-4 border-t border-line pt-6 text-sm">

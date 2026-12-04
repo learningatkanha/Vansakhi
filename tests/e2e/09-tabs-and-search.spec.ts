@@ -35,7 +35,9 @@ test.describe("Tabs and search", () => {
     await page.goto(`/explore?q=${q}&when=this-year`);
     await expect(page.getByText(name).first()).toBeVisible();
     await page.goto(`/explore?q=${q}&when=dates&from=2020-01-01&to=2020-01-31`);
-    await expect(page.getByText(name)).toHaveCount(0);
+    // The page repeats the search words ("Nothing found for …"), so check for that, and that no sighting is linked.
+    await expect(page.getByText("Nothing found")).toBeVisible();
+    await expect(page.getByRole("link", { name: new RegExp(name) })).toHaveCount(0);
   });
 
   test("a plant marked medicinal shows the leaf, and 'medicinal' finds it", async ({ page }, info) => {

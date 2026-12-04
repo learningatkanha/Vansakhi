@@ -12,7 +12,7 @@ test.describe("Creative Adda", () => {
     await page.getByLabel("Your story").fill("रात को जंगल में बाघ की दहाड़ सुनाई दी।");
     await page.getByRole("button", { name: "+ Add a translation" }).click();
     await page.getByLabel("Title in the translation's language").fill(english);
-    await page.getByLabel("The translation").fill("At night the tiger's roar carried through the forest.");
+    await page.getByLabel("The translation", { exact: true }).fill("At night the tiger's roar carried through the forest.");
     await page.getByRole("button", { name: "Post to the Adda" }).click();
     await expect(page).toHaveURL(/\/adda\/[0-9a-f-]{36}/);
     const url = new URL(page.url()).pathname;
