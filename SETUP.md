@@ -133,8 +133,8 @@ and **Run**, before the new version of the app goes live. Run each file once, in
 - `0016_admin_edits.sql` (admin edits): the admin can edit anyone's sightings, journal entries, Adda creations,
   Curiosity questions and explorations. Authors stay the authors, and changed items show "Edited by the admin".
   Safe to run again.
-- `0017_butterflies.sql` (butterflies & moths): their own tab and "What is it?" choice, apart from insects. After
-  it's live, press "Sort butterflies & moths" once on the Admin page. Safe to run again.
+- `0017_butterflies.sql` (butterflies & moths): their own tab and "What is it?" choice, apart from insects. Safe to
+  run again.
 - `0018_translations.sql` (translations): a story or poem in the Adda can carry a second-language version
   (e.g. Hindi and English), with a switch on its page. Safe to run again.
 - `0019_trees_medicinal.sql` (trees and medicinal plants): "Plants" becomes "Plants & grasses", a "Trees" tab

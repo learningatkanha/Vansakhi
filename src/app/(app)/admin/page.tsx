@@ -3,7 +3,7 @@ import { requireAdmin } from "@/lib/auth";
 import { serviceStatus } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { Card, PageHeader } from "@/components/ui";
-import { changeRole, makePhotoPreviews, sortButterflies } from "./actions";
+import { changeRole, makePhotoPreviews } from "./actions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { InviteForm } from "./invite-form";
 import { ResetPasswordButton } from "./reset-button";
@@ -13,7 +13,6 @@ import { RemoveButton } from "./remove-button";
 export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const me = await requireAdmin();
   const sp = await searchParams;
-  const sorted = sp.sorted;
   const previews = sp.previews;
   const { count: photosWithoutPreview } = await createAdminClient()
     .from("media")
@@ -104,26 +103,6 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             </form>
           )}
           {typeof previews === "string" && <p className="w-full text-forest-700">Made {previews} previews.</p>}
-        </Card>
-      </section>
-
-      <section className="mb-8">
-        <h2 className="mb-3 font-medium">Butterflies &amp; moths</h2>
-        <Card className="flex flex-wrap items-center gap-4 text-sm">
-          <p className="flex-1 text-muted">
-            Moves butterfly and moth species already in the app from Insects to their own tab, with their sightings. Needed once; new
-            ones are sorted automatically. Takes a few seconds.
-          </p>
-          <form action={sortButterflies}>
-            <button type="submit" className="rounded-lg bg-forest-700 px-4 py-2 font-medium text-white hover:bg-forest-800">
-              Sort butterflies &amp; moths
-            </button>
-          </form>
-          {typeof sorted === "string" && (
-            <p className="w-full text-forest-700">
-              Done: {sorted} species moved to Butterflies &amp; moths.
-            </p>
-          )}
         </Card>
       </section>
 

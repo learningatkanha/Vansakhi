@@ -171,33 +171,6 @@ export async function removeMember(_prev: RemoveState, formData: FormData): Prom
 }
 
 /**
- * One-time tidy-up: asks GBIF the order of each insect species already in the app and moves butterflies and
- * moths (Lepidoptera) to their own group, with their sightings. Species added from now on are sorted when chosen.
- */
-export async function sortButterflies() {
-  await requireAdmin();
-  const admin = createAdminClient();
-  const { data: insects } = await admin.from("species").select("id, gbif_key").eq("group_name", "Insecta").not("gbif_key", "is", null).limit(500);
-  let moved = 0;
-  for (const s of (insects ?? []) as { id: number; gbif_key: number }[]) {
-    try {
-      const res = await fetch(`https://api.gbif.org/v1/species/${s.gbif_key}`, { signal: AbortSignal.timeout(5000), cache: "no-store" });
-      if (!res.ok) continue;
-      const g = (await res.json()) as { order?: string };
-      if (g.order !== "Lepidoptera") continue;
-      await admin.from("species").update({ group_name: "Lepidoptera" }).eq("id", s.id);
-      await admin.from("observations").update({ kind: "butterflies" }).eq("species_id", s.id).eq("kind", "insects");
-      moved++;
-    } catch {
-      // GBIF didn't answer for this one; running it again picks it up.
-    }
-  }
-  revalidatePath("/");
-  revalidatePath("/explore");
-  redirect(`/admin?sorted=${moved}`);
-}
-
-/**
  * Makes small previews (about 480 px) for photos uploaded before previews existed, a batch at a time so each
  * press finishes quickly. New photos get theirs when uploaded.
  */
