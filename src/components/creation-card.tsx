@@ -2,11 +2,11 @@ import Link from "next/link";
 import type { Creation, InspiringSighting } from "@/lib/creations";
 import { kindInfo } from "@/lib/creation-kinds";
 import { formatWhen } from "@/lib/media";
-import { languageLabel } from "@/lib/languages";
+import { guessLanguage, languageLabel } from "@/lib/languages";
 
 /**
  * A creation in the Adda gallery. Paintings show the artwork, recordings a listening card, and written stories and
- * poems a book cover (stories green, poems gold) with a pill when there are two language versions. Under it, the
+ * poems a book cover (stories green, poems gold) with a pill naming its language, or both when translated. Under it, the
  * sighting that inspired it, as its own link, so you can see the moment before reading.
  */
 export function CreationCard({ c, me, inspiredBy = [] }: { c: Creation; me: string; inspiredBy?: InspiringSighting[] }) {
@@ -16,7 +16,12 @@ export function CreationCard({ c, me, inspiredBy = [] }: { c: Creation; me: stri
   const written = !photo && !isAudio && (c.kind === "story" || c.kind === "poem");
   const poem = c.kind === "poem";
   const author = c.author_id === me ? "You" : (c.author?.name ?? "A teammate");
-  const languages = c.translation ? `${languageLabel(c.text_lang) ?? "Original"} · ${languageLabel(c.translation_lang) ?? "Translation"}` : null;
+  // The language it's written in, and the translation's when there is one: "हिंदी · English", or just "English".
+  const languages = c.translation
+    ? `${languageLabel(c.text_lang) ?? "Original"} · ${languageLabel(c.translation_lang) ?? "Translation"}`
+    : c.text_body
+      ? languageLabel(c.text_lang ?? guessLanguage(c.text_body))
+      : null;
   const opening = (c.text_body ?? "").replace(/\s+/g, " ").slice(0, 220) + ((c.text_body?.length ?? 0) > 220 ? "…" : "");
 
   return (
