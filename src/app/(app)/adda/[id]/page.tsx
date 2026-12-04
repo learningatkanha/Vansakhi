@@ -36,16 +36,16 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
       </Link>
       {written ? (
         // Stories and poems open with the same cover as their card in the gallery.
-        <header className={`mt-4 rounded-md px-6 py-10 text-center ${poem ? "bg-meadow-50" : "bg-forest-50"}`}>
+        <header className={`mt-4 rounded-md px-6 py-8 text-center ${poem ? "bg-meadow-50" : "bg-forest-50"}`}>
           <p className={`text-sm ${poem ? "text-meadow-800" : "text-forest-700"}`}>{poem ? "a poem" : "a story"}</p>
-          <h1 className="mx-auto mt-3 max-w-2xl font-serif text-[2.5rem] font-semibold leading-tight">{c.title}</h1>
+          <h1 className="mx-auto mt-2 max-w-2xl font-serif text-[1.6rem] font-medium leading-snug sm:text-[1.9rem]">{c.title}</h1>
           {c.translation_title && (
             <>
-              <span className={`mx-auto my-4 block w-10 border-t ${poem ? "border-meadow-600/40" : "border-forest-600/40"}`} aria-hidden />
-              <p className="font-serif text-2xl italic leading-snug text-ink/75">{c.translation_title}</p>
+              <span className={`mx-auto my-3 block w-10 border-t ${poem ? "border-meadow-600/40" : "border-forest-600/40"}`} aria-hidden />
+              <p className="font-serif text-lg italic leading-snug text-ink/75 sm:text-xl">{c.translation_title}</p>
             </>
           )}
-          <p className="mt-5 text-muted">
+          <p className="mt-4 text-sm text-muted">
             by {author}, {formatWhen(c.created_at, false)}
           </p>
           {c.translation && (
