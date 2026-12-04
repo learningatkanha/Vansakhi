@@ -4,7 +4,7 @@ import { RUN, signIn, switchTo } from "./helpers";
 test.describe("Creative Adda", () => {
   test("a Hindi story with an English translation switches between the two", async ({ page }, info) => {
     const title = `बाघ की रात ${RUN} ${info.project.name}`;
-    const english = `The tiger's night ${RUN}`;
+    const english = `The tiger's night ${RUN} ${info.project.name}`;
     await signIn(page, "observer");
     await page.goto("/adda/new");
     await page.getByRole("button", { name: "Written story" }).click();
@@ -19,16 +19,16 @@ test.describe("Creative Adda", () => {
 
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
     await expect(page.getByText(english).first()).toBeVisible(); // English title under the Hindi one
-    await expect(page.getByText("रात को जंगल में")).toBeVisible();
+    await expect(page.getByText("रात को जंगल में").first()).toBeVisible();
     await page.getByRole("button", { name: "English" }).click();
-    await expect(page.getByText("At night the tiger's roar")).toBeVisible();
+    await expect(page.getByText("At night the tiger's roar").first()).toBeVisible();
     await page.getByRole("button", { name: "हिंदी" }).click();
-    await expect(page.getByText("रात को जंगल में")).toBeVisible();
+    await expect(page.getByText("रात को जंगल में").first()).toBeVisible();
 
     // It's on the Adda page, with both titles.
     await page.goto("/adda");
-    await expect(page.getByText(title)).toBeVisible();
-    await expect(page.getByText(english)).toBeVisible();
+    await expect(page.getByText(title).first()).toBeVisible();
+    await expect(page.getByText(english).first()).toBeVisible();
 
     // A teammate is moved by it.
     await switchTo(page, "researcher");

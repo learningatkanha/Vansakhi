@@ -14,7 +14,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   // In GitHub, "github" also lists each failed test on the run's summary page, which anyone can read.
   reporter: process.env.CI
-    ? [["list"], ["github"], ["html", { open: "never", outputFolder: "playwright-report" }]]
+    ? [["list"], ["github"], ["./tests/e2e/summary-reporter.ts"], ["html", { open: "never", outputFolder: "playwright-report" }]]
     : [["list"], ["html", { open: "never", outputFolder: "playwright-report" }]],
   use: {
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",

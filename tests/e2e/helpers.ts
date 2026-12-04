@@ -34,14 +34,21 @@ export async function switchTo(page: Page, role: Role) {
 /**
  * Adds a sighting with a typed name (no photo) as whoever is signed in, and returns its address.
  * sure: "I'm sure" or "Not sure"; kind: a "What is it?" choice.
+ * real: the name is a real species (e.g. "Indian peafowl"): wait for the app to match it and keep the match,
+ * instead of keeping just the typed name.
  */
-export async function addSighting(page: Page, name: string, opts: { sure?: boolean; kind?: string } = {}) {
+export async function addSighting(page: Page, name: string, opts: { sure?: boolean; kind?: string; real?: boolean } = {}) {
   await page.goto("/add");
   await page.getByLabel("Species").fill(name);
-  const keep = page.getByRole("button", { name: "Keep just my name" });
-  if (await keep.isVisible({ timeout: 8_000 }).catch(() => false)) await keep.click();
+  if (opts.real) {
+    await expect(page.getByText("Will be saved as")).toBeVisible({ timeout: 20_000 });
+  } else {
+    const keep = page.getByRole("button", { name: "Keep just my name" });
+    if (await keep.isVisible({ timeout: 8_000 }).catch(() => false)) await keep.click();
+  }
   await page.getByLabel("What is it?").selectOption(opts.kind ?? "birds");
-  await page.getByRole("button", { name: opts.sure ? /^I.m sure/ : /Not sure/ }).click();
+  // The choice buttons start with a ○/● mark, so match anywhere in the name.
+  await page.getByRole("button", { name: opts.sure ? /I.m sure/ : /Not sure/ }).click();
   await page.getByRole("button", { name: "Save observation" }).click();
   await expect(page).toHaveURL(/\/observations\/[0-9a-f-]{36}/);
   return new URL(page.url()).pathname;

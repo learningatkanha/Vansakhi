@@ -2,16 +2,25 @@ import { expect, test } from "@playwright/test";
 import { RUN, addSighting, signIn, switchTo } from "./helpers";
 
 test.describe("Naming and review", () => {
-  test("'Not sure' shows as Named, and a researcher can verify it", async ({ page }, info) => {
-    const name = `E2E unsure ${RUN} ${info.project.name}`;
+  test("'Not sure' shows as Named, and a researcher can verify it", async ({ page }) => {
+    // A real species: only a sighting matched to one can be verified as it is.
     await signIn(page, "observer");
-    const url = await addSighting(page, name, { sure: false });
+    const url = await addSighting(page, "Indian peafowl", { sure: false, real: true });
     await expect(page.getByText("Named", { exact: true }).first()).toBeVisible();
 
     await switchTo(page, "researcher");
     await page.goto(url);
     await page.getByRole("button", { name: "✓ Verify this name" }).click();
     await expect(page.getByText("Verified", { exact: true }).first()).toBeVisible();
+  });
+
+  test("a typed name with no species offers 'Name & verify' instead", async ({ page }, info) => {
+    await signIn(page, "observer");
+    const url = await addSighting(page, `E2E own name ${RUN} ${info.project.name}`, { sure: false });
+    await switchTo(page, "researcher");
+    await page.goto(url);
+    await expect(page.getByRole("button", { name: "Name & verify" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "✓ Verify this name" })).toHaveCount(0);
   });
 
   test("an observer's 'I'm sure' shows as Self-confirmed", async ({ page }, info) => {
