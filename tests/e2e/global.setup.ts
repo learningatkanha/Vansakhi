@@ -13,6 +13,11 @@ setup("prepare test logins and clear old test data", async () => {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
   if (!url || !key) throw new Error("Test database keys missing (NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY).");
+  if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url)) {
+    throw new Error(
+      `The test database address should look like https://abcd1234.supabase.co, with nothing after ".co" (no /rest/v1/, no slash). It is: ${url.replace(/^(https:\/\/[^.]{4})[^.]*/, "$1…")}`,
+    );
+  }
   if (process.env.E2E_CONFIRM_TEST_PROJECT !== url) {
     throw new Error("Safety stop: E2E_CONFIRM_TEST_PROJECT must equal the test project's URL. Never run these tests on the real project.");
   }

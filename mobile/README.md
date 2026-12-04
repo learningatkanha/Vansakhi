@@ -23,5 +23,5 @@ GitHub → Actions → "Android app" → "Run workflow". The finished file appea
 Every version must be signed with the same key, or phones refuse the update. The key is **not** in the code.
 It lives in four GitHub secrets (Settings → Secrets and variables → Actions): `ANDROID_KEYSTORE_BASE64`,
 `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. A copy of the key and a sheet with
-these values is kept outside the code (Incoming → "Vansakhi app key"). Keep a backup: if the key is lost, the
+these values is kept outside the code (Forest Documentation Software → "Vansakhi app key"). Keep a backup: if the key is lost, the
 team has to uninstall and reinstall the app once.
