@@ -149,3 +149,8 @@ and **Run**, before the new version of the app goes live. Run each file once, in
 - **Phase 5 (species ID):** create a key at [console.anthropic.com](https://console.anthropic.com) →
   `ANTHROPIC_API_KEY`.
 - **Phase 3 (voice notes):** a speech-to-text key will be added then.
+
+## Android app
+
+The Android app lives in `mobile/` and is built automatically on GitHub. See `mobile/README.md` for how to
+add the signing key (once) and where to download the app.

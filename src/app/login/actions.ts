@@ -21,7 +21,11 @@ export async function signInWithPassword(_prev: PasswordState, formData: FormDat
     if (error.code === "user_banned") return { error: "This account has been blocked. Please speak to the admin." };
     if (error.code === "email_not_confirmed")
       return { error: "This account hasn't been activated yet. Use the link in your invitation email, or ask the admin to reset your password." };
-    if (error.status === 400) return { error: "That email and password don't match." };
+    if (error.status === 400)
+      return {
+        error:
+          "That email and password don't match. New to Vansakhi? Choose your password first with the link in your invitation email, or ask the admin for a temporary password.",
+      };
     return { error: "Sign-in is unavailable right now. Please try again shortly." };
   }
   redirect("/");

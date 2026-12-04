@@ -1,0 +1,68 @@
+# Tests the whole app in a real browser (laptop and phone sizes) against the TEST database, after every push and
+# on demand (GitHub -> Actions -> "App tests" -> "Run workflow"). Never uses the real database. See TESTING.md.
+name: App tests
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "mobile/**"
+      - "**.md"
+  workflow_dispatch:
+
+concurrency:
+  group: app-tests
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.TEST_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.TEST_SUPABASE_PUBLISHABLE_KEY }}
+      SUPABASE_SECRET_KEY: ${{ secrets.TEST_SUPABASE_SECRET_KEY }}
+      E2E_CONFIRM_TEST_PROJECT: ${{ secrets.TEST_SUPABASE_URL }}
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      E2E_START: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the test database is set up
+        run: |
+          if [ -z "$NEXT_PUBLIC_SUPABASE_URL" ] || [ -z "$SUPABASE_SECRET_KEY" ]; then
+            echo "::error::The TEST_SUPABASE_* secrets are missing. See TESTING.md."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Install the test browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Build the app
+        run: npm run build
+
+      - name: Run the browser tests
+        run: npx playwright test
+
+      - name: Keep the report (with screenshots of anything that failed)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report-${{ github.run_number }}
+          path: playwright-report
+          retention-days: 14

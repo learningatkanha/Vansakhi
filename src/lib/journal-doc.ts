@@ -2,7 +2,7 @@
  * Helpers for journal bodies, stored as Tiptap (ProseMirror) JSON.
  * Pure functions, safe on server and client, and covered by tests/journal.test.ts.
  *
- * Embedded photos and videos are "media" nodes holding a media id. The signed link that shows the file
+ * Embedded photos, videos and voice recordings are "media" nodes holding a media id. The signed link that shows the file
  * expires, so it is never stored: the server adds fresh links when an entry is opened (withMediaUrls)
  * and removes them again before saving (cleanDoc).
  */
@@ -64,7 +64,8 @@ export function cleanDoc(input: unknown): DocNode | null {
     if (node.type === "media") {
       const mediaId = node.attrs?.mediaId;
       if (typeof mediaId !== "string" || !UUID.test(mediaId)) return null;
-      return { type: "media", attrs: { mediaId, kind: node.attrs?.kind === "video" ? "video" : "photo" } };
+      const kind = node.attrs?.kind === "video" || node.attrs?.kind === "audio" ? node.attrs.kind : "photo";
+      return { type: "media", attrs: { mediaId, kind } };
     }
 
     if (Array.isArray(node.content)) {

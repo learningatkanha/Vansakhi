@@ -15,7 +15,7 @@ export function LoginForm({ linkError = false, blocked = false }: { linkError?: 
       )}
       {linkError && (
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-          That link has expired or was already used. Sign in with your password, or ask for a new link.
+          That link has expired or was already used. If you were invited and haven&apos;t chosen a password yet, ask the admin to send a new invitation or give you a temporary password.
         </p>
       )}
       {mode === "password" ? <PasswordForm /> : <LinkForm />}

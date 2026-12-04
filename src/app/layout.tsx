@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Mukta, Spectral } from "next/font/google";
 import "./globals.css";
 
@@ -11,6 +11,9 @@ export const metadata: Metadata = {
   title: "Vansakhi",
   description: "The team's field journal for the forest: sightings, photos and journal entries in one place.",
 };
+
+// The phone's status bar in Vansakhi green when installed.
+export const viewport: Viewport = { themeColor: "#264d30" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

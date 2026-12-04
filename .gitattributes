@@ -1,0 +1,11 @@
+# The Android build script must keep Unix line endings, or the automatic build on GitHub can't run it.
+mobile/android/gradlew text eol=lf
+*.sh text eol=lf
+# Binary files: never touch their line endings.
+*.png binary
+*.jpg binary
+*.ico binary
+*.jar binary
+*.jks binary
+# Patches must keep Unix line endings to apply.
+*.patch text eol=lf

@@ -41,3 +41,14 @@ yarn-error.log*
 next-env.d.ts
 
 !.env.example
+
+# Android app shell
+/mobile/node_modules
+# App signing keys must never be committed (they go in GitHub secrets)
+*.jks
+*.keystore
+
+# Browser tests
+/tests/e2e/.auth/
+/playwright-report/
+/test-results/

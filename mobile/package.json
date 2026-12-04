@@ -1,0 +1,19 @@
+{
+  "name": "vansakhi-android",
+  "private": true,
+  "description": "The Vansakhi Android app: a thin shell around vansakhi.vercel.app with on-device speech-to-text.",
+  "scripts": {
+    "postinstall": "patch-package",
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor-community/speech-recognition": "8.0.0",
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
+    "patch-package": "^8.0.1"
+  }
+}

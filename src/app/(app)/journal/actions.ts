@@ -137,7 +137,7 @@ export async function deleteEntry(formData: FormData) {
 
 export type UploadedMedia = { key: string; kind: "photo" | "video" | "audio"; mime: string; size: number; flagged?: boolean; thumbKey?: string; takenAt?: string; lat?: number; lng?: number };
 
-/** Records a photo or video uploaded from the journal editor, and returns its id and a view link. */
+/** Records a photo, video or voice recording uploaded from the journal editor, and returns its id and a view link. */
 export async function addEntryMedia(m: UploadedMedia): Promise<{ id: string; url: string } | { error: string }> {
   const member = await getCurrentMember();
   if (typeof m?.key !== "string" || !m.key.startsWith(`${member.id}/`)) return { error: "That upload is not yours." };
@@ -147,7 +147,7 @@ export async function addEntryMedia(m: UploadedMedia): Promise<{ id: string; url
     .insert({
       owner_id: member.id,
       file_key: m.key,
-      media_type: m.kind === "video" ? "video" : "photo",
+      media_type: m.kind === "video" || m.kind === "audio" ? m.kind : "photo",
       mime_type: clip(m.mime, 100),
       size_bytes: Number(m.size) || null,
       taken_at: m.takenAt && !isNaN(+new Date(m.takenAt)) ? m.takenAt : null,

@@ -90,15 +90,6 @@ export default async function JournalPage({ searchParams }: PageProps<"/journal"
         </Link>
       </PageHeader>
 
-      <nav className="-mt-2 mb-6 flex gap-6 border-b border-line text-sm" aria-label="Journal sections">
-        <span className="border-b-2 border-forest-600 pb-2 font-medium">Entries</span>
-        <span className="pb-2 text-muted" title="Arrives later in phase 3">
-          Notes <span className="text-xs">(soon)</span>
-        </span>
-        <span className="pb-2 text-muted" title="Arrives later in phase 3">
-          Media <span className="text-xs">(soon)</span>
-        </span>
-      </nav>
 
       <div className="mb-4 flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1 basis-72">

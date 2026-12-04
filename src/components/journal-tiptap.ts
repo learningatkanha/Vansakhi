@@ -2,7 +2,7 @@ import { Node } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 
 /**
- * A photo or video inside a journal entry. Saved as { mediaId, kind }; `src` is a short-lived view link
+ * A photo, video or voice recording inside a journal entry. Saved as { mediaId, kind }; `src` is a short-lived view link
  * the server adds when the entry is opened, and is dropped again on save.
  */
 export const MediaNode = Node.create({
@@ -26,6 +26,9 @@ export const MediaNode = Node.create({
 
   renderHTML({ node }) {
     const src = typeof node.attrs.src === "string" ? node.attrs.src : "";
+    if (node.attrs.kind === "audio") {
+      return ["figure", { class: "journal-media journal-audio" }, ["audio", { src, controls: "true", preload: "metadata" }]];
+    }
     if (node.attrs.kind === "video") {
       return ["figure", { class: "journal-media" }, ["video", { src, controls: "true", preload: "metadata", playsinline: "true" }]];
     }

@@ -7,6 +7,8 @@ import { Placeholder } from "@tiptap/extensions";
 import { journalExtensions } from "./journal-tiptap";
 import { kindOf, uploadFile, videoWarning } from "@/lib/upload-client";
 import { addEntryMedia } from "@/app/(app)/journal/actions";
+import { AudioInput, type AudioValue } from "./audio-input";
+import { SpeakButton } from "./speak-button";
 import type { DocNode } from "@/lib/journal-doc";
 
 type Pending = { id: string; name: string; progress: number; error?: string };
@@ -25,6 +27,8 @@ export function JournalEditor({
   const [pending, setPending] = useState<Pending[]>([]);
   const [warnings, setWarnings] = useState<Warning[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [recording, setRecording] = useState(false);
+  const [recorderKey, setRecorderKey] = useState(0);
   const busy = useRef(0);
   // The drop and paste handlers below are created once, so they reach the editor and callbacks through refs.
   const editorRef = useRef<Editor | null>(null);
@@ -94,9 +98,37 @@ export function JournalEditor({
     }
   }
 
+  /** A voice recording made in the entry: saved like a photo, then placed where the cursor is. */
+  async function addRecording(v: AudioValue | null) {
+    if (!v?.key) return;
+    setBusy(1);
+    try {
+      const saved = await addEntryMedia({ key: v.key, kind: "audio", mime: v.mime ?? "audio/webm", size: v.size ?? 0 });
+      if ("error" in saved) throw new Error(saved.error);
+      editorRef.current?.chain().focus().insertContent({ type: "media", attrs: { mediaId: saved.id, kind: "audio", src: saved.url } }).run();
+      setRecording(false);
+      setRecorderKey((k) => k + 1);
+    } catch (e) {
+      setWarnings((w) => [...w, { id: crypto.randomUUID(), name: "Recording", text: e instanceof Error ? e.message : "Could not save it." }]);
+    } finally {
+      setBusy(-1);
+    }
+  }
+
   return (
     <div>
-      <Toolbar editor={editor} onAddMedia={() => fileRef.current?.click()} />
+      <Toolbar
+        editor={editor}
+        onAddMedia={() => fileRef.current?.click()}
+        onRecord={() => setRecording((r) => !r)}
+        recording={recording}
+      />
+      {recording && (
+        <div className="mt-2 rounded-xl border border-line bg-wash/60 p-3">
+          <p className="mb-2 text-sm text-muted">Record a voice note. It&apos;s added to the entry where the cursor is.</p>
+          <AudioInput key={recorderKey} value={null} onChange={(v) => void addRecording(v)} onBusy={(b) => setBusy(b ? 1 : -1)} />
+        </div>
+      )}
       <input
         ref={fileRef}
         type="file"
@@ -147,7 +179,17 @@ export function JournalEditor({
   );
 }
 
-function Toolbar({ editor, onAddMedia }: { editor: Editor | null; onAddMedia: () => void }) {
+function Toolbar({
+  editor,
+  onAddMedia,
+  onRecord,
+  recording,
+}: {
+  editor: Editor | null;
+  onAddMedia: () => void;
+  onRecord: () => void;
+  recording: boolean;
+}) {
   const state = useEditorState({
     editor,
     selector: ({ editor: e }) =>
@@ -210,6 +252,16 @@ function Toolbar({ editor, onAddMedia }: { editor: Editor | null; onAddMedia: ()
       >
         + Photo / video
       </button>
+      <button
+        type="button"
+        onClick={onRecord}
+        aria-pressed={recording}
+        className={`h-8 rounded-md px-2 text-sm font-medium hover:bg-forest-50 ${recording ? "bg-forest-50 text-forest-800" : "text-forest-700"}`}
+        title="Record a voice note into the entry"
+      >
+        🎙 Voice note
+      </button>
+      <SpeakButton onText={(text) => editor.chain().focus().insertContent(text).run()} />
     </div>
   );
 }

@@ -1,0 +1,77 @@
+# Builds the Vansakhi Android app whenever the app shell changes (or when started by hand from the Actions tab),
+# and puts the finished file on the "Android app" release page for downloading and sharing.
+name: Android app
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install the app shell
+        run: npm ci
+
+      - name: Prepare the Android project
+        run: npx cap sync android
+
+      - name: Unpack the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::The signing key is missing. Add the ANDROID_KEYSTORE_BASE64 secret (see mobile/README.md)."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/vansakhi.jks"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/vansakhi.jks" >> "$GITHUB_ENV"
+
+      - name: Build the app
+        working-directory: mobile/android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Vansakhi.apk"
+
+      - name: Put it on the release page
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-app
+          name: Android app
+          make_latest: false
+          body: |
+            The latest Vansakhi Android app (build ${{ github.run_number }}).
+            Download Vansakhi.apk on an Android phone, open it, and allow "install unknown apps" if asked.
+          files: ${{ runner.temp }}/Vansakhi.apk
+
+      - name: Keep a copy with this run too
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vansakhi-android-${{ github.run_number }}
+          path: ${{ runner.temp }}/Vansakhi.apk
