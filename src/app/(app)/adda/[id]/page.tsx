@@ -26,26 +26,56 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
   const moment = sightings.find((s) => s.photo);
   const movedByMe = c.moved.some((m) => m.member_id === member.id);
   const author = mine ? "you" : (c.author?.name ?? "a teammate");
+  const written = (c.kind === "story" || c.kind === "poem") && photos.length === 0;
+  const poem = c.kind === "poem";
 
   return (
     <article className="mx-auto max-w-4xl">
       <Link href="/adda" className="text-sm text-muted hover:text-ink">
         ← Creative Adda
       </Link>
-      <header className="mt-4">
-        <p className="text-sm text-forest-700">{kindInfo(c.kind).label}</p>
-        <h1 className="mt-1 font-serif text-[2.5rem] font-semibold leading-tight">{c.title}</h1>
-        {c.translation_title && <p className="font-serif text-2xl leading-snug text-ink/75">{c.translation_title}</p>}
-        <p className="mt-1 text-muted">
-          By {author}, {formatWhen(c.created_at, false)}
-        </p>
+      {written ? (
+        // Stories and poems open with the same cover as their card in the gallery.
+        <header className={`mt-4 rounded-md px-6 py-10 text-center ${poem ? "bg-meadow-50" : "bg-forest-50"}`}>
+          <p className={`text-sm ${poem ? "text-meadow-800" : "text-forest-700"}`}>{poem ? "a poem" : "a story"}</p>
+          <h1 className="mx-auto mt-3 max-w-2xl font-serif text-[2.5rem] font-semibold leading-tight">{c.title}</h1>
+          {c.translation_title && (
+            <>
+              <span className={`mx-auto my-4 block w-10 border-t ${poem ? "border-meadow-600/40" : "border-forest-600/40"}`} aria-hidden />
+              <p className="font-serif text-2xl italic leading-snug text-ink/75">{c.translation_title}</p>
+            </>
+          )}
+          <p className="mt-5 text-muted">
+            by {author}, {formatWhen(c.created_at, false)}
+          </p>
+          {c.translation && (
+            <p
+              className={`mt-3 inline-block rounded-full border bg-paper px-3 py-0.5 text-sm ${
+                poem ? "border-meadow-100 text-meadow-800" : "border-forest-100 text-forest-800"
+              }`}
+            >
+              {languageLabel(c.text_lang) ?? "Original"} · {languageLabel(c.translation_lang) ?? "Translation"}
+            </p>
+          )}
+        </header>
+      ) : (
+        <header className="mt-4">
+          <p className="text-sm text-forest-700">{kindInfo(c.kind).label}</p>
+          <h1 className="mt-1 font-serif text-[2.5rem] font-semibold leading-tight">{c.title}</h1>
+          {c.translation_title && <p className="font-serif text-2xl leading-snug text-ink/75">{c.translation_title}</p>}
+          <p className="mt-1 text-muted">
+            By {author}, {formatWhen(c.created_at, false)}
+          </p>
+        </header>
+      )}
+      <div>
         <AdminEditedNote at={c.admin_edited_at} />
         {!mine && (
           <div className="mt-1">
             <ReportButton targetType="creation" targetId={c.id} />
           </div>
         )}
-      </header>
+      </div>
 
       {/* Inspired by: first, so the sighting comes before the work it inspired. */}
       {sightings.length > 0 && (

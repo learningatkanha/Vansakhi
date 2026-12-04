@@ -29,6 +29,9 @@ test.describe("Creative Adda", () => {
     await page.goto("/adda");
     await expect(page.getByText(title).first()).toBeVisible();
     await expect(page.getByText(english).first()).toBeVisible();
+    // Its book cover says it comes in two languages.
+    const card = page.getByRole("link", { name: new RegExp(title) });
+    await expect(card.getByText("हिंदी · English")).toBeVisible();
 
     // A teammate is moved by it.
     await switchTo(page, "researcher");
