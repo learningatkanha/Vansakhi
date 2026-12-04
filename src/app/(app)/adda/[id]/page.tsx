@@ -75,15 +75,6 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
             <p className="mt-3 text-sm text-muted">
               by {author}, {formatWhen(c.created_at, false)}
             </p>
-            {c.translation && (
-              <p
-                className={`mt-2 inline-block rounded-full border bg-paper px-3 py-0.5 text-sm ${
-                  poem ? "border-meadow-100 text-meadow-800" : "border-forest-100 text-forest-800"
-                }`}
-              >
-                {languageLabel(c.text_lang) ?? "Original"} · {languageLabel(c.translation_lang) ?? "Translation"}
-              </p>
-            )}
           </header>
         </>
       ) : (
