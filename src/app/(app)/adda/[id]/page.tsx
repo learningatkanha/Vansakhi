@@ -36,21 +36,21 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
       </Link>
       {written ? (
         // Stories and poems open with the same cover as their card in the gallery.
-        <header className={`mt-4 rounded-md px-6 py-8 text-center ${poem ? "bg-meadow-50" : "bg-forest-50"}`}>
-          <p className={`text-sm ${poem ? "text-meadow-800" : "text-forest-700"}`}>{poem ? "a poem" : "a story"}</p>
-          <h1 className="mx-auto mt-2 max-w-2xl font-serif text-[1.6rem] font-medium leading-snug sm:text-[1.9rem]">{c.title}</h1>
+        <header className={`mx-auto mt-4 w-fit max-w-full rounded-md px-8 py-5 text-center sm:px-12 ${poem ? "bg-meadow-50" : "bg-forest-50"}`}>
+          <p className={`text-xs ${poem ? "text-meadow-800" : "text-forest-700"}`}>{poem ? "a poem" : "a story"}</p>
+          <h1 className="mx-auto mt-1 max-w-2xl font-serif text-[1.4rem] font-medium leading-snug sm:text-[1.65rem]">{c.title}</h1>
           {c.translation_title && (
             <>
-              <span className={`mx-auto my-3 block w-10 border-t ${poem ? "border-meadow-600/40" : "border-forest-600/40"}`} aria-hidden />
-              <p className="font-serif text-lg italic leading-snug text-ink/75 sm:text-xl">{c.translation_title}</p>
+              <span className={`mx-auto my-2 block w-10 border-t ${poem ? "border-meadow-600/40" : "border-forest-600/40"}`} aria-hidden />
+              <p className="font-serif text-base italic leading-snug text-ink/75 sm:text-lg">{c.translation_title}</p>
             </>
           )}
-          <p className="mt-4 text-sm text-muted">
+          <p className="mt-3 text-sm text-muted">
             by {author}, {formatWhen(c.created_at, false)}
           </p>
           {c.translation && (
             <p
-              className={`mt-3 inline-block rounded-full border bg-paper px-3 py-0.5 text-sm ${
+              className={`mt-2 inline-block rounded-full border bg-paper px-3 py-0.5 text-sm ${
                 poem ? "border-meadow-100 text-meadow-800" : "border-forest-100 text-forest-800"
               }`}
             >
