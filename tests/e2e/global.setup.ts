@@ -6,7 +6,7 @@ import path from "node:path";
 import { AUTH_FILE, type Role } from "./helpers";
 
 /**
- * Prepares the TEST database for a run: makes sure the three test logins exist with fresh passwords and the right
+ * Prepares the TEST database for a run: makes sure the test logins exist with fresh passwords and the right
  * roles, and clears what earlier runs left behind. Refuses to touch a project that isn't marked as the test one.
  */
 setup("prepare test logins and clear old test data", async () => {
@@ -28,6 +28,7 @@ setup("prepare test logins and clear old test data", async () => {
     researcher: { email: "e2e-researcher@example.com", name: "Test Researcher" },
     observer: { email: "e2e-observer@example.com", name: "Test Observer" },
     helper: { email: "e2e-helper@example.com", name: "Test Helper" }, // a second observer, e.g. a third reporter
+    leaver: { email: "e2e-leaver@example.com", name: "Test Leaver" }, // an observer the members test blocks and removes
   };
 
   const { data: list, error: listError } = await admin.auth.admin.listUsers({ perPage: 1000 });
@@ -48,7 +49,7 @@ setup("prepare test logins and clear old test data", async () => {
     }
     const { error: roleError } = await admin
       .from("profiles")
-      .update({ role: role === "helper" ? "observer" : role, name: p.name, removed_at: null })
+      .update({ role: role === "helper" || role === "leaver" ? "observer" : role, name: p.name, removed_at: null, blocked_at: null })
       .eq("id", id);
     if (roleError) throw roleError;
     logins[role] = { ...p, password, id };

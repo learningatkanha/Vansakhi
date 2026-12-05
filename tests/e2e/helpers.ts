@@ -1,8 +1,8 @@
 import { expect, type Page } from "@playwright/test";
 import fs from "node:fs";
 
-/** The three test logins created by global.setup.ts. */
-export type Role = "admin" | "researcher" | "observer" | "helper"; // helper: a second observer
+/** The test logins created by global.setup.ts. */
+export type Role = "admin" | "researcher" | "observer" | "helper" | "leaver"; // helper: a second observer; leaver: gets blocked and removed
 export const AUTH_FILE = "tests/e2e/.auth/logins.json";
 
 export function login(role: Role): { email: string; password: string; name: string } {
