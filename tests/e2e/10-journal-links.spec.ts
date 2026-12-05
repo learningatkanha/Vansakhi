@@ -1,10 +1,13 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type TestInfo } from "@playwright/test";
 import { RUN, addEntry, addSighting, signIn } from "./helpers";
+
+/** A name unique to this test, screen size and attempt, so a retry doesn't meet the first try's leftovers. */
+const uid = (info: TestInfo) => `${RUN} ${info.project.name}${info.retry ? ` retry${info.retry}` : ""}`;
 
 test.describe("Journal links", () => {
   test("an entry written from a sighting is linked both ways", async ({ page }, info) => {
-    const name = `E2E linked sighting ${RUN} ${info.project.name}`;
-    const title = `E2E entry about it ${RUN} ${info.project.name}`;
+    const name = `E2E linked sighting ${uid(info)}`;
+    const title = `E2E entry about it ${uid(info)}`;
     await signIn(page, "observer");
     const sighting = await addSighting(page, name);
 
@@ -24,15 +27,19 @@ test.describe("Journal links", () => {
   });
 
   test("an entry links a sighting found by search, and the link can be undone from the sighting", async ({ page }, info) => {
-    const name = `E2E searched sighting ${RUN} ${info.project.name}`;
-    const title = `E2E search-linked entry ${RUN} ${info.project.name}`;
+    const name = `E2E searched sighting ${uid(info)}`;
+    const title = `E2E search-linked entry ${uid(info)}`;
     await signIn(page, "observer");
     const sighting = await addSighting(page, name);
 
     await page.goto("/journal/new");
     await page.getByPlaceholder("Title").fill(title);
     await page.getByLabel("Link another sighting").fill(name);
-    await page.getByRole("button", { name: new RegExp(name) }).click();
+    // Wait until the list shows just the search result (it first shows today's sightings), then pick it.
+    const results = page.locator("li button").filter({ hasText: /Link$/ });
+    await expect(results).toHaveCount(1, { timeout: 15_000 });
+    await expect(results).toContainText(name);
+    await results.click();
     await expect(page.getByRole("button", { name: `Unlink ${name}` })).toBeVisible();
     await page.getByRole("button", { name: "Save entry" }).click();
     await expect(page).toHaveURL(/\/journal\/[0-9a-f-]{36}/);
@@ -44,8 +51,8 @@ test.describe("Journal links", () => {
   });
 
   test("an existing entry can be added from the sighting's page", async ({ page }, info) => {
-    const name = `E2E sighting to add to ${RUN} ${info.project.name}`;
-    const title = `E2E earlier entry ${RUN} ${info.project.name}`;
+    const name = `E2E sighting to add to ${uid(info)}`;
+    const title = `E2E earlier entry ${uid(info)}`;
     await signIn(page, "observer");
     await addEntry(page, title);
     const sighting = await addSighting(page, name);
