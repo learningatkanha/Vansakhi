@@ -2,8 +2,14 @@
 
 const GBIF_BACKBONE = "d7dddbf4-2cf0-4f39-9b2a-bb099caae36c";
 
+/**
+ * A name picked for a sighting. Despite the type's name it can be a species, genus, tribe, subfamily or family
+ * (`rank`). It carries iNaturalist's number, GBIF's, or both: subfamilies and tribes often have no GBIF number.
+ */
 export type SpeciesMatch = {
-  gbifKey: number;
+  gbifKey: number | null;
+  inatId: number | null;
+  rank: string;
   scientificName: string;
   commonName: string | null;
   hindiName: string | null;
@@ -40,6 +46,8 @@ export function toSpeciesMatch(r: GbifResult): SpeciesMatch | null {
   const names = r.vernacularNames ?? [];
   return {
     gbifKey,
+    inatId: null,
+    rank: "species",
     scientificName,
     commonName: pickName(names, ["eng", "en"]),
     hindiName: pickName(names, ["hin", "hi"]),
@@ -58,11 +66,11 @@ async function gbifJson<T>(url: string | URL): Promise<T | null> {
   }
 }
 
-/** GBIF's number for a scientific name (the accepted one, if the name is an older synonym). */
-export async function gbifKeyFor(scientificName: string): Promise<{ key: number; group: string | null } | null> {
+/** GBIF's number for a scientific name at a rank (the accepted one, if the name is an older synonym). */
+export async function gbifKeyFor(scientificName: string, rank = "species"): Promise<{ key: number; group: string | null } | null> {
   const url = new URL("https://api.gbif.org/v1/species/match");
   url.searchParams.set("name", scientificName);
-  url.searchParams.set("rank", "SPECIES");
+  url.searchParams.set("rank", rank.toUpperCase());
   url.searchParams.set("strict", "true");
   const m = await gbifJson<{ matchType?: string; usageKey?: number; acceptedUsageKey?: number; class?: string; order?: string; kingdom?: string }>(url);
   const key = m?.acceptedUsageKey ?? m?.usageKey;
@@ -101,7 +109,7 @@ export async function searchGbif(query: string, limit = 10): Promise<SpeciesMatc
   const matches: SpeciesMatch[] = [];
   for (const r of body.results ?? []) {
     const m = toSpeciesMatch(r);
-    if (m && !seen.has(m.gbifKey)) {
+    if (m?.gbifKey && !seen.has(m.gbifKey)) {
       seen.add(m.gbifKey);
       matches.push(m);
     }

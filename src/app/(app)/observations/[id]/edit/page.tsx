@@ -16,8 +16,16 @@ export default async function EditObservationPage({ params }: PageProps<"/observ
 
   const s = obs.species;
   const species =
-    s && s.gbif_key !== null
-      ? { gbifKey: s.gbif_key, scientificName: s.scientific_name, commonName: s.common_name, hindiName: s.hindi_name, group: s.group_name }
+    s && (s.gbif_key !== null || s.inat_id !== null)
+      ? {
+          gbifKey: s.gbif_key,
+          inatId: s.inat_id,
+          rank: s.rank,
+          scientificName: s.scientific_name,
+          commonName: s.common_name,
+          hindiName: s.hindi_name,
+          group: s.group_name,
+        }
       : null;
 
   return (

@@ -4,10 +4,11 @@ import { createClient } from "@/lib/supabase/server";
 import { viewUrls } from "@/lib/media";
 import { byNearness } from "@/lib/journal-doc";
 import type { IdStatus } from "@/lib/id-status";
+import type { TreeStep } from "@/lib/inat-taxa";
 import { CATEGORIES, categoryOfSighting, kindLabel, kindsInSearch, type Category } from "@/lib/categories";
 
 const FIELDS = `id, observer_id, observed_at, place_name, lat, lng, count, notes, life_stage, sex, behaviour, habitat, weather, id_status, species_guess, kind, medicinal, hidden_at, admin_edited_at,
-  species:species_id (id, gbif_key, common_name, scientific_name, hindi_name, group_name),
+  species:species_id (id, gbif_key, inat_id, rank, lineage, common_name, scientific_name, hindi_name, group_name),
   observer:observer_id (name),
   verified_at, verifier:verified_by (name),
   observation_media (position, media:media_id (id, file_key, media_type, thumb_key))`;
@@ -34,7 +35,17 @@ type Row = {
   admin_edited_at: string | null; // set when the admin changed someone else's sighting
   medicinal: boolean; // a plant or tree with medicinal value (leaf mark)
   hidden_at: string | null; // hidden after 3 reports
-  species: { id: number; gbif_key: number | null; common_name: string | null; scientific_name: string; hindi_name: string | null; group_name: string | null } | null;
+  species: {
+    id: number;
+    gbif_key: number | null;
+    inat_id: number | null;
+    rank: string; // species, genus, tribe, subfamily or family
+    lineage: TreeStep[]; // the family tree, class down
+    common_name: string | null;
+    scientific_name: string;
+    hindi_name: string | null;
+    group_name: string | null;
+  } | null;
   observer: { name: string | null } | null;
   observation_media: { position: number; media: { id: string; file_key: string; media_type: string; thumb_key: string | null } | null }[];
 };
@@ -95,7 +106,7 @@ export function cleanSearch(q: string) {
 }
 
 /**
- * Sightings from any day whose species name (English, scientific or Hindi), guess or place contains `q`,
+ * Sightings from any day whose species name (English, scientific or Hindi), family tree, guess or place contains `q`,
  * or whose kind it names ("fungus", "birds", "snake" …)
  * (empty `q` = all). Your teammates' sightings are included (the database's privacy rules decide what you can see).
  * Newest first; or, given a `day`, that day's first and then the nearest days.
@@ -114,8 +125,9 @@ export async function searchObservations(
     const { data: species } = await supabase
       .from("species")
       .select("id")
-      .or(`common_name.ilike.${like},scientific_name.ilike.${like},hindi_name.ilike.${like}`)
-      .limit(200);
+      // lineage_names holds the whole family tree, so "Nymphalidae" or "milkweed" finds everything inside it.
+      .or(`common_name.ilike.${like},scientific_name.ilike.${like},hindi_name.ilike.${like},lineage_names.ilike.${like}`)
+      .limit(500);
     const speciesIds = (species ?? []).map((s: { id: number }) => s.id);
     const conditions = [`species_guess.ilike.${like}`, `place_name.ilike.${like}`];
     if (speciesIds.length) conditions.push(`species_id.in.(${speciesIds.join(",")})`);

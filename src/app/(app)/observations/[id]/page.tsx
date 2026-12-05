@@ -5,6 +5,7 @@ import { getObservation, suggestionsFor } from "@/lib/observations";
 import { formatWhen } from "@/lib/media";
 import { monthOf, timeOfDayOf } from "@/lib/when";
 import { StatusBadge } from "@/components/observation-card";
+import { FamilyTree } from "@/components/family-tree";
 import { entriesForSighting, myRecentEntries } from "@/lib/journal";
 import { linkEntry, unlinkEntry } from "../../journal/actions";
 import { Gallery } from "./gallery";
@@ -102,8 +103,12 @@ export default async function ObservationPage({ params, searchParams }: PageProp
           <h1 className="font-serif text-[2rem] font-semibold leading-tight">{obs.title}</h1>
           {obs.species && <p className="font-serif text-lg italic text-muted">{obs.species.scientific_name}</p>}
           {obs.species?.hindi_name && <p className="text-sm text-muted">{obs.species.hindi_name}</p>}
+          {obs.species && obs.species.rank !== "species" && (
+            <p className="mt-1 text-sm text-muted">Named to {obs.species.rank}: the exact species isn&apos;t known yet.</p>
+          )}
+          {obs.species && <FamilyTree tree={obs.species.lineage ?? []} rank={obs.species.rank} />}
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <StatusBadge status={obs.id_status} />
+            <StatusBadge status={obs.id_status} rank={obs.species?.rank} />
             {obs.medicinal && <span className="specimen-tag bg-forest-50 text-forest-800 ring-1 ring-inset ring-forest-100">🌿 Medicinal</span>}
             {obs.id_status === "verified" && (
               <span className="text-xs text-muted">

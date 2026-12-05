@@ -78,6 +78,10 @@ gets blocked and removed. Both are made afresh each run.
 - **Blocking and removing**: the admin blocks a member (they are signed out and can't sign in), unblocks them (they
   can again), then removes them (gone from the team list, login no longer works).
 
+- **Names to family level**: the name search offers a family (jewel beetles, Buprestidae) marked "Family"; the
+  sighting shows "Named, to family" and its family tree; a researcher verifies it ("Verified, to family"); Explore
+  finds it by the family's and the order's scientific names.
+
 Still to come: photo, video and voice-note uploads (they need the storage keys in the test setup).
 
 The tests live in `tests/e2e/`. The database for the test project is rebuilt from the migrations with

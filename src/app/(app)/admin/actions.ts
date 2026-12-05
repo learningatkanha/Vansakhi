@@ -7,6 +7,8 @@ import { requireAdmin, roleFrom } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { siteUrl } from "@/lib/env";
 import { passwordProblem, temporaryPassword } from "@/lib/passwords";
+import { findTaxon, taxaWithTrees, taxonColumns } from "@/lib/inat-tree";
+import type { InatTaxon } from "@/lib/inat-taxa";
 
 export type InviteState = { ok?: string; password?: string; error?: string; emailed?: boolean };
 
@@ -197,3 +199,43 @@ export async function makePhotoPreviews() {
   revalidatePath("/");
   redirect(`/admin?previews=${made}`);
 }
+
+/**
+ * Fills in the family tree (order, family, subfamily, genus) for names saved before trees were kept, a batch per
+ * press. Names already carrying iNaturalist's number are looked up together; older ones by their scientific name.
+ */
+export async function fillFamilyTrees() {
+  await requireAdmin();
+  const admin = createAdminClient();
+  const { data } = await admin.from("species").select("id, inat_id, scientific_name, rank").is("classified_at", null).limit(15);
+  const rows = (data ?? []) as { id: number; inat_id: number | null; scientific_name: string; rank: string }[];
+  const byId = await taxaWithTrees(rows.flatMap((r) => (r.inat_id ? [r.inat_id] : [])));
+  let filled = 0;
+  for (const r of rows) {
+    let taxon: InatTaxon | null | undefined = r.inat_id ? byId.get(r.inat_id) : null;
+    if (!taxon) {
+      taxon = await findTaxon(r.scientific_name, r.rank || "species");
+      // Older names only carry a scientific name; a few need the tree in a second step.
+      if (taxon && !taxon.ancestors) taxon = (await taxaWithTrees([taxon.id])).get(taxon.id) ?? taxon;
+    }
+    const now = new Date().toISOString();
+    if (!taxon) {
+      // iNaturalist doesn't know the name: mark it done so it isn't retried; it simply shows no tree.
+      await admin.from("species").update({ classified_at: now }).eq("id", r.id);
+      continue;
+    }
+    const cols = taxonColumns(taxon);
+    let { error } = await admin.from("species").update(cols).eq("id", r.id);
+    // Another row already has this iNaturalist number (the same name saved twice): keep the tree without it.
+    if (error?.code === "23505") {
+      const { inat_id: _drop, ...rest } = cols;
+      void _drop;
+      ({ error } = await admin.from("species").update(rest).eq("id", r.id));
+    }
+    if (error) console.error("family tree:", r.scientific_name, error.message);
+    else filled++;
+  }
+  revalidatePath("/");
+  redirect(`/admin?trees=${filled}`);
+}
+

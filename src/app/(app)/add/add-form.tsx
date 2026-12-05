@@ -178,6 +178,7 @@ export function AddForm({
                 <>
                   <p>
                     Will be saved as <strong>{typed}</strong>, <em className="font-serif">{matched.scientificName}</em>
+                    {matched.rank !== "species" ? ` (${matched.rank})` : ""}
                     {matched.commonName && !sameName(typed, matched.commonName) ? ` (${matched.commonName})` : ""}
                     {autoKind ? `. ${KIND_CHOICES.find((k) => k.key === autoKind)?.label}` : ""}.
                   </p>

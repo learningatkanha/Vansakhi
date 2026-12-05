@@ -3,7 +3,7 @@ import { requireAdmin } from "@/lib/auth";
 import { serviceStatus } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { Card, PageHeader } from "@/components/ui";
-import { changeRole, makePhotoPreviews } from "./actions";
+import { changeRole, fillFamilyTrees, makePhotoPreviews } from "./actions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { InviteForm } from "./invite-form";
 import { ResetPasswordButton } from "./reset-button";
@@ -14,11 +14,12 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const me = await requireAdmin();
   const sp = await searchParams;
   const previews = sp.previews;
-  const { count: photosWithoutPreview } = await createAdminClient()
-    .from("media")
-    .select("id", { count: "exact", head: true })
-    .eq("media_type", "photo")
-    .is("thumb_key", null);
+  const trees = sp.trees;
+  const adminDb = createAdminClient();
+  const [{ count: photosWithoutPreview }, { count: namesWithoutTree }] = await Promise.all([
+    adminDb.from("media").select("id", { count: "exact", head: true }).eq("media_type", "photo").is("thumb_key", null),
+    adminDb.from("species").select("id", { count: "exact", head: true }).is("classified_at", null),
+  ]);
   const supabase = await createClient();
   const { data: members } = await supabase
     .from("profiles")
@@ -103,6 +104,25 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             </form>
           )}
           {typeof previews === "string" && <p className="w-full text-forest-700">Made {previews} previews.</p>}
+        </Card>
+      </section>
+
+      <section className="mb-8">
+        <h2 className="mb-3 font-medium">Family trees</h2>
+        <Card className="flex flex-wrap items-center gap-4 text-sm">
+          <p className="flex-1 text-muted">
+            Each name keeps its family tree (order, family, subfamily, genus), so Explore can find sightings by family. New
+            names get theirs automatically.{" "}
+            {namesWithoutTree ? `${namesWithoutTree} older names still need one: press until this reaches 0.` : "All names have one."}
+          </p>
+          {Boolean(namesWithoutTree) && (
+            <form action={fillFamilyTrees}>
+              <button type="submit" className="rounded-lg bg-forest-700 px-4 py-2 font-medium text-white hover:bg-forest-800">
+                Fill in family trees
+              </button>
+            </form>
+          )}
+          {typeof trees === "string" && <p className="w-full text-forest-700">Filled in {trees} family trees.</p>}
         </Card>
       </section>
 

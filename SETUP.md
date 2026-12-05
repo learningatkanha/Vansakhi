@@ -143,6 +143,9 @@ and **Run**, before the new version of the app goes live. Run each file once, in
   filled in automatically from a question's words, and a "noticed" date the When search uses. Safe to run again.
 - `0021_thumbnails.sql` (photo previews): small previews for cards so pages load fast. After it's live, press
   "Make photo previews" on the Admin page until it shows 0. Safe to run again.
+- `0022_family_trees.sql` (family trees): sightings can be named to a family, subfamily, tribe, genus or species,
+  and each name keeps its tree. Run it in the real project **and** the test project. After it's live, press
+  "Fill in family trees" on the Admin page until it shows 0. Safe to run again.
 
 ## Later phases
 

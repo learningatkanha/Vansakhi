@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { getCurrentMember } from "@/lib/auth";
 import { listEntries, myTags, toDaySighting, type EntrySummary } from "@/lib/journal";
-import { getObservation, listObservations, STATUS_LABEL, type Observation } from "@/lib/observations";
+import { getObservation, listObservations, type Observation } from "@/lib/observations";
+import { statusLabel } from "@/lib/id-status";
 import { Card, PageHeader } from "@/components/ui";
 import { SightingPicker, type PickerSighting } from "./sighting-picker";
 
@@ -23,7 +24,7 @@ function dayParts(date: string) {
 
 function toPicker(o: Observation, me: string): PickerSighting {
   const d = toDaySighting(o, me);
-  return { id: d.id, title: d.title, when: d.when, place: d.place, thumb: d.thumb, status: STATUS_LABEL[o.id_status], by: d.by };
+  return { id: d.id, title: d.title, when: d.when, place: d.place, thumb: d.thumb, status: statusLabel(o.id_status, o.species?.rank), by: d.by };
 }
 
 export default async function JournalPage({ searchParams }: PageProps<"/journal">) {

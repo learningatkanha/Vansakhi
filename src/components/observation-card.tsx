@@ -1,10 +1,10 @@
 import Link from "next/link";
 import type { Observation } from "@/lib/observations";
-import { STATUS_HINT, STATUS_LABEL, type IdStatus } from "@/lib/id-status";
+import { STATUS_HINT, statusLabel, type IdStatus } from "@/lib/id-status";
 import { kindInfo, type CreationKind } from "@/lib/creation-kinds";
 import { formatWhen } from "@/lib/media";
 
-export function StatusBadge({ status }: { status: IdStatus }) {
+export function StatusBadge({ status, rank }: { status: IdStatus; rank?: string | null }) {
   const look = {
     verified: "bg-forest-600 text-white",
     self_confirmed:
@@ -14,7 +14,7 @@ export function StatusBadge({ status }: { status: IdStatus }) {
   }[status];
   return (
     <span title={STATUS_HINT[status]} className={`specimen-tag ${look}`}>
-      {STATUS_LABEL[status]}
+      {statusLabel(status, rank)}
     </span>
   );
 }
@@ -69,7 +69,7 @@ export function ObservationCard({
           </div>
         )}
         <div className="absolute left-2.5 top-2.5">
-          <StatusBadge status={obs.id_status} />
+          <StatusBadge status={obs.id_status} rank={obs.species?.rank} />
         </div>
         {/* In tab order: Adda, then Curiosity. */}
         {(creations.length > 0 || questions > 0) && (

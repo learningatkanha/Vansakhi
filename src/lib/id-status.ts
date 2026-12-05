@@ -23,6 +23,15 @@ export const STATUS_HINT: Record<IdStatus, string> = {
   verified: "Checked by a researcher",
 };
 
+/**
+ * The label for a sighting's state, saying how far its name goes when it stops short of a species:
+ * "Verified, to family", "Named, to genus". A species name needs no addition.
+ */
+export function statusLabel(status: IdStatus, rank?: string | null): string {
+  if (!rank || rank === "species" || status === "needs_id") return STATUS_LABEL[status];
+  return `${STATUS_LABEL[status]}, to ${rank}`;
+}
+
 /** True for researchers and admins: they can verify and review anyone's sighting. */
 export const isReviewerRole = (role: string) => role === "researcher" || role === "admin";
 

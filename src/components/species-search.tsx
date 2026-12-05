@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { SpeciesMatch } from "@/lib/gbif";
+import { rankLabel } from "@/lib/inat-taxa";
 import { Input } from "./ui";
 import { useSearch } from "./use-search";
 
@@ -56,7 +57,10 @@ export function SpeciesSearch({
         <SpeciesThumb key={selected.scientificName} name={selected.scientificName} />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">{selected.commonName ?? selected.scientificName}</p>
-          <p className="text-xs italic text-muted">{selected.scientificName}</p>
+          <p className="text-xs text-muted">
+            {rankLabel(selected.rank) && <RankTag rank={selected.rank} />}
+            <i>{selected.scientificName}</i>
+          </p>
         </div>
         <button type="button" onClick={() => choose(null)} className="text-xs text-forest-700 hover:underline">
           Change
@@ -82,12 +86,13 @@ export function SpeciesSearch({
       {results.length > 0 && (
         <ul className="mt-2 divide-y divide-line overflow-hidden rounded-lg border border-line bg-paper">
           {results.map((s) => (
-            <li key={s.gbifKey}>
+            <li key={s.inatId ?? s.gbifKey ?? s.scientificName}>
               <button type="button" onClick={() => choose(s)} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-wash">
                 <SpeciesThumb key={s.scientificName} name={s.scientificName} />
                 <span className="min-w-0">
                   <span className="block text-sm font-medium">{s.commonName ?? s.scientificName}</span>
                   <span className="block text-xs text-muted">
+                    {rankLabel(s.rank) && <RankTag rank={s.rank} />}
                     <i>{s.scientificName}</i>
                     {s.group ? ` · ${s.group}` : ""}
                     {s.hindiName ? ` · ${s.hindiName}` : ""}
@@ -99,8 +104,13 @@ export function SpeciesSearch({
         </ul>
       )}
       {!loading && !error && query.trim().length >= 2 && results.length === 0 && (
-        <p className="mt-2 text-xs text-muted">No species found. Try the scientific name.</p>
+        <p className="mt-2 text-xs text-muted">Nothing found. Try the scientific name, or just the family (e.g. jewel beetles).</p>
       )}
     </div>
   );
+}
+
+/** A small "Family" / "Genus" tag, for names that stop short of a species. */
+function RankTag({ rank }: { rank: string }) {
+  return <span className="mr-1.5 rounded bg-wash px-1.5 py-px text-[11px] not-italic text-forest-800">{rankLabel(rank)}</span>;
 }

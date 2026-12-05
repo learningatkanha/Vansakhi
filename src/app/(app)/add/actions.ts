@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getCurrentMember } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { speciesRowId } from "@/lib/species-rows";
+import { speciesFromJson, speciesRowId } from "@/lib/species-rows";
+import type { SpeciesMatch } from "@/lib/gbif";
 import { isKind, kindOfGroup } from "@/lib/categories";
 import { isReviewerRole, statusAfterNaming, type IdStatus } from "@/lib/id-status";
 import { sightingTitle } from "@/lib/observations";
@@ -24,7 +25,7 @@ type MediaInput = {
 
 export type ObservationInput = {
   id?: string; // set when editing an existing sighting
-  species: { gbifKey: number; scientificName: string; commonName: string | null; hindiName: string | null; group: string | null } | null;
+  species: SpeciesMatch | null; // a species, or a genus, tribe, subfamily or family when that's as far as it goes
   speciesGuess: string; // the name as the person gave it (kept even when a species is attached)
   kind: string | null; // "What is it?"
   medicinal?: boolean; // a plant or tree with medicinal value
@@ -78,13 +79,11 @@ export type NameState = { error?: string };
 export async function nameSighting(_prev: NameState, formData: FormData): Promise<NameState> {
   const member = await getCurrentMember();
   const observationId = String(formData.get("observationId") ?? "");
-  let species: NonNullable<ObservationInput["species"]>;
+  let species: SpeciesMatch | null = null;
   try {
-    species = JSON.parse(String(formData.get("species")));
-    if (typeof species?.gbifKey !== "number" || !species.scientificName) throw new Error();
-  } catch {
-    return { error: "Please choose a species first." };
-  }
+    species = speciesFromJson(JSON.parse(String(formData.get("species"))));
+  } catch {}
+  if (!species) return { error: "Please choose a species first." };
   if (!/^[0-9a-f-]{36}$/i.test(observationId)) return { error: "Please choose one of your sightings." };
   const sureValue = formData.get("sure");
   if (sureValue !== "1" && sureValue !== "0") return { error: "Please choose \"I'm sure\" or \"Not sure\"." };
@@ -165,7 +164,10 @@ export async function saveObservation(_prev: SaveState, formData: FormData): Pro
   }
   const oldTitle = input.id ? await titleNow(supabase, input.id) : null;
 
-  const speciesId = input.species ? await speciesRowId(supabase, input.species) : null;
+  const picked = input.species ? speciesFromJson(input.species) : null;
+  if (input.species && !picked) return { error: "That name couldn't be read. Please choose it again." };
+  const speciesId = picked ? await speciesRowId(supabase, picked) : null;
+  if (picked && !speciesId) return { error: "Could not save the name. Please try again." };
   const speciesChanged = !existing || existing.species_id !== speciesId;
 
   const count = input.count && input.count > 0 ? Math.min(Math.round(input.count), 100000) : null;
