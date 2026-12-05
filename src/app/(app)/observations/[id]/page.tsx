@@ -73,7 +73,8 @@ export default async function ObservationPage({ params, searchParams }: PageProp
   const named = obs.species !== null;
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[3fr_2fr]">
+    // minmax(0, …): the columns never grow past the screen, e.g. for a long journal title in the drop-down below.
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div>
         <Gallery items={obs.media} title={obs.title} />
         {obs.notes && <p className="mt-4 whitespace-pre-line">{obs.notes}</p>}

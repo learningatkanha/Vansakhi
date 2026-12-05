@@ -143,7 +143,7 @@ export function EntryForm({
       onSubmit={() => {
         dirty.current = false;
       }}
-      className="grid gap-8 lg:grid-cols-[1fr_18rem]"
+      className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]"
     >
       <input type="hidden" name="payload" value={JSON.stringify(payload)} />
 
