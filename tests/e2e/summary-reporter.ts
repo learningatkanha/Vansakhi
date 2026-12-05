@@ -21,7 +21,7 @@ export function shortError(message: string): string {
     if (/^\s*(at |\d+ \|)/.test(line) && !/^\s*>/.test(line)) continue; // stack and code frame, except the failing line
     if (line.trim()) kept.push(line.trim().slice(0, 240));
   }
-  return kept.slice(0, 10).join("\n");
+  return kept.slice(0, 30).join("\n");
 }
 
 /** GitHub's rules for text inside a ::notice line. */

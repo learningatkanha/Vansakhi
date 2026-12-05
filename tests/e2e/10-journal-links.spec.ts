@@ -1,5 +1,5 @@
 import { expect, test, type TestInfo } from "@playwright/test";
-import { RUN, addEntry, addSighting, signIn } from "./helpers";
+import { RUN, addEntry, addSighting, signIn, switchTo } from "./helpers";
 
 /** A name unique to this test, screen size and attempt, so a retry doesn't meet the first try's leftovers. */
 const uid = (info: TestInfo) => `${RUN} ${info.project.name}${info.retry ? ` retry${info.retry}` : ""}`;
@@ -26,16 +26,18 @@ test.describe("Journal links", () => {
     await expect(page.getByRole("link", { name: new RegExp(title) })).toBeVisible();
   });
 
-  test("an entry links a sighting found by search, and the link can be undone from the sighting", async ({ page }, info) => {
-    const name = `E2E searched sighting ${uid(info)}`;
+  test("an entry links a teammate's sighting found by search, and the link can be undone from the sighting", async ({ page }, info) => {
+    // A new entry links your own sightings from its day by itself, so searching is for teammates' sightings.
+    const name = `E2E teammate's sighting ${uid(info)}`;
     const title = `E2E search-linked entry ${uid(info)}`;
-    await signIn(page, "observer");
+    await signIn(page, "helper");
     const sighting = await addSighting(page, name);
 
+    await switchTo(page, "observer");
     await page.goto("/journal/new");
     await page.getByPlaceholder("Title").fill(title);
     await page.getByLabel("Link another sighting").fill(name);
-    // Wait until the list shows just the search result (it first shows today's sightings), then pick it.
+    // Wait until the list shows just the search result (it first shows the day's sightings), then pick it.
     const results = page.locator("li button").filter({ hasText: /Link$/ });
     await expect(results).toHaveCount(1, { timeout: 15_000 });
     await expect(results).toContainText(name);
