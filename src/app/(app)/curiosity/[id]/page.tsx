@@ -57,6 +57,14 @@ export default async function QuestionPage({ params }: PageProps<"/curiosity/[id
           Asked by {nameOf(q.asker_id, q.asker?.name)}, {formatWhen(q.created_at, false)}
         </p>
         <AdminEditedNote at={q.admin_edited_at} />
+        {(mine || admin) && (
+          <div className="mt-2 flex items-center gap-4 text-sm">
+            <Link href={`/curiosity/${q.id}/edit`} className="font-medium text-forest-700 hover:underline">
+              <span aria-hidden className="mr-1">✎</span>Edit question
+            </Link>
+            <DeleteQuestionButton id={q.id} />
+          </div>
+        )}
         {!mine && (
           <div className="mt-1">
             <ReportButton targetType="question" targetId={q.id} />
@@ -125,18 +133,6 @@ export default async function QuestionPage({ params }: PageProps<"/curiosity/[id
         </div>
       </section>
 
-      {(mine || admin) && (
-        <div className="mt-10 flex items-center gap-4 border-t border-line pt-6 text-sm">
-          {(mine || admin) && (
-            <Link href={`/curiosity/${q.id}/edit`} className="font-medium text-forest-700 hover:underline">
-              Edit question
-            </Link>
-          )}
-          <div className="ml-auto">
-            <DeleteQuestionButton id={q.id} />
-          </div>
-        </div>
-      )}
       <p className="sr-only">Status: {statusLabel(q.status)}</p>
     </article>
   );

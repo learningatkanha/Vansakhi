@@ -89,6 +89,14 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
       )}
       <div className={written ? "text-center" : ""}>
         <AdminEditedNote at={c.admin_edited_at} />
+        {(mine || admin) && (
+          <div className={`mt-2 flex items-center gap-4 text-sm ${written ? "justify-center" : ""}`}>
+            <Link href={`/adda/${c.id}/edit`} className="font-medium text-forest-700 hover:underline">
+              <span aria-hidden className="mr-1">✎</span>Edit
+            </Link>
+            <DeleteCreationButton id={c.id} action={deleteCreation} owner={mine ? null : (c.author?.name ?? "a teammate")} />
+          </div>
+        )}
         {!mine && (
           <div className="mt-1">
             <ReportButton targetType="creation" targetId={c.id} />
@@ -207,18 +215,6 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
         )}
       </div>
 
-      {(mine || admin) && (
-        <div className="mt-10 flex items-center gap-4 border-t border-line pt-6 text-sm">
-          {(mine || admin) && (
-            <Link href={`/adda/${c.id}/edit`} className="font-medium text-forest-700 hover:underline">
-              Edit
-            </Link>
-          )}
-          <div className="ml-auto">
-            <DeleteCreationButton id={c.id} action={deleteCreation} owner={mine ? null : (c.author?.name ?? "a teammate")} />
-          </div>
-        </div>
-      )}
     </article>
   );
 }

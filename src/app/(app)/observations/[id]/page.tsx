@@ -69,6 +69,7 @@ export default async function ObservationPage({ params, searchParams }: PageProp
   ].filter(([, v]) => v);
   const mine = obs.observer_id === member.id;
   const admin = member.role === "admin";
+  const calls = obs.media.filter((m) => m.media_type === "audio");
   const reviewer = isReviewerRole(member.role);
   const named = obs.species !== null;
 
@@ -76,7 +77,25 @@ export default async function ObservationPage({ params, searchParams }: PageProp
     // minmax(0, …): the columns never grow past the screen, e.g. for a long journal title in the drop-down below.
     <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div>
-        <Gallery items={obs.media} title={obs.title} />
+        {(obs.media.some((m) => m.media_type !== "audio") || calls.length === 0) && (
+          <Gallery items={obs.media.filter((m) => m.media_type !== "audio")} title={obs.title} />
+        )}
+        {calls.length > 0 && (
+          <section className="mt-4 rounded-xl border border-line bg-paper p-4">
+            <h2 className="mb-2 text-sm font-medium">🔊 {calls.length === 1 ? "Recording" : `Recordings (${calls.length})`}</h2>
+            <ul className="space-y-2">
+              {calls.map((c, i) => (
+                <li key={c.id}>
+                  {c.url ? (
+                    <audio controls preload="none" src={c.url} className="w-full" aria-label={`Recording ${i + 1}`} />
+                  ) : (
+                    <p className="text-sm text-muted">This recording couldn&apos;t be loaded.</p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {obs.notes && <p className="mt-4 whitespace-pre-line">{obs.notes}</p>}
       </div>
 
@@ -111,6 +130,7 @@ export default async function ObservationPage({ params, searchParams }: PageProp
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
             <StatusBadge status={obs.id_status} rank={obs.species?.rank} />
             {obs.medicinal && <span className="specimen-tag bg-forest-50 text-forest-800 ring-1 ring-inset ring-forest-100">🌿 Medicinal</span>}
+            {obs.heard_only && <span className="specimen-tag bg-wash text-forest-800 ring-1 ring-inset ring-line">🔊 Heard, not seen</span>}
             {obs.id_status === "verified" && (
               <span className="text-xs text-muted">
                 Verified by {obs.verifier?.name ?? "a researcher"}
@@ -160,6 +180,16 @@ export default async function ObservationPage({ params, searchParams }: PageProp
               ))}
             </dl>
           </details>
+        )}
+
+        {/* Edit and Delete near the top, so fixing a sighting needs no long scroll (on a phone above all). */}
+        {(mine || admin) && (
+          <div className="flex items-center gap-4 text-sm">
+            <Link href={`/observations/${obs.id}/edit`} className="font-medium text-forest-700 hover:underline">
+              <span aria-hidden className="mr-1">✎</span>Edit
+            </Link>
+            <DeleteButton id={obs.id} />
+          </div>
         )}
 
         <section className="rounded-xl border border-line bg-paper p-4 text-sm">
@@ -399,16 +429,6 @@ export default async function ObservationPage({ params, searchParams }: PageProp
           <Link href="/" className="text-forest-700 hover:underline">
             ← Back to sightings
           </Link>
-          {(mine || member.role === "admin") && (
-            <div className="ml-auto flex items-center gap-4">
-              {(mine || admin) && (
-                <Link href={`/observations/${obs.id}/edit`} className="font-medium text-forest-700 hover:underline">
-                  Edit
-                </Link>
-              )}
-              <DeleteButton id={obs.id} />
-            </div>
-          )}
         </div>
       </div>
     </div>

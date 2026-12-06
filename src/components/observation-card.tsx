@@ -35,7 +35,9 @@ export function ObservationCard({
     creations.length === 1
       ? `Inspired ${/^[aeiou]/i.test(kindInfo(creations[0].kind).short) ? "an" : "a"} ${kindInfo(creations[0].kind).short.toLowerCase()}: ${creations[0].title}`
       : `Inspired ${creations.length} creations`;
-  const cover = obs.media[0];
+  // The first photo or video; recordings of calls show as a sound mark instead.
+  const cover = obs.media.find((m) => m.media_type !== "audio");
+  const hasCall = obs.media.some((m) => m.media_type === "audio");
   const scientific = obs.species?.common_name
     ? obs.species.scientific_name
     : null;
@@ -63,10 +65,23 @@ export function ObservationCard({
             className="h-full w-full object-cover"
           />
         )}
-        {!cover && (
+        {!cover && (hasCall || obs.heard_only) && (
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-forest-800">
+            <span className="text-4xl" aria-hidden>
+              🔊
+            </span>
+            <span className="text-sm">{obs.heard_only ? "Heard, not seen" : "A recording"}</span>
+          </div>
+        )}
+        {!cover && !hasCall && !obs.heard_only && (
           <div className="flex h-full items-center justify-center text-sm text-muted">
             No photo
           </div>
+        )}
+        {cover && hasCall && (
+          <span className="absolute bottom-2.5 left-2.5 rounded-full bg-paper/90 px-2 py-0.5 text-xs text-forest-800" title="Has a recording">
+            🔊 <span className="sr-only">Has a recording</span>
+          </span>
         )}
         <div className="absolute left-2.5 top-2.5">
           <StatusBadge status={obs.id_status} rank={obs.species?.rank} />

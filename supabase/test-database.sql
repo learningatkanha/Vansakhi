@@ -1,5 +1,5 @@
 -- Vansakhi: the whole database in one go, for a NEW, EMPTY Supabase project (the test environment).
--- Made from supabase/migrations/0001_init.sql to 0022_family_trees.sql by scripts/build-test-db.mjs. Do not edit by hand.
+-- Made from supabase/migrations/0001_init.sql to 0023_heard_only.sql by scripts/build-test-db.mjs. Do not edit by hand.
 -- Supabase -> SQL Editor -> New query -> paste all of this -> Run. Never run it on the real project.
 
 -- =====================================================================
@@ -1656,3 +1656,13 @@ alter table public.species add column if not exists lineage_names text;
 alter table public.species add column if not exists classified_at timestamptz;
 
 create index if not exists species_family_idx on public.species (family);
+
+-- =====================================================================
+-- 0023_heard_only.sql
+-- =====================================================================
+-- Calls and "heard only": a sighting can carry recordings of calls and sounds (media of type 'audio', which the
+-- media table already allows), and can be marked as heard but not seen.
+-- Run this in Supabase -> SQL Editor BEFORE the matching app update goes live, in the real project AND the test
+-- project. Safe to run more than once.
+
+alter table public.observations add column if not exists heard_only boolean not null default false;

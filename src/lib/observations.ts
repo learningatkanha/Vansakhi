@@ -7,7 +7,7 @@ import type { IdStatus } from "@/lib/id-status";
 import type { TreeStep } from "@/lib/inat-taxa";
 import { CATEGORIES, categoryOfSighting, kindLabel, kindsInSearch, type Category } from "@/lib/categories";
 
-const FIELDS = `id, observer_id, observed_at, place_name, lat, lng, count, notes, life_stage, sex, behaviour, habitat, weather, id_status, species_guess, kind, medicinal, hidden_at, admin_edited_at,
+const FIELDS = `id, observer_id, observed_at, place_name, lat, lng, count, notes, life_stage, sex, behaviour, habitat, weather, id_status, species_guess, kind, medicinal, heard_only, hidden_at, admin_edited_at,
   species:species_id (id, gbif_key, inat_id, rank, lineage, common_name, scientific_name, hindi_name, group_name),
   observer:observer_id (name),
   verified_at, verifier:verified_by (name),
@@ -28,6 +28,7 @@ type Row = {
   habitat: string | null;
   weather: string | null;
   id_status: IdStatus;
+  heard_only: boolean; // heard but not seen
   verified_at: string | null;
   verifier: { name: string | null } | null;
   species_guess: string | null; // the name as the person gave it (shown first); may sit alongside a species

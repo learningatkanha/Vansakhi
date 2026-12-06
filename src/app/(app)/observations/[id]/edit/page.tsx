@@ -53,7 +53,11 @@ export default async function EditObservationPage({ params }: PageProps<"/observ
             habitat: obs.habitat ?? "",
             weather: obs.weather ?? "",
           },
-          media: obs.media.map((m) => ({
+          heardOnly: obs.heard_only,
+          calls: obs.media
+            .filter((m) => m.media_type === "audio")
+            .map((m) => ({ mediaId: m.id, key: m.file_key, mime: "", size: 0, url: m.url ?? "" })),
+          media: obs.media.filter((m) => m.media_type !== "audio").map((m) => ({
             id: m.id,
             mediaId: m.id,
             name: m.file_key.split("/").pop() ?? "photo",

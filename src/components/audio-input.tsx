@@ -24,10 +24,12 @@ export function AudioInput({
   value,
   onChange,
   onBusy,
+  hint = "Up to 30 minutes. Find a quiet spot, and hold the phone a little away from your mouth.",
 }: {
   value: AudioValue | null;
   onChange: (v: AudioValue | null) => void;
   onBusy: (busy: boolean) => void;
+  hint?: string; // the tip under the buttons
 }) {
   const [mode, setMode] = useState<"idle" | "recording" | "review" | "uploading">("idle");
   const [seconds, setSeconds] = useState(0);
@@ -170,7 +172,7 @@ export function AudioInput({
       )}
       {mode === "uploading" && <p className="text-sm text-muted">Saving the recording… {progress}%</p>}
       {error && <p className="text-sm text-red-700">{error}</p>}
-      {mode === "idle" && <p className="text-xs text-muted">Up to 30 minutes. Find a quiet spot, and hold the phone a little away from your mouth.</p>}
+      {mode === "idle" && <p className="text-xs text-muted">{hint}</p>}
     </div>
   );
 }

@@ -12,7 +12,7 @@ import { sightingTitle } from "@/lib/observations";
 
 type MediaInput = {
   key: string;
-  kind: "photo" | "video";
+  kind: "photo" | "video" | "audio"; // audio: a recording of a call or sound
   mime: string;
   size: number;
   takenAt?: string;
@@ -35,7 +35,8 @@ export type ObservationInput = {
   count: number | null;
   notes: string;
   details: { life_stage?: string; sex?: string; behaviour?: string; habitat?: string; weather?: string };
-  media: MediaInput[];
+  media: MediaInput[]; // photos and videos first, then recordings of calls
+  heardOnly?: boolean; // heard but not seen
 };
 
 export type SaveState = { error?: string };
@@ -136,7 +137,8 @@ export async function saveObservation(_prev: SaveState, formData: FormData): Pro
   if (isNaN(+observedAt)) return { error: "Please enter the date and time of the sighting." };
   if (+observedAt > Date.now() + 5 * 60_000) return { error: "The sighting date can't be in the future." };
   if (!input.species && !input.speciesGuess.trim() && input.media.length === 0)
-    return { error: "Add a photo or video, or name the species." };
+    return { error: "Add a photo, video or recording, or name the species." };
+  if (input.media.some((m) => !["photo", "video", "audio"].includes(m.kind))) return { error: "One of the files isn't a photo, video or recording." };
   const newMedia = input.media.filter((m) => !m.mediaId);
   // Uploads are stored under the uploader's id; refuse keys that belong to anyone else.
   if (newMedia.some((m) => !m.key.startsWith(`${member.id}/`))) return { error: "One of the uploads is not yours." };
@@ -187,6 +189,7 @@ export async function saveObservation(_prev: SaveState, formData: FormData): Pro
     behaviour: clip(input.details.behaviour, 500),
     habitat: clip(input.details.habitat, 500),
     weather: clip(input.details.weather, 200),
+    heard_only: input.heardOnly === true,
     id_status: statusAfterNaming({
       named: speciesId !== null || Boolean(clip(input.speciesGuess, 200)),
       sure: input.sure === true,

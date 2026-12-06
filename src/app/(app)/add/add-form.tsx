@@ -7,6 +7,7 @@ import { PlaceSearch } from "@/components/place-search";
 import { SpeciesSearch } from "@/components/species-search";
 import { SureChoice } from "@/components/sure-choice";
 import { MediaUploader, type UploadItem } from "@/components/media-uploader";
+import { CallsInput, type CallItem } from "@/components/calls-input";
 import type { SpeciesMatch } from "@/lib/gbif";
 import { KIND_CHOICES, kindOfGroup, type Kind } from "@/lib/categories";
 import type { PlaceMatch } from "@/lib/places";
@@ -41,7 +42,9 @@ export type ObservationInitial = {
   count: number | null;
   notes: string;
   details: Record<string, string>;
-  media: UploadItem[];
+  media: UploadItem[]; // photos and videos
+  calls: CallItem[]; // recordings of calls and sounds
+  heardOnly: boolean; // heard but not seen
 };
 
 export function AddForm({
@@ -55,6 +58,10 @@ export function AddForm({
 }) {
   const [state, action, pending] = useActionState<SaveState, FormData>(saveObservation, {});
   const [media, setMedia] = useState<UploadItem[]>(initial?.media ?? []);
+  const [calls, setCalls] = useState<CallItem[]>(initial?.calls ?? []);
+  const [callsBusy, setCallsBusy] = useState(false);
+  const [heardOnly, setHeardOnly] = useState(initial?.heardOnly ?? false);
+  const [showCalls, setShowCalls] = useState((initial?.calls.length ?? 0) > 0 || (initial?.heardOnly ?? false));
   const [species, setSpecies] = useState<SpeciesMatch | null>(initial?.species ?? startSpecies ?? null);
   const [speciesGuess, setSpeciesGuess] = useState(initial?.speciesGuess ?? "");
   const [sure, setSure] = useState<boolean | null>(initial?.sure ?? null);
@@ -120,7 +127,7 @@ export function AddForm({
     }
   }
 
-  const uploading = media.some((m) => m.status === "uploading");
+  const uploading = media.some((m) => m.status === "uploading") || callsBusy;
   const failed = media.some((m) => m.status === "error");
 
   const whenDate = when ? new Date(when) : null;
@@ -138,9 +145,13 @@ export function AddForm({
     count: count ? Number(count) : null,
     notes,
     details,
-    media: media
-      .filter((m) => m.status === "done" && m.key)
-      .map((m) => ({ key: m.key!, kind: m.kind, mime: m.mime, size: m.size, takenAt: m.takenAt, lat: m.lat, lng: m.lng, mediaId: m.mediaId, flagged: m.flagged, thumbKey: m.thumbKey })),
+    media: [
+      ...media
+        .filter((m) => m.status === "done" && m.key)
+        .map((m) => ({ key: m.key!, kind: m.kind, mime: m.mime, size: m.size, takenAt: m.takenAt, lat: m.lat, lng: m.lng, mediaId: m.mediaId, flagged: m.flagged, thumbKey: m.thumbKey })),
+      ...calls.map((c) => ({ key: c.key, kind: "audio" as const, mime: c.mime, size: c.size, mediaId: c.mediaId })),
+    ],
+    heardOnly,
   };
 
   return (
@@ -148,6 +159,24 @@ export function AddForm({
       <input type="hidden" name="payload" value={JSON.stringify(payload)} />
       <Card className="max-w-2xl space-y-6">
         <MediaUploader onChange={onMediaChange} initial={initial?.media} />
+
+        {/* Calls and sounds: a bird's call, a frog, a barking deer. Optional, so folded away until wanted. */}
+        {showCalls ? (
+          <div>
+            <p className="mb-1.5 text-sm font-medium">
+              Calls and sounds <span className="font-normal text-muted">(optional)</span>
+            </p>
+            <CallsInput calls={calls} onChange={setCalls} onBusy={setCallsBusy} />
+            <label className="mt-3 flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={heardOnly} onChange={(e) => setHeardOnly(e.target.checked)} className="h-4 w-4 accent-forest-600" />
+              Heard only, not seen
+            </label>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setShowCalls(true)} className="text-sm font-medium text-forest-700 hover:underline">
+            🔊 Add a call or sound
+          </button>
+        )}
 
         <div>
           <Label htmlFor="species">Species</Label>

@@ -41,6 +41,14 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/jo
           {!mine && `. By ${entry.owner?.name ?? "a teammate"}`}
         </p>
         <AdminEditedNote at={entry.admin_edited_at} className="mt-1" />
+        {(mine || admin) && (
+          <div className="mt-3 flex items-center gap-4 text-sm">
+            <Link href={`/journal/${entry.id}/edit`} className="font-medium text-forest-700 hover:underline">
+              <span aria-hidden className="mr-1">✎</span>Edit entry
+            </Link>
+            <DeleteEntryButton id={entry.id} owner={mine ? null : (entry.owner?.name ?? "a teammate")} />
+          </div>
+        )}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span
             className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
@@ -82,18 +90,6 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/jo
         </section>
       )}
 
-      {(mine || admin) && (
-        <div className="mt-10 flex items-center gap-4 border-t border-line pt-6 text-sm">
-          {(mine || admin) && (
-            <Link href={`/journal/${entry.id}/edit`} className="font-medium text-forest-700 hover:underline">
-              Edit entry
-            </Link>
-          )}
-          <div className="ml-auto">
-            <DeleteEntryButton id={entry.id} owner={mine ? null : (entry.owner?.name ?? "a teammate")} />
-          </div>
-        </div>
-      )}
     </article>
   );
 }
