@@ -34,17 +34,18 @@ export async function switchTo(page: Page, role: Role) {
 /**
  * Adds a sighting with a typed name (no photo) as whoever is signed in, and returns its address.
  * sure: "I'm sure" or "Not sure"; kind: a "What is it?" choice.
- * real: the name is a real species (e.g. "Indian peafowl"): wait for the app to match it and keep the match,
- * instead of keeping just the typed name.
+ * real: the name is a real species (e.g. "Indian peafowl"): accept the app's "Closest match" for it. Otherwise the
+ * typed name is kept as the person's own name, with no species attached.
  */
 export async function addSighting(page: Page, name: string, opts: { sure?: boolean; kind?: string; real?: boolean } = {}) {
   await page.goto("/add");
   await page.getByLabel("Species").fill(name);
   if (opts.real) {
-    await expect(page.getByText("Will be saved as")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText("Closest match:")).toBeVisible({ timeout: 20_000 });
+    await page.getByRole("button", { name: "Yes, use it" }).click();
   } else {
-    const keep = page.getByRole("button", { name: "Keep just my name" });
-    if (await keep.isVisible({ timeout: 8_000 }).catch(() => false)) await keep.click();
+    // A name that isn't picked from the list is copied into "Name to show" and saved as it is.
+    await expect(page.getByLabel("Name to show")).toHaveValue(name);
   }
   await page.getByLabel("What is it?").selectOption(opts.kind ?? "birds");
   // The choice buttons start with a ○/● mark, so match anywhere in the name.

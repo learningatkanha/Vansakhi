@@ -37,8 +37,8 @@ export default async function EditObservationPage({ params }: PageProps<"/observ
         initial={{
           id: obs.id,
           species,
-          speciesGuess: species ? "" : (obs.species_guess?.replace(/\?+$/, "") ?? ""),
-          ownName: species ? (obs.species_guess ?? "") : "",
+          speciesGuess: "",
+          ownName: obs.species_guess?.replace(/\?+$/, "") ?? "",
           kind: isKind(obs.kind) ? obs.kind : null,
           medicinal: obs.medicinal,
           sure: obs.id_status === "needs_id" ? null : obs.id_status === "self_confirmed" || obs.id_status === "verified",

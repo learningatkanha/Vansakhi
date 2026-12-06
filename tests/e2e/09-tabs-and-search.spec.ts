@@ -45,8 +45,6 @@ test.describe("Tabs and search", () => {
     await signIn(page, "observer");
     await page.goto("/add");
     await page.getByLabel("Species").fill(name);
-    const keep = page.getByRole("button", { name: "Keep just my name" });
-    if (await keep.isVisible({ timeout: 8_000 }).catch(() => false)) await keep.click();
     await page.getByLabel("What is it?").selectOption("trees");
     await page.getByLabel(/Has medicinal value/).check();
     await page.getByRole("button", { name: /Not sure/ }).click();

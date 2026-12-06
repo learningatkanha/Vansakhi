@@ -32,8 +32,8 @@ const DETAIL_FIELDS = [
 export type ObservationInitial = {
   id: string;
   species: SpeciesMatch | null;
-  speciesGuess: string; // text in the species box when no species is attached
-  ownName: string; // the person's own name for it, shown alongside an attached species
+  speciesGuess: string; // text to start the species search box with
+  ownName: string; // the person's own name for it: shown on the sighting, with or without a species
   kind: Kind | null; // "What is it?"
   medicinal: boolean; // a plant or tree with medicinal value
   sure: boolean | null; // null = the sighting has no name yet
@@ -69,13 +69,15 @@ export function AddForm({
   const [kind, setKind] = useState<Kind | "">(initial?.kind ?? "");
   const [kindTouched, setKindTouched] = useState(Boolean(initial?.kind));
   const [medicinal, setMedicinal] = useState(initial?.medicinal ?? false);
-  // A typed name that wasn't picked from the list is matched to the closest species (shown before saving).
+  // "Name to show" is always there. While it hasn't been typed in, it follows what's typed in the search box, so a
+  // name that isn't picked from the list is kept as the person's own name.
+  const [ownTouched, setOwnTouched] = useState(Boolean(initial?.ownName));
+  // For a typed name that isn't picked, the closest species is offered as a suggestion, never attached by itself.
   const [match, setMatch] = useState<{ for: string; species: SpeciesMatch | null } | null>(null);
-  const [keepOwn, setKeepOwn] = useState(false);
-  const [notThis, setNotThis] = useState(false);
+  const [dismissed, setDismissed] = useState<string | null>(null);
   const typed = speciesGuess.trim();
   useEffect(() => {
-    if (species || keepOwn || typed.length < 3) return;
+    if (species || typed.length < 3) return;
     let live = true;
     const t = setTimeout(() => {
       fetch(`/api/species?q=${encodeURIComponent(typed)}`)
@@ -87,15 +89,15 @@ export function AddForm({
       live = false;
       clearTimeout(t);
     };
-  }, [typed, species, keepOwn]);
-  const matched = !species && !keepOwn && match?.for === typed ? match.species : null;
-  const effectiveSpecies = species ?? matched;
+  }, [typed, species]);
+  const suggestion = !species && match?.for === typed && dismissed !== typed ? match.species : null;
   const sameName = (a: string, b: string | null) => !!b && a.toLowerCase() === b.toLowerCase();
   // The name shown on the sighting: your own wording, unless it simply repeats the species' name.
-  const nameToSave = species ? ownName.trim() : typed && !(matched && sameName(typed, matched.commonName)) ? typed : "";
-  const autoKind = effectiveSpecies ? kindOfGroup(effectiveSpecies.group) : null;
+  const own = ownName.trim();
+  const nameToSave = species && sameName(own, species.commonName) ? "" : own;
+  const autoKind = species ? kindOfGroup(species.group) : null;
   const kindValue: Kind | "" = kindTouched ? kind : (autoKind ?? kind);
-  const named = Boolean(effectiveSpecies || nameToSave);
+  const named = Boolean(species || nameToSave);
   const [place, setPlace] = useState<PlaceMatch | null>(initial?.place ?? null);
   const [placeNote, setPlaceNote] = useState<string | null>(null);
   const [when, setWhen] = useState(() => toLocalInput(initial ? new Date(initial.observedAt) : new Date()));
@@ -135,7 +137,7 @@ export function AddForm({
 
   const payload: ObservationInput = {
     id: initial?.id,
-    species: effectiveSpecies,
+    species,
     speciesGuess: nameToSave,
     kind: kindValue || null,
     medicinal: (kindValue === "plants" || kindValue === "trees") && medicinal,
@@ -184,73 +186,64 @@ export function AddForm({
             value={species}
             onSelect={(s) => {
               setSpecies(s);
-              setKeepOwn(false);
-              setNotThis(false);
+              // Picking from the list: the search words were a search, not a name, unless typed in on purpose.
+              if (!ownTouched) setOwnName("");
             }}
-            onQueryChange={setSpeciesGuess}
+            onQueryChange={(q) => {
+              setSpeciesGuess(q);
+              if (!ownTouched) setOwnName(q);
+            }}
             initialQuery={initial?.speciesGuess}
           />
-          {!species && typed && keepOwn && (
-            <p className="mt-2 text-sm text-muted">
-              Saved with your name only. Choose <em>What is it?</em> below.{" "}
-              <button type="button" onClick={() => setKeepOwn(false)} className="font-medium text-forest-700 hover:underline">
-                Find the closest species
-              </button>
-            </p>
-          )}
-          {!species && typed && !keepOwn && typed.length >= 3 && match?.for !== typed && (
-            <p className="mt-2 text-sm text-muted">Looking for the closest species…</p>
-          )}
-          {!species && typed && !keepOwn && match?.for === typed && (
+          {!species && typed.length >= 3 && suggestion && (
             <div className="mt-2 rounded-lg border border-forest-100 bg-forest-50 p-3 text-sm">
-              {matched ? (
-                <>
-                  <p>
-                    Will be saved as <strong>{typed}</strong>, <em className="font-serif">{matched.scientificName}</em>
-                    {matched.rank !== "species" ? ` (${matched.rank})` : ""}
-                    {matched.commonName && !sameName(typed, matched.commonName) ? ` (${matched.commonName})` : ""}
-                    {autoKind ? `. ${KIND_CHOICES.find((k) => k.key === autoKind)?.label}` : ""}.
-                  </p>
-                  {notThis ? (
-                    <p className="mt-1.5 text-muted">
-                      Pick the right species from the list that opens as you type in the box above, or{" "}
-                      <button type="button" onClick={() => setKeepOwn(true)} className="font-medium text-forest-700 hover:underline">
-                        keep just your name
-                      </button>
-                      .
-                    </p>
-                  ) : (
-                    <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
-                      <button type="button" onClick={() => setNotThis(true)} className="font-medium text-forest-700 hover:underline">
-                        Not this one?
-                      </button>
-                      <button type="button" onClick={() => setKeepOwn(true)} className="font-medium text-forest-700 hover:underline">
-                        Keep just my name
-                      </button>
-                    </p>
-                  )}
-                </>
-              ) : (
-                <p>No close species found. It will be saved with your name. Choose <em>What is it?</em> below.</p>
-              )}
+              <p>
+                Closest match: <strong>{suggestion.commonName ?? suggestion.scientificName}</strong>,{" "}
+                <em className="font-serif">{suggestion.scientificName}</em>
+                {suggestion.rank !== "species" ? ` (${suggestion.rank})` : ""}. Is that it?
+              </p>
+              <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSpecies(suggestion);
+                    if (!ownTouched) {
+                      // Keep the person's wording as the name, unless it's just the species' own name.
+                      setOwnName(sameName(typed, suggestion.commonName) ? "" : typed);
+                      setOwnTouched(true);
+                    }
+                  }}
+                  className="font-medium text-forest-700 hover:underline"
+                >
+                  Yes, use it
+                </button>
+                <button type="button" onClick={() => setDismissed(typed)} className="font-medium text-forest-700 hover:underline">
+                  No, keep just my name
+                </button>
+              </p>
             </div>
           )}
           {!typed && !species && (
             <p className="mt-1.5 text-xs text-muted">No idea? Leave it, and the team can help identify it.</p>
           )}
-          {species && (
-            <div className="mt-3">
-              <Label htmlFor="own-name">Name to show (optional)</Label>
-              <Input
-                id="own-name"
-                value={ownName}
-                maxLength={200}
-                onChange={(e) => setOwnName(e.target.value)}
-                placeholder={species.commonName ?? species.scientificName}
-              />
-              <p className="mt-1 text-xs text-muted">Your own or a local name. The scientific name is always shown with it.</p>
-            </div>
-          )}
+          <div className="mt-3">
+            <Label htmlFor="own-name">Name to show{species ? " (optional)" : ""}</Label>
+            <Input
+              id="own-name"
+              value={ownName}
+              maxLength={200}
+              onChange={(e) => {
+                setOwnName(e.target.value);
+                setOwnTouched(true);
+              }}
+              placeholder={species ? (species.commonName ?? species.scientificName) : "What you think it is, in your words"}
+            />
+            <p className="mt-1 text-xs text-muted">
+              {species
+                ? "Your own or a local name, if you like. The species is always shown with it."
+                : "Your name for it, even a guess: saved as it is. Pick from the list above only if it's right."}
+            </p>
+          </div>
           <div className="mt-3">
             <Label htmlFor="kind">What is it?</Label>
             <select

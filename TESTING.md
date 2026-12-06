@@ -52,7 +52,9 @@ logins: Test Helper (a second observer) is the third person in the report test, 
 gets blocked and removed. Both are made afresh each run.
 
 - **Signing in**: wrong password, signed-out visitors, each role reaching Home, only the admin reaching Admin.
-- **Sightings**: adding one with a typed name and seeing it on Home; a sighting needs a photo or a name.
+- **Sightings**: a name typed but not picked from the list is kept as "Name to show", with no species attached
+  (the app only suggests one), and appears on Home; "Name to show" is always there and is kept alongside a species
+  picked from the list; a sighting needs a photo, recording or name.
 - **Top add button**: "+ Add sighting" shows on Home and Explore and opens the form; it's hidden on Journal, Adda,
   Curiosity and the account page, which have their own add buttons.
 - **Naming and review**: "Not sure" on a real species shows as Named and a researcher verifies it; a typed name with

@@ -8,8 +8,6 @@ test.describe("Calls and heard-only sightings", () => {
     await page.goto("/add");
 
     await page.getByLabel("Species").fill(name);
-    const keep = page.getByRole("button", { name: "Keep just my name" });
-    if (await keep.isVisible({ timeout: 8_000 }).catch(() => false)) await keep.click();
     await page.getByLabel("What is it?").selectOption("birds");
 
     // The calls part is folded away until asked for; it offers recording on the spot or uploading a recording.
