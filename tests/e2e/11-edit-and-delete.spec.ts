@@ -19,13 +19,13 @@ test.describe("Editing and deleting your own work", () => {
     await signIn(page, "observer");
     const url = await addSighting(page, name);
 
-    await page.getByRole("link", { name: "Edit", exact: true }).click();
+    await page.getByRole("link", { name: "Edit sighting" }).click();
     await page.getByLabel("Notes", { exact: true }).fill(`Seen near the waterhole ${RUN}`);
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page).toHaveURL(new RegExp(`${url}$`));
     await expect(page.getByText(`Seen near the waterhole ${RUN}`)).toBeVisible();
 
-    await deleteWith(page, "Delete");
+    await deleteWith(page, "Delete sighting");
     await expect(page).not.toHaveURL(new RegExp(`${url}$`));
     await expectGone(page, url);
   });
@@ -41,7 +41,7 @@ test.describe("Editing and deleting your own work", () => {
     await expect(page).toHaveURL(new RegExp(`${url}$`));
     await expect(page.getByText(`${title} (edited)`).first()).toBeVisible();
 
-    await deleteWith(page, "Delete");
+    await deleteWith(page, "Delete entry");
     await expect(page).toHaveURL(/\/journal$/);
     await expectGone(page, url);
   });
@@ -57,13 +57,13 @@ test.describe("Editing and deleting your own work", () => {
     await expect(page).toHaveURL(/\/adda\/[0-9a-f-]{36}/);
     const url = new URL(page.url()).pathname;
 
-    await page.getByRole("link", { name: "Edit", exact: true }).click();
+    await page.getByRole("link", { name: "Edit story" }).click();
     await page.getByLabel("Title", { exact: true }).fill(`${title} (edited)`);
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page).toHaveURL(new RegExp(`${url}$`));
     await expect(page.getByRole("heading", { name: `${title} (edited)` })).toBeVisible();
 
-    await deleteWith(page, "Delete");
+    await deleteWith(page, "Delete story");
     await expect(page).toHaveURL(/\/adda$/);
     await expectGone(page, url);
   });

@@ -154,6 +154,15 @@ export default async function ObservationPage({ params, searchParams }: PageProp
           {obs.count && obs.count > 1 && <p>{obs.count} seen</p>}
           <p className="text-muted">by {mine ? "you" : (obs.observer?.name ?? "a teammate")}</p>
           <AdminEditedNote at={obs.admin_edited_at} />
+          {/* With the sighting's own details, so it's clear they act on the whole sighting. */}
+          {(mine || admin) && (
+            <div className="flex items-center gap-4 pt-2">
+              <Link href={`/observations/${obs.id}/edit`} className="font-medium text-forest-700 hover:underline">
+                <span aria-hidden className="mr-1">✎</span>Edit sighting
+              </Link>
+              <DeleteButton id={obs.id} />
+            </div>
+          )}
           {obs.hidden_at && (
             <p className="mt-2 rounded-lg bg-meadow-50 p-2.5 text-sm text-meadow-800">
               Hidden after several reports. Only {mine ? "you" : "its author"} and the admin can see it until the admin decides.
@@ -180,16 +189,6 @@ export default async function ObservationPage({ params, searchParams }: PageProp
               ))}
             </dl>
           </details>
-        )}
-
-        {/* Edit and Delete near the top, so fixing a sighting needs no long scroll (on a phone above all). */}
-        {(mine || admin) && (
-          <div className="flex items-center gap-4 text-sm">
-            <Link href={`/observations/${obs.id}/edit`} className="font-medium text-forest-700 hover:underline">
-              <span aria-hidden className="mr-1">✎</span>Edit
-            </Link>
-            <DeleteButton id={obs.id} />
-          </div>
         )}
 
         <section className="rounded-xl border border-line bg-paper p-4 text-sm">

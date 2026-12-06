@@ -28,6 +28,7 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
   const author = mine ? "you" : (c.author?.name ?? "a teammate");
   const written = (c.kind === "story" || c.kind === "poem") && photos.length === 0;
   const poem = c.kind === "poem";
+  const kindName = kindInfo(c.kind).short.toLowerCase(); // "story", "painting"…
   const others = sightings.filter((s) => s.id !== moment?.id);
   const whose = (s: { observer_id: string; observer_name: string | null }, capital = false) =>
     s.observer_id === member.id ? `${capital ? "Your" : "your"} sighting` : `${s.observer_name ?? (capital ? "A teammate" : "a teammate")}'s sighting`;
@@ -92,9 +93,9 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
         {(mine || admin) && (
           <div className={`mt-2 flex items-center gap-4 text-sm ${written ? "justify-center" : ""}`}>
             <Link href={`/adda/${c.id}/edit`} className="font-medium text-forest-700 hover:underline">
-              <span aria-hidden className="mr-1">✎</span>Edit
+              <span aria-hidden className="mr-1">✎</span>Edit {kindName}
             </Link>
-            <DeleteCreationButton id={c.id} action={deleteCreation} owner={mine ? null : (c.author?.name ?? "a teammate")} />
+            <DeleteCreationButton id={c.id} action={deleteCreation} owner={mine ? null : (c.author?.name ?? "a teammate")} label={kindName} />
           </div>
         )}
         {!mine && (

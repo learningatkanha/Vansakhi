@@ -12,7 +12,7 @@ export function DeleteButton({ id }: { id: string }) {
     >
       <input type="hidden" name="id" value={id} />
       <button type="submit" className="text-muted hover:text-red-700 hover:underline">
-        Delete
+        Delete sighting
       </button>
     </form>
   );

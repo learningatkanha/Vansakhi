@@ -16,7 +16,7 @@ export function DeleteEntryButton({ id, owner = null }: { id: string; owner?: st
     >
       <input type="hidden" name="id" value={id} />
       <button type="submit" className="text-muted hover:text-red-700 hover:underline">
-        Delete
+        Delete entry
       </button>
     </form>
   );
