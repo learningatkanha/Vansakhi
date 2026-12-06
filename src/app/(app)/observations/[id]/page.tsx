@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EDIT_BUTTON } from "@/lib/action-styles";
 import { notFound } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
 import { getObservation, suggestionsFor } from "@/lib/observations";
@@ -156,8 +157,8 @@ export default async function ObservationPage({ params, searchParams }: PageProp
           <AdminEditedNote at={obs.admin_edited_at} />
           {/* With the sighting's own details, so it's clear they act on the whole sighting. */}
           {(mine || admin) && (
-            <div className="flex items-center gap-4 pt-2">
-              <Link href={`/observations/${obs.id}/edit`} className="font-medium text-forest-700 hover:underline">
+            <div className="flex flex-wrap items-center gap-2 pt-2">
+              <Link href={`/observations/${obs.id}/edit`} className={EDIT_BUTTON}>
                 <span aria-hidden className="mr-1">✎</span>Edit sighting
               </Link>
               <DeleteButton id={obs.id} />

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EDIT_BUTTON } from "@/lib/action-styles";
 import { AdminEditedNote } from "@/components/admin-edited-note";
 import { notFound } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
@@ -58,8 +59,8 @@ export default async function QuestionPage({ params }: PageProps<"/curiosity/[id
         </p>
         <AdminEditedNote at={q.admin_edited_at} />
         {(mine || admin) && (
-          <div className="mt-2 flex items-center gap-4 text-sm">
-            <Link href={`/curiosity/${q.id}/edit`} className="font-medium text-forest-700 hover:underline">
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+            <Link href={`/curiosity/${q.id}/edit`} className={EDIT_BUTTON}>
               <span aria-hidden className="mr-1">✎</span>Edit question
             </Link>
             <DeleteQuestionButton id={q.id} />

@@ -1,5 +1,6 @@
 "use client";
 
+import { DELETE_BUTTON } from "@/lib/action-styles";
 /** Delete with a confirm. `owner` is set when the admin deletes someone else's creation. */
 export function DeleteCreationButton({
   id,
@@ -21,7 +22,7 @@ export function DeleteCreationButton({
       }}
     >
       <input type="hidden" name="id" value={id} />
-      <button type="submit" className="text-muted hover:text-red-700 hover:underline">
+      <button type="submit" className={DELETE_BUTTON}>
         Delete {label}
       </button>
     </form>

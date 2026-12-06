@@ -1,5 +1,6 @@
 "use client";
 
+import { DELETE_BUTTON } from "@/lib/action-styles";
 import { deleteObservation } from "./actions";
 
 export function DeleteButton({ id }: { id: string }) {
@@ -11,7 +12,7 @@ export function DeleteButton({ id }: { id: string }) {
       }}
     >
       <input type="hidden" name="id" value={id} />
-      <button type="submit" className="text-muted hover:text-red-700 hover:underline">
+      <button type="submit" className={DELETE_BUTTON}>
         Delete sighting
       </button>
     </form>

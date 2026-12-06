@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EDIT_BUTTON } from "@/lib/action-styles";
 import { languageLabel } from "@/lib/languages";
 import { TwoVersions } from "./two-versions";
 import { AdminEditedNote } from "@/components/admin-edited-note";
@@ -91,8 +92,8 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
       <div className={written ? "text-center" : ""}>
         <AdminEditedNote at={c.admin_edited_at} />
         {(mine || admin) && (
-          <div className={`mt-2 flex items-center gap-4 text-sm ${written ? "justify-center" : ""}`}>
-            <Link href={`/adda/${c.id}/edit`} className="font-medium text-forest-700 hover:underline">
+          <div className={`mt-2 flex flex-wrap items-center gap-2 text-sm ${written ? "justify-center" : ""}`}>
+            <Link href={`/adda/${c.id}/edit`} className={EDIT_BUTTON}>
               <span aria-hidden className="mr-1">✎</span>Edit {kindName}
             </Link>
             <DeleteCreationButton id={c.id} action={deleteCreation} owner={mine ? null : (c.author?.name ?? "a teammate")} label={kindName} />

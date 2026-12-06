@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EDIT_BUTTON } from "@/lib/action-styles";
 import { AdminEditedNote } from "@/components/admin-edited-note";
 import { notFound } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
@@ -42,8 +43,8 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/jo
         </p>
         <AdminEditedNote at={entry.admin_edited_at} className="mt-1" />
         {(mine || admin) && (
-          <div className="mt-3 flex items-center gap-4 text-sm">
-            <Link href={`/journal/${entry.id}/edit`} className="font-medium text-forest-700 hover:underline">
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+            <Link href={`/journal/${entry.id}/edit`} className={EDIT_BUTTON}>
               <span aria-hidden className="mr-1">✎</span>Edit entry
             </Link>
             <DeleteEntryButton id={entry.id} owner={mine ? null : (entry.owner?.name ?? "a teammate")} />

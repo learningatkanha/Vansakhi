@@ -1,5 +1,6 @@
 "use client";
 
+import { DELETE_BUTTON } from "@/lib/action-styles";
 import { deleteEntry } from "../actions";
 
 /** `owner` is set when the admin deletes someone else's entry, so the warning names them. */
@@ -15,7 +16,7 @@ export function DeleteEntryButton({ id, owner = null }: { id: string; owner?: st
       }}
     >
       <input type="hidden" name="id" value={id} />
-      <button type="submit" className="text-muted hover:text-red-700 hover:underline">
+      <button type="submit" className={DELETE_BUTTON}>
         Delete entry
       </button>
     </form>
