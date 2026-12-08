@@ -1,3 +1,4 @@
+import { weatherList } from "@/lib/detail-fields";
 import { notFound, redirect } from "next/navigation";
 import { PageHeader } from "@/components/ui";
 import { AdminEditingHint } from "@/components/admin-editing-hint";
@@ -51,7 +52,7 @@ export default async function EditObservationPage({ params }: PageProps<"/observ
             sex: obs.sex ?? "",
             behaviour: obs.behaviour ?? "",
             habitat: obs.habitat ?? "",
-            weather: obs.weather ?? "",
+            weather: weatherList(obs.weather),
             phenology: obs.phenology ?? [],
             condition: obs.condition ?? [],
             height_m: obs.height_m ? String(obs.height_m) : "",

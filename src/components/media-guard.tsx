@@ -13,18 +13,22 @@ export function MediaGuard() {
     const block = (e: Event) => {
       if (isMedia(e.target)) e.preventDefault();
     };
-    const lockPlayers = (root: ParentNode) => {
-      root.querySelectorAll<HTMLMediaElement>("video, audio").forEach((m) => {
-        m.setAttribute("controlsList", "nodownload noremoteplayback");
-        if (m instanceof HTMLVideoElement) m.disablePictureInPicture = true;
-      });
+    const lock = (m: HTMLMediaElement) => {
+      m.setAttribute("controlsList", "nodownload noremoteplayback");
+      if (m instanceof HTMLVideoElement) m.disablePictureInPicture = true;
     };
+    const lockPlayers = (root: ParentNode) => root.querySelectorAll<HTMLMediaElement>("video, audio").forEach(lock);
     document.addEventListener("contextmenu", block);
     document.addEventListener("dragstart", block);
     lockPlayers(document);
     // Players added later (a gallery opening, a journal entry loading) get the same treatment.
+    // Only the newly added pieces are looked at, never the whole page, so moving between tabs stays quick.
     const watch = new MutationObserver((changes) => {
-      for (const c of changes) c.addedNodes.forEach((n) => n instanceof Element && lockPlayers(n.parentNode ?? n));
+      for (const c of changes)
+        c.addedNodes.forEach((n) => {
+          if (n instanceof HTMLMediaElement) lock(n);
+          else if (n instanceof Element && n.firstElementChild) lockPlayers(n);
+        });
     });
     watch.observe(document.body, { childList: true, subtree: true });
     return () => {

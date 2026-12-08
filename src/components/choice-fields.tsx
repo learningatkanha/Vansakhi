@@ -58,43 +58,81 @@ export function ChoiceSelect({
   );
 }
 
-/** Tick all that apply, plus "Other…" to add your own words. */
-export function ChoiceChips({
+/** Choices, plain or in labelled groups ("Sky", "Rain"…). */
+export type ChoiceGroups = readonly string[] | readonly { group: string; items: readonly string[] }[];
+const groupsOf = (c: ChoiceGroups) =>
+  (c.length && typeof c[0] === "string" ? [{ group: "", items: c as readonly string[] }] : (c as { group: string; items: readonly string[] }[]));
+
+/**
+ * Tick all that apply, in a drop-down: closed it reads like a select ("Sunny, Cold, Breezy"); open it's a short
+ * checklist, in groups if given, with "Other…" to add your own words.
+ */
+export function MultiSelect({
+  id,
   label,
   choices,
   value,
   onChange,
 }: {
+  id: string;
   label: string;
-  choices: readonly string[];
+  choices: ChoiceGroups;
   value: string[];
   onChange: (v: string[]) => void;
 }) {
-  const [typing, setTyping] = useState(false);
+  const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
-  const extras = value.filter((v) => !choices.includes(v));
+  const groups = groupsOf(choices);
+  const known = groups.flatMap((g) => g.items);
+  const extras = value.filter((v) => !known.includes(v));
   const toggle = (c: string) => onChange(value.includes(c) ? value.filter((v) => v !== c) : [...value, c]);
   const add = () => {
     const v = draft.trim();
     if (v && !value.includes(v)) onChange([...value, v]);
     setDraft("");
-    setTyping(false);
   };
-  const chip = (on: boolean) =>
-    `rounded-full border px-3 py-1 text-sm ${on ? "border-forest-600 bg-forest-600 text-white" : "border-line bg-paper text-ink hover:bg-wash"}`;
+  const tick = (c: string) => (
+    <label key={c} className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 hover:bg-wash">
+      <input type="checkbox" checked={value.includes(c)} onChange={() => toggle(c)} className="h-4 w-4 accent-forest-600" />
+      {c}
+    </label>
+  );
   return (
-    <fieldset>
-      <legend className="mb-1.5 text-sm font-medium">
+    <div
+      className="relative"
+      onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+      onBlur={(e) => {
+        // Close when focus leaves the whole drop-down.
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
+      }}
+    >
+      <span id={`${id}-label`} className="mb-1.5 block text-sm font-medium">
         {label} <span className="font-normal text-muted">(tick all that apply)</span>
-      </legend>
-      <div className="flex flex-wrap gap-2">
-        {[...choices, ...extras].map((c) => (
-          <button key={c} type="button" aria-pressed={value.includes(c)} onClick={() => toggle(c)} className={chip(value.includes(c))}>
-            {c}
-          </button>
-        ))}
-        {typing ? (
-          <span className="flex items-center gap-1">
+      </span>
+      <button
+        id={id}
+        type="button"
+        aria-haspopup="true"
+        aria-expanded={open}
+        aria-labelledby={`${id}-label`}
+        onClick={() => setOpen((o) => !o)}
+        className={`${BOX} flex items-center justify-between text-left`}
+      >
+        <span className={`truncate ${value.length ? "" : "text-muted"}`}>{value.length ? value.join(", ") : "Choose…"}</span>
+        <span aria-hidden className="ml-2 text-muted">
+          ▾
+        </span>
+      </button>
+      {open && (
+        <div role="group" aria-label={label} className="absolute z-20 mt-1 max-h-80 w-full overflow-y-auto rounded-lg border border-line bg-paper p-2 text-sm shadow-lg">
+          {groups.map((g) => (
+            <div key={g.group || "all"} className="mb-1">
+              {g.group && <p className="px-1.5 pt-1 text-xs text-muted">{g.group}</p>}
+              <div className="grid grid-cols-2 gap-x-2">{g.items.map(tick)}</div>
+            </div>
+          ))}
+          {extras.length > 0 && <div className="mb-1 grid grid-cols-2 gap-x-2 border-t border-line pt-1">{extras.map(tick)}</div>}
+          <div className="mt-1 flex items-center gap-2 border-t border-line pt-2">
             <input
               aria-label={`${label}, in your words`}
               value={draft}
@@ -106,20 +144,18 @@ export function ChoiceChips({
                   add();
                 }
               }}
-              placeholder="Type it"
-              className="h-8 w-36 rounded-full border border-line bg-paper px-3 text-sm outline-none focus:border-forest-600"
-              autoFocus
+              placeholder="Other… type it"
+              className="h-8 min-w-0 flex-1 rounded-md border border-line bg-paper px-2 text-sm outline-none focus:border-forest-600"
             />
             <button type="button" onClick={add} className="text-sm font-medium text-forest-700 hover:underline">
               Add
             </button>
-          </span>
-        ) : (
-          <button type="button" onClick={() => setTyping(true)} className={chip(false)}>
-            {OTHER}
-          </button>
-        )}
-      </div>
-    </fieldset>
+            <button type="button" onClick={() => setOpen(false)} className="rounded-md bg-forest-600 px-3 py-1 text-sm font-medium text-white">
+              Done
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

@@ -11,7 +11,7 @@ import { CallsInput, type CallItem } from "@/components/calls-input";
 import type { SpeciesMatch } from "@/lib/gbif";
 import { KIND_CHOICES, kindOfGroup, type Kind } from "@/lib/categories";
 import type { PlaceMatch } from "@/lib/places";
-import { monthOf, timeOfDayOf, WEATHER_CHOICES } from "@/lib/when";
+import { monthOf, timeOfDayOf } from "@/lib/when";
 import {
   ANIMAL_LIFE_STAGES,
   CONDITIONS,
@@ -19,12 +19,13 @@ import {
   GROWTH_STAGES,
   PHENOLOGY,
   SEXES,
+  WEATHER,
   detailsForKind,
   hasDetails,
   isPlantKind,
   type Details,
 } from "@/lib/detail-fields";
-import { ChoiceChips, ChoiceSelect } from "@/components/choice-fields";
+import { ChoiceSelect, MultiSelect } from "@/components/choice-fields";
 import { saveObservation, type ObservationInput, type SaveState } from "./actions";
 
 /** "2026-11-14T07:42" in the browser's own time zone, for a datetime-local input. */
@@ -354,12 +355,12 @@ export function AddForm({
               {isPlantKind(kindValue) ? (
                 <>
                   <ChoiceSelect id="life_stage" label="Growth stage" choices={GROWTH_STAGES} value={details.life_stage} onChange={(v) => setDetail("life_stage", v)} />
-                  <ChoiceSelect id="weather" label="Weather" choices={WEATHER_CHOICES} value={details.weather} onChange={(v) => setDetail("weather", v)} />
+                  <MultiSelect id="weather" label="Weather" choices={WEATHER} value={details.weather} onChange={(v) => setDetail("weather", v)} />
                   <div className="sm:col-span-2">
-                    <ChoiceChips label="Flowering and fruiting" choices={PHENOLOGY} value={details.phenology} onChange={(v) => setDetail("phenology", v)} />
+                    <MultiSelect id="phenology" label="Flowering and fruiting" choices={PHENOLOGY} value={details.phenology} onChange={(v) => setDetail("phenology", v)} />
                   </div>
                   <div className="sm:col-span-2">
-                    <ChoiceChips label="Condition" choices={CONDITIONS} value={details.condition} onChange={(v) => setDetail("condition", v)} />
+                    <MultiSelect id="condition" label="Condition" choices={CONDITIONS} value={details.condition} onChange={(v) => setDetail("condition", v)} />
                   </div>
                   <div>
                     <Label htmlFor="height_m">Height (metres)</Label>
@@ -380,7 +381,7 @@ export function AddForm({
                 <>
                   <ChoiceSelect id="life_stage" label="Life stage" choices={ANIMAL_LIFE_STAGES} value={details.life_stage} onChange={(v) => setDetail("life_stage", v)} />
                   <ChoiceSelect id="sex" label="Sex" choices={SEXES} value={details.sex} onChange={(v) => setDetail("sex", v)} />
-                  <ChoiceSelect id="weather" label="Weather" choices={WEATHER_CHOICES} value={details.weather} onChange={(v) => setDetail("weather", v)} />
+                  <MultiSelect id="weather" label="Weather" choices={WEATHER} value={details.weather} onChange={(v) => setDetail("weather", v)} />
                   <div className="sm:col-span-2">
                     <Label htmlFor="behaviour">Behaviour</Label>
                     <Input id="behaviour" value={details.behaviour} maxLength={500} onChange={(e) => setDetail("behaviour", e.target.value)} placeholder="grazing, calling, crossing road…" />

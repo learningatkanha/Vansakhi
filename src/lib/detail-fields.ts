@@ -12,13 +12,24 @@ export const GROWTH_STAGES = ["Seedling", "Sapling", "Young", "Mature", "Old"];
 export const PHENOLOGY = ["New leaves", "In bud", "In flower", "In fruit", "Seeding", "Leaf fall", "Leafless", "Dry"];
 export const CONDITIONS = ["Healthy", "Browsed", "Lopped", "Cut", "Burnt", "Diseased", "Termite damage", "Fallen"];
 
+/** Weather is several things at once ("sunny, cold, breezy"), so it's ticked from groups. */
+export const WEATHER = [
+  { group: "Sky", items: ["Sunny", "Partly cloudy", "Overcast", "Misty / foggy"] },
+  { group: "Rain", items: ["Drizzle", "Raining", "Just after rain"] },
+  { group: "Temperature", items: ["Cold", "Cool", "Pleasant", "Warm", "Hot"] },
+  { group: "Wind", items: ["Still", "Breezy", "Windy"] },
+] as const;
+
+/** Weather is saved as one line ("Sunny, Cold, Breezy"); this splits it back for the form. */
+export const weatherList = (w: string | null | undefined) => (w ? w.split(/\s*,\s*/).filter(Boolean) : []);
+
 /** The details as the form keeps them. */
 export type Details = {
   life_stage: string; // an animal's life stage, or a plant's growth stage
   sex: string;
   behaviour: string;
   habitat: string;
-  weather: string;
+  weather: string[]; // ticked: sunny, cold…
   phenology: string[]; // flowering and fruiting
   condition: string[];
   height_m: string;
@@ -31,7 +42,7 @@ export const EMPTY_DETAILS: Details = {
   sex: "",
   behaviour: "",
   habitat: "",
-  weather: "",
+  weather: [],
   phenology: [],
   condition: [],
   height_m: "",

@@ -202,7 +202,7 @@ export async function saveObservation(_prev: SaveState, formData: FormData): Pro
     sex: clip(input.details.sex, 50),
     behaviour: clip(input.details.behaviour, 500),
     habitat: clip(input.details.habitat, 500),
-    weather: clip(input.details.weather, 200),
+    weather: Array.isArray(input.details.weather) ? tags(input.details.weather).join(", ") || null : clip(input.details.weather, 200),
     phenology: tags(input.details.phenology),
     condition: tags(input.details.condition),
     height_m: measure(input.details.height_m, 150),
