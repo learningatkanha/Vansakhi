@@ -1,5 +1,5 @@
 -- Vansakhi: the whole database in one go, for a NEW, EMPTY Supabase project (the test environment).
--- Made from supabase/migrations/0001_init.sql to 0023_heard_only.sql by scripts/build-test-db.mjs. Do not edit by hand.
+-- Made from supabase/migrations/0001_init.sql to 0024_plant_details.sql by scripts/build-test-db.mjs. Do not edit by hand.
 -- Supabase -> SQL Editor -> New query -> paste all of this -> Run. Never run it on the real project.
 
 -- =====================================================================
@@ -1666,3 +1666,17 @@ create index if not exists species_family_idx on public.species (family);
 -- project. Safe to run more than once.
 
 alter table public.observations add column if not exists heard_only boolean not null default false;
+
+-- =====================================================================
+-- 0024_plant_details.sql
+-- =====================================================================
+-- Details for plants, grasses and trees: flowering and fruiting, condition, height, girth and visitors.
+-- (Growth stage, habitat and weather use the existing life_stage, habitat and weather columns.)
+-- Run this in Supabase -> SQL Editor BEFORE the matching app update goes live, in the real project AND the test
+-- project. Safe to run more than once.
+
+alter table public.observations add column if not exists phenology text[] not null default '{}'; -- in flower, in fruit…
+alter table public.observations add column if not exists condition text[] not null default '{}'; -- browsed, lopped…
+alter table public.observations add column if not exists height_m numeric(6, 1) check (height_m is null or (height_m > 0 and height_m <= 150));
+alter table public.observations add column if not exists girth_cm numeric(7, 1) check (girth_cm is null or (girth_cm > 0 and girth_cm <= 3000));
+alter table public.observations add column if not exists visitors text;

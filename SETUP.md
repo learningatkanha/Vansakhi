@@ -148,6 +148,8 @@ and **Run**, before the new version of the app goes live. Run each file once, in
   "Fill in family trees" on the Admin page until it shows 0. Safe to run again.
 - `0023_heard_only.sql` (calls): sightings can carry recordings of calls, and be marked "heard only". Run it in the
   real project **and** the test project. Safe to run again.
+- `0024_plant_details.sql` (plant details): flowering and fruiting, condition, height, girth and visitors for plants,
+  grasses and trees. Run it in the real project **and** the test project. Safe to run again.
 
 ## Later phases
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import { SpeciesSearch } from "@/components/species-search";
 import { Button } from "@/components/ui";
 import type { SpeciesMatch } from "@/lib/gbif";
@@ -8,7 +8,7 @@ import type { IdStatus } from "@/lib/id-status";
 import { reviewSighting, type ReviewState } from "./actions";
 
 /** Researchers and admins: Verify, Name & verify, or Undo verification, on anyone's sighting. */
-export function ReviewBox({ id, status, named }: { id: string; status: IdStatus; named: boolean }) {
+export function ReviewBox({ id, status, named, children }: { id: string; status: IdStatus; named: boolean; children?: ReactNode }) {
   const [state, action, pending] = useActionState<ReviewState, FormData>(reviewSighting, {});
   const [naming, setNaming] = useState(false);
   const [species, setSpecies] = useState<SpeciesMatch | null>(null);
@@ -62,6 +62,7 @@ export function ReviewBox({ id, status, named }: { id: string; status: IdStatus;
       )}
       {state.error && <p className="mt-2 text-red-700">{state.error}</p>}
       {pending && <p className="mt-2 text-muted">Saving…</p>}
+      {children && <div className="mt-3 border-t border-forest-100 pt-3">{children}</div>}
     </section>
   );
 }

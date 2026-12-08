@@ -12,6 +12,19 @@ import type { SpeciesMatch } from "@/lib/gbif";
 import { KIND_CHOICES, kindOfGroup, type Kind } from "@/lib/categories";
 import type { PlaceMatch } from "@/lib/places";
 import { monthOf, timeOfDayOf, WEATHER_CHOICES } from "@/lib/when";
+import {
+  ANIMAL_LIFE_STAGES,
+  CONDITIONS,
+  EMPTY_DETAILS,
+  GROWTH_STAGES,
+  PHENOLOGY,
+  SEXES,
+  detailsForKind,
+  hasDetails,
+  isPlantKind,
+  type Details,
+} from "@/lib/detail-fields";
+import { ChoiceChips, ChoiceSelect } from "@/components/choice-fields";
 import { saveObservation, type ObservationInput, type SaveState } from "./actions";
 
 /** "2026-11-14T07:42" in the browser's own time zone, for a datetime-local input. */
@@ -20,13 +33,6 @@ function toLocalInput(d: Date) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-const DETAIL_FIELDS = [
-  { name: "life_stage", label: "Life stage", placeholder: "adult, juvenile, flowering…" },
-  { name: "sex", label: "Sex", placeholder: "male, female, unknown" },
-  { name: "behaviour", label: "Behaviour", placeholder: "grazing, calling, crossing road…" },
-  { name: "habitat", label: "Habitat", placeholder: "sal forest, meadow, stream bank…" },
-  { name: "weather", label: "Weather", placeholder: "clear, misty, light rain…" },
-] as const;
 
 /** A saved sighting, for the edit page. */
 export type ObservationInitial = {
@@ -41,7 +47,7 @@ export type ObservationInitial = {
   place: PlaceMatch | null;
   count: number | null;
   notes: string;
-  details: Record<string, string>;
+  details: Details;
   media: UploadItem[]; // photos and videos
   calls: CallItem[]; // recordings of calls and sounds
   heardOnly: boolean; // heard but not seen
@@ -103,8 +109,9 @@ export function AddForm({
   const [when, setWhen] = useState(() => toLocalInput(initial ? new Date(initial.observedAt) : new Date()));
   const [count, setCount] = useState(initial?.count ? String(initial.count) : "");
   const [notes, setNotes] = useState(initial?.notes ?? "");
-  const [details, setDetails] = useState<Record<string, string>>(initial?.details ?? {});
-  const [showDetails, setShowDetails] = useState(() => Object.values(initial?.details ?? {}).some(Boolean));
+  const [details, setDetails] = useState<Details>(initial?.details ?? EMPTY_DETAILS);
+  const [showDetails, setShowDetails] = useState(() => hasDetails(initial?.details ?? EMPTY_DETAILS));
+  const setDetail = <K extends keyof Details>(key: K, value: Details[K]) => setDetails((d) => ({ ...d, [key]: value }));
   // When editing, never overwrite the saved date or place with a new photo's EXIF data.
   const touched = useRef({ when: !!initial, place: !!initial });
 
@@ -146,7 +153,7 @@ export function AddForm({
     place,
     count: count ? Number(count) : null,
     notes,
-    details,
+    details: detailsForKind(details, kindValue),
     media: [
       ...media
         .filter((m) => m.status === "done" && m.key)
@@ -344,23 +351,46 @@ export function AddForm({
                   <p className="col-span-2 -mt-2 text-xs text-muted">Filled in from the date and time above.</p>
                 </div>
               )}
-              {DETAIL_FIELDS.map((f) => (
-                <div key={f.name}>
-                  <Label htmlFor={f.name}>{f.label}</Label>
-                  <Input
-                    id={f.name}
-                    value={details[f.name] ?? ""}
-                    onChange={(e) => setDetails({ ...details, [f.name]: e.target.value })}
-                    placeholder={f.placeholder}
-                    list={f.name === "weather" ? "weather-choices" : undefined}
-                  />
-                </div>
-              ))}
-              <datalist id="weather-choices">
-                {WEATHER_CHOICES.map((w) => (
-                  <option key={w} value={w} />
-                ))}
-              </datalist>
+              {isPlantKind(kindValue) ? (
+                <>
+                  <ChoiceSelect id="life_stage" label="Growth stage" choices={GROWTH_STAGES} value={details.life_stage} onChange={(v) => setDetail("life_stage", v)} />
+                  <ChoiceSelect id="weather" label="Weather" choices={WEATHER_CHOICES} value={details.weather} onChange={(v) => setDetail("weather", v)} />
+                  <div className="sm:col-span-2">
+                    <ChoiceChips label="Flowering and fruiting" choices={PHENOLOGY} value={details.phenology} onChange={(v) => setDetail("phenology", v)} />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <ChoiceChips label="Condition" choices={CONDITIONS} value={details.condition} onChange={(v) => setDetail("condition", v)} />
+                  </div>
+                  <div>
+                    <Label htmlFor="height_m">Height (metres)</Label>
+                    <Input id="height_m" type="number" inputMode="decimal" min="0.1" max="150" step="0.1" value={details.height_m} onChange={(e) => setDetail("height_m", e.target.value)} placeholder="about 12" />
+                  </div>
+                  {kindValue === "trees" && (
+                    <div>
+                      <Label htmlFor="girth_cm">Girth at chest height (cm)</Label>
+                      <Input id="girth_cm" type="number" inputMode="decimal" min="1" max="3000" step="1" value={details.girth_cm} onChange={(e) => setDetail("girth_cm", e.target.value)} placeholder="about 180" />
+                    </div>
+                  )}
+                  <div className="sm:col-span-2">
+                    <Label htmlFor="visitors">Visitors</Label>
+                    <Input id="visitors" value={details.visitors} maxLength={500} onChange={(e) => setDetail("visitors", e.target.value)} placeholder="bees on the flowers, langurs eating the fruit…" />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <ChoiceSelect id="life_stage" label="Life stage" choices={ANIMAL_LIFE_STAGES} value={details.life_stage} onChange={(v) => setDetail("life_stage", v)} />
+                  <ChoiceSelect id="sex" label="Sex" choices={SEXES} value={details.sex} onChange={(v) => setDetail("sex", v)} />
+                  <ChoiceSelect id="weather" label="Weather" choices={WEATHER_CHOICES} value={details.weather} onChange={(v) => setDetail("weather", v)} />
+                  <div className="sm:col-span-2">
+                    <Label htmlFor="behaviour">Behaviour</Label>
+                    <Input id="behaviour" value={details.behaviour} maxLength={500} onChange={(e) => setDetail("behaviour", e.target.value)} placeholder="grazing, calling, crossing road…" />
+                  </div>
+                </>
+              )}
+              <div className="sm:col-span-2">
+                <Label htmlFor="habitat">Habitat</Label>
+                <Input id="habitat" value={details.habitat} maxLength={500} onChange={(e) => setDetail("habitat", e.target.value)} placeholder="sal forest, meadow, stream bank…" />
+              </div>
             </div>
           )}
         </div>

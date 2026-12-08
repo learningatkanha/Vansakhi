@@ -6,6 +6,7 @@ import { getCurrentMember } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { speciesFromJson, speciesRowId } from "@/lib/species-rows";
 import type { SpeciesMatch } from "@/lib/gbif";
+import type { Details } from "@/lib/detail-fields";
 import { isKind, kindOfGroup } from "@/lib/categories";
 import { isReviewerRole, statusAfterNaming, type IdStatus } from "@/lib/id-status";
 import { sightingTitle } from "@/lib/observations";
@@ -34,7 +35,7 @@ export type ObservationInput = {
   place: { name: string; lat: number; lng: number } | null;
   count: number | null;
   notes: string;
-  details: { life_stage?: string; sex?: string; behaviour?: string; habitat?: string; weather?: string };
+  details: Partial<Details>;
   media: MediaInput[]; // photos and videos first, then recordings of calls
   heardOnly?: boolean; // heard but not seen
 };
@@ -45,6 +46,19 @@ const point = (lat: number, lng: number) => `SRID=4326;POINT(${lng} ${lat})`;
 const okCoord = (lat?: number, lng?: number) =>
   typeof lat === "number" && typeof lng === "number" && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
 const clip = (s: unknown, n = 2000) => String(s ?? "").trim().slice(0, n) || null;
+
+/** A short list of picked or typed words (flowering, condition), tidied: at most 12, each up to 60 characters. */
+function tags(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  const words = v.filter((x): x is string => typeof x === "string").map((x) => x.trim().slice(0, 60)).filter(Boolean);
+  return [...new Set(words)].slice(0, 12);
+}
+
+/** A positive number up to `max` (height in metres, girth in cm), or null. */
+function measure(v: unknown, max: number): number | null {
+  const n = typeof v === "number" ? v : parseFloat(String(v ?? ""));
+  return Number.isFinite(n) && n > 0 && n <= max ? Math.round(n * 10) / 10 : null;
+}
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -189,6 +203,11 @@ export async function saveObservation(_prev: SaveState, formData: FormData): Pro
     behaviour: clip(input.details.behaviour, 500),
     habitat: clip(input.details.habitat, 500),
     weather: clip(input.details.weather, 200),
+    phenology: tags(input.details.phenology),
+    condition: tags(input.details.condition),
+    height_m: measure(input.details.height_m, 150),
+    girth_cm: measure(input.details.girth_cm, 3000),
+    visitors: clip(input.details.visitors, 500),
     heard_only: input.heardOnly === true,
     id_status: statusAfterNaming({
       named: speciesId !== null || Boolean(clip(input.speciesGuess, 200)),

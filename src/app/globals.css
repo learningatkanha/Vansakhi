@@ -135,3 +135,13 @@ body {
   display: block;
   width: 100%;
 }
+
+/* The team's photos and videos: no long-press "Save image" menu on phones, and they can't be dragged out or selected.
+   (MediaGuard blocks the right-click menu; this covers iPhone and Android long-press.) */
+main img,
+main video {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+

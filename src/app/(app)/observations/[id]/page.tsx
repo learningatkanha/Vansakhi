@@ -7,6 +7,7 @@ import { formatWhen } from "@/lib/media";
 import { monthOf, timeOfDayOf } from "@/lib/when";
 import { StatusBadge } from "@/components/observation-card";
 import { FamilyTree } from "@/components/family-tree";
+import { isPlantKind, sizeText } from "@/lib/detail-fields";
 import { entriesForSighting, myRecentEntries } from "@/lib/journal";
 import { linkEntry, unlinkEntry } from "../../journal/actions";
 import { Gallery } from "./gallery";
@@ -59,12 +60,17 @@ export default async function ObservationPage({ params, searchParams }: PageProp
   const linkable = myEntries.filter((e) => !entries.some((x) => x.id === e.id));
   const writeHref = `/journal/new?obs=${obs.id}`;
 
+  const plant = isPlantKind(obs.kind);
   const details = [
     ["Month", monthOf(obs.observed_at)],
     ["Time of day", timeOfDayOf(obs.observed_at)],
-    ["Life stage", obs.life_stage],
+    [plant ? "Growth stage" : "Life stage", obs.life_stage],
     ["Sex", obs.sex],
     ["Behaviour", obs.behaviour],
+    ["Flowering and fruiting", obs.phenology?.join(", ")],
+    ["Condition", obs.condition?.join(", ")],
+    ["Size", sizeText(obs.height_m, obs.girth_cm)],
+    ["Visitors", obs.visitors],
     ["Habitat", obs.habitat],
     ["Weather", obs.weather],
   ].filter(([, v]) => v);
@@ -79,7 +85,11 @@ export default async function ObservationPage({ params, searchParams }: PageProp
     <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div>
         {(obs.media.some((m) => m.media_type !== "audio") || calls.length === 0) && (
-          <Gallery items={obs.media.filter((m) => m.media_type !== "audio")} title={obs.title} />
+          <Gallery
+            items={obs.media.filter((m) => m.media_type !== "audio")}
+            title={obs.title}
+            credit={obs.observer?.name ?? undefined}
+          />
         )}
         {calls.length > 0 && (
           <section className="mt-4 rounded-xl border border-line bg-paper p-4">
@@ -334,8 +344,12 @@ export default async function ObservationPage({ params, searchParams }: PageProp
           </Link>
         </section>
 
-        {reviewer && <ReviewBox id={obs.id} status={obs.id_status} named={named} />}
-        {reviewer && <KindPicker id={obs.id} kind={obs.kind} medicinal={obs.medicinal} />}
+        {reviewer && (
+          <ReviewBox id={obs.id} status={obs.id_status} named={named}>
+            {/* Moving a mis-filed sighting to the right tab; the owner and the admin do it through Edit sighting. */}
+            {!mine && !admin && <KindPicker id={obs.id} kind={obs.kind} medicinal={obs.medicinal} />}
+          </ReviewBox>
+        )}
 
         <section className="rounded-xl border border-line bg-paper p-4 text-sm">
           <h2 className="font-medium">Name suggestions</h2>

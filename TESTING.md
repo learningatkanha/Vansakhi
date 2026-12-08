@@ -87,6 +87,9 @@ gets blocked and removed. Both are made afresh each run.
 - **Calls**: "🔊 Add a call or sound" opens recording and uploading; a bird marked "Heard only, not seen" shows so on
   its page and its card, and editing keeps the tick. (Playing an actual recording waits for the upload tests.)
 
+- **More details**: a tree gets growth stage, flowering and fruiting, condition (with "Other…"), height, girth and
+  visitors, shown on its page; an animal gets life stage, sex and behaviour instead.
+
 Still to come: photo, video and voice-note uploads (they need the storage keys in the test setup).
 
 The tests live in `tests/e2e/`. The database for the test project is rebuilt from the migrations with

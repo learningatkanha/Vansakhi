@@ -1,0 +1,59 @@
+/**
+ * The "More details" of a sighting. Animals and plants get different fields: sex and behaviour mean nothing for a
+ * sal tree, and flowering, girth and condition mean nothing for a langur. Most are picked from short lists (each
+ * with "Other…" for anything missing), so the same words are used every time.
+ */
+
+export const OTHER = "Other…";
+
+export const ANIMAL_LIFE_STAGES = ["Adult", "Juvenile", "Young", "Egg", "Larva", "Pupa", "Nymph"];
+export const SEXES = ["Male", "Female", "Both", "Unknown"];
+export const GROWTH_STAGES = ["Seedling", "Sapling", "Young", "Mature", "Old"];
+export const PHENOLOGY = ["New leaves", "In bud", "In flower", "In fruit", "Seeding", "Leaf fall", "Leafless", "Dry"];
+export const CONDITIONS = ["Healthy", "Browsed", "Lopped", "Cut", "Burnt", "Diseased", "Termite damage", "Fallen"];
+
+/** The details as the form keeps them. */
+export type Details = {
+  life_stage: string; // an animal's life stage, or a plant's growth stage
+  sex: string;
+  behaviour: string;
+  habitat: string;
+  weather: string;
+  phenology: string[]; // flowering and fruiting
+  condition: string[];
+  height_m: string;
+  girth_cm: string;
+  visitors: string; // bees on the flowers, langurs eating the fruit…
+};
+
+export const EMPTY_DETAILS: Details = {
+  life_stage: "",
+  sex: "",
+  behaviour: "",
+  habitat: "",
+  weather: "",
+  phenology: [],
+  condition: [],
+  height_m: "",
+  girth_cm: "",
+  visitors: "",
+};
+
+/** True for the kinds that get plant details. */
+export const isPlantKind = (kind: string | null | undefined) => kind === "plants" || kind === "trees";
+
+/** Whether anything is filled in (to open "More details" when editing). */
+export const hasDetails = (d: Details) =>
+  Object.values(d).some((v) => (Array.isArray(v) ? v.length > 0 : Boolean(v && String(v).trim())));
+
+/** Keeps only the fields that belong to the kind, so a sex typed before switching to "Trees" isn't saved. */
+export function detailsForKind(d: Details, kind: string | null | undefined): Details {
+  if (isPlantKind(kind)) return { ...d, sex: "", behaviour: "", girth_cm: kind === "trees" ? d.girth_cm : "" };
+  return { ...d, phenology: [], condition: [], height_m: "", girth_cm: "", visitors: "" };
+}
+
+/** "12 m tall, 180 cm girth" */
+export function sizeText(height: number | null, girth: number | null): string | null {
+  const parts = [height ? `${height} m tall` : null, girth ? `${girth} cm girth` : null].filter(Boolean);
+  return parts.length ? parts.join(", ") : null;
+}

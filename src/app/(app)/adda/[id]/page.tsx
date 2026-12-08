@@ -143,15 +143,25 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
               <figcaption className="mt-2 text-sm text-muted">The moment: {moment.title}</figcaption>
             </figure>
             <figure>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photos[0].url!} alt={c.title} className="aspect-[4/5] w-full rounded-md bg-wash object-contain" />
+              <div className="relative">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photos[0].url!} alt={c.title} className="aspect-[4/5] w-full rounded-md bg-wash object-contain" />
+                <span className="pointer-events-none absolute bottom-2 right-3 select-none text-xs text-white/85 [text-shadow:0_1px_2px_rgba(0,0,0,0.8)]">
+                  © Vansakhi · {c.author?.name ?? "the team"}
+                </span>
+              </div>
               <figcaption className="mt-2 text-sm text-muted">The creation</figcaption>
             </figure>
           </div>
         )}
         {photos.length > 0 && !moment && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={photos[0].url!} alt={c.title} className="max-h-[80vh] w-full rounded-md bg-wash object-contain" />
+          <div className="relative">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={photos[0].url!} alt={c.title} className="max-h-[80vh] w-full rounded-md bg-wash object-contain" />
+            <span className="pointer-events-none absolute bottom-2 right-3 select-none text-xs text-white/85 [text-shadow:0_1px_2px_rgba(0,0,0,0.8)]">
+              © Vansakhi · {c.author?.name ?? "the team"}
+            </span>
+          </div>
         )}
         {photos.length > 1 && (
           <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">

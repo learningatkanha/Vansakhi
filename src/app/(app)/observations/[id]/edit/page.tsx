@@ -52,6 +52,11 @@ export default async function EditObservationPage({ params }: PageProps<"/observ
             behaviour: obs.behaviour ?? "",
             habitat: obs.habitat ?? "",
             weather: obs.weather ?? "",
+            phenology: obs.phenology ?? [],
+            condition: obs.condition ?? [],
+            height_m: obs.height_m ? String(obs.height_m) : "",
+            girth_cm: obs.girth_cm ? String(obs.girth_cm) : "",
+            visitors: obs.visitors ?? "",
           },
           heardOnly: obs.heard_only,
           calls: obs.media

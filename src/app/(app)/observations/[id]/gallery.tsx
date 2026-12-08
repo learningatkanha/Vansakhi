@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 
 type Item = { file_key: string; media_type: string; url: string | null };
 
-export function Gallery({ items, title }: { items: Item[]; title: string }) {
+/** `credit`: whose photo it is, shown as a small "© Vansakhi · name" mark on photos. */
+export function Gallery({ items, title, credit }: { items: Item[]; title: string; credit?: string }) {
   const [index, setIndex] = useState(0);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const thumbs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -69,6 +70,11 @@ export function Gallery({ items, title }: { items: Item[]; title: string }) {
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={current.file_key} src={current.url ?? undefined} alt={title} className="aspect-[4/3] w-full object-contain" />
+        )}
+        {current.media_type !== "video" && credit && (
+          <span className="pointer-events-none absolute bottom-2 right-3 select-none text-xs text-white/80 [text-shadow:0_1px_2px_rgba(0,0,0,0.8)]">
+            © Vansakhi · {credit}
+          </span>
         )}
         {count > 1 && (
           <>
