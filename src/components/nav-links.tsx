@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 
 const LINKS = [
   { href: "/", label: "Home" },
@@ -20,15 +21,22 @@ export function NavLinks({ reviewWaiting = null, reportsWaiting = 0 }: { reviewW
     ...(reviewWaiting === null ? [] : [{ href: "/review", label: "Review" }]),
     ...(reportsWaiting > 0 ? [{ href: "/admin/reports", label: "Reports" }] : []),
   ];
+  // On a phone, keep the open tab in view in the scrolling row (Review and Reports sit past the screen's edge).
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    nav.current?.querySelector<HTMLElement>("[aria-current='page']")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [pathname]);
   return (
-    <nav className="flex h-full items-stretch gap-1 sm:gap-4">
+    // On a phone the tabs can be wider than the screen: they scroll sideways inside the bar, not the whole page.
+    <nav ref={nav} className="flex h-full min-w-0 flex-1 items-stretch gap-1 overflow-x-auto [scrollbar-width:none] sm:gap-4 [&::-webkit-scrollbar]:hidden">
       {links.map(({ href, label }) => {
         const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
         return (
           <Link
             key={href}
             href={href}
-            className={`flex items-center border-b-[3px] px-1.5 text-sm transition-colors ${
+            aria-current={active ? "page" : undefined}
+            className={`flex shrink-0 items-center whitespace-nowrap border-b-[3px] px-1.5 text-sm transition-colors ${
               active ? "border-forest-600 font-semibold text-ink" : "border-transparent text-muted hover:text-ink"
             }`}
           >
