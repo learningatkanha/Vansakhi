@@ -150,6 +150,10 @@ and **Run**, before the new version of the app goes live. Run each file once, in
   real project **and** the test project. Safe to run again.
 - `0024_plant_details.sql` (plant details): flowering and fruiting, condition, height, girth and visitors for plants,
   grasses and trees. Run it in the real project **and** the test project. Safe to run again.
+- `0025_fungus_details.sql` (fungus details): what it grows on, growth form, cap width, height, host tree, and texture
+  and smell for fungi. Run it in the real project **and** the test project. Safe to run again.
+- `0026_season.sql` (season): keeps a sighting's season when someone changes it from the one worked out from the
+  date. Run it in the real project **and** the test project. Safe to run again.
 
 ## Later phases
 

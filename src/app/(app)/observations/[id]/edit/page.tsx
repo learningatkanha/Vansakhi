@@ -58,6 +58,13 @@ export default async function EditObservationPage({ params }: PageProps<"/observ
             height_m: obs.height_m ? String(obs.height_m) : "",
             girth_cm: obs.girth_cm ? String(obs.girth_cm) : "",
             visitors: obs.visitors ?? "",
+            substrate: obs.substrate ?? [],
+            growth_form: obs.growth_form ?? "",
+            cap_cm: obs.cap_cm ? String(obs.cap_cm) : "",
+            height_cm: obs.height_cm ? String(obs.height_cm) : "",
+            host: obs.host ?? "",
+            texture: obs.texture ?? "",
+            season: obs.season ?? "",
           },
           heardOnly: obs.heard_only,
           calls: obs.media

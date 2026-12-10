@@ -4,10 +4,10 @@ import { notFound } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
 import { getObservation, suggestionsFor } from "@/lib/observations";
 import { formatWhen } from "@/lib/media";
-import { monthOf, timeOfDayOf } from "@/lib/when";
+import { monthOf, seasonOf, timeOfDayOf } from "@/lib/when";
 import { StatusBadge } from "@/components/observation-card";
 import { FamilyTree } from "@/components/family-tree";
-import { isPlantKind, sizeText } from "@/lib/detail-fields";
+import { fungusSizeText, isFungusKind, isPlantKind, sizeText } from "@/lib/detail-fields";
 import { entriesForSighting, myRecentEntries } from "@/lib/journal";
 import { linkEntry, unlinkEntry } from "../../journal/actions";
 import { Gallery } from "./gallery";
@@ -64,13 +64,19 @@ export default async function ObservationPage({ params, searchParams }: PageProp
   const details = [
     ["Month", monthOf(obs.observed_at)],
     ["Time of day", timeOfDayOf(obs.observed_at)],
-    [plant ? "Growth stage" : "Life stage", obs.life_stage],
+    ["Season", obs.season ?? seasonOf(obs.observed_at)],
+    [plant || isFungusKind(obs.kind) ? "Growth stage" : "Life stage", obs.life_stage],
     ["Sex", obs.sex],
     ["Behaviour", obs.behaviour],
     ["Flowering and fruiting", obs.phenology?.join(", ")],
     ["Condition", obs.condition?.join(", ")],
     ["Size", sizeText(obs.height_m, obs.girth_cm)],
     ["Visitors", obs.visitors],
+    ["Growing on", obs.substrate?.join(", ")],
+    ["Growth form", obs.growth_form],
+    ["Size", fungusSizeText(obs.cap_cm, obs.height_cm)],
+    ["Host tree", obs.host],
+    ["Texture and smell", obs.texture],
     ["Habitat", obs.habitat],
     ["Weather", obs.weather],
   ].filter(([, v]) => v);

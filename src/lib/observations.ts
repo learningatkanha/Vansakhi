@@ -7,7 +7,7 @@ import type { IdStatus } from "@/lib/id-status";
 import type { TreeStep } from "@/lib/inat-taxa";
 import { CATEGORIES, categoryOfSighting, kindLabel, kindsInSearch, type Category } from "@/lib/categories";
 
-const FIELDS = `id, observer_id, observed_at, place_name, lat, lng, count, notes, life_stage, sex, behaviour, habitat, weather, phenology, condition, height_m, girth_cm, visitors, id_status, species_guess, kind, medicinal, heard_only, hidden_at, admin_edited_at,
+const FIELDS = `id, observer_id, observed_at, place_name, lat, lng, count, notes, life_stage, sex, behaviour, habitat, weather, phenology, condition, height_m, girth_cm, visitors, substrate, growth_form, cap_cm, height_cm, host, texture, season, id_status, species_guess, kind, medicinal, heard_only, hidden_at, admin_edited_at,
   species:species_id (id, gbif_key, inat_id, rank, lineage, common_name, scientific_name, hindi_name, group_name),
   observer:observer_id (name),
   verified_at, verifier:verified_by (name),
@@ -27,11 +27,18 @@ type Row = {
   behaviour: string | null;
   habitat: string | null;
   weather: string | null;
+  season: string | null;
   phenology: string[] | null; // plants: in flower, in fruit…
   condition: string[] | null; // plants: browsed, lopped…
   height_m: number | null;
   girth_cm: number | null; // trees: girth at chest height
   visitors: string | null; // plants: bees on the flowers…
+  substrate: string[] | null; // fungi: what it grows on
+  growth_form: string | null; // fungi: cluster, bracket / shelf…
+  cap_cm: number | null;
+  height_cm: number | null;
+  host: string | null; // fungi: the tree it grows on
+  texture: string | null; // fungi: hard and woody, slimy; smell
   id_status: IdStatus;
   heard_only: boolean; // heard but not seen
   verified_at: string | null;

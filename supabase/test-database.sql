@@ -1,5 +1,5 @@
 -- Vansakhi: the whole database in one go, for a NEW, EMPTY Supabase project (the test environment).
--- Made from supabase/migrations/0001_init.sql to 0024_plant_details.sql by scripts/build-test-db.mjs. Do not edit by hand.
+-- Made from supabase/migrations/0001_init.sql to 0026_season.sql by scripts/build-test-db.mjs. Do not edit by hand.
 -- Supabase -> SQL Editor -> New query -> paste all of this -> Run. Never run it on the real project.
 
 -- =====================================================================
@@ -1680,3 +1680,28 @@ alter table public.observations add column if not exists condition text[] not nu
 alter table public.observations add column if not exists height_m numeric(6, 1) check (height_m is null or (height_m > 0 and height_m <= 150));
 alter table public.observations add column if not exists girth_cm numeric(7, 1) check (girth_cm is null or (girth_cm > 0 and girth_cm <= 3000));
 alter table public.observations add column if not exists visitors text;
+
+-- =====================================================================
+-- 0025_fungus_details.sql
+-- =====================================================================
+-- Details for fungi: what it grows on, its growth form, cap width and height, host tree, and texture and smell.
+-- (Growth stage, habitat and weather use the existing life_stage, habitat and weather columns.)
+-- Run this in Supabase -> SQL Editor BEFORE the matching app update goes live, in the real project AND the test
+-- project. Safe to run more than once.
+
+alter table public.observations add column if not exists substrate text[] not null default '{}'; -- dead wood, soil…
+alter table public.observations add column if not exists growth_form text; -- cluster, bracket / shelf…
+alter table public.observations add column if not exists cap_cm numeric(6, 1) check (cap_cm is null or (cap_cm > 0 and cap_cm <= 300));
+alter table public.observations add column if not exists height_cm numeric(6, 1) check (height_cm is null or (height_cm > 0 and height_cm <= 300));
+alter table public.observations add column if not exists host text; -- the tree it grows on
+alter table public.observations add column if not exists texture text; -- hard and woody, slimy; smell
+
+-- =====================================================================
+-- 0026_season.sql
+-- =====================================================================
+-- Season of a sighting. Empty means "work it out from the date" (Winter Dec–Feb, Summer Mar–May,
+-- Monsoon Jun–Sep, Post-monsoon Oct–Nov); it's only stored when someone changes it. Safe to run again.
+alter table public.observations add column if not exists season text;
+
+alter table public.observations drop constraint if exists observations_season_len;
+alter table public.observations add constraint observations_season_len check (season is null or char_length(season) <= 50);

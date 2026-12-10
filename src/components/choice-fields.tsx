@@ -91,6 +91,11 @@ export function MultiSelect({
     if (v && !value.includes(v)) onChange([...value, v]);
     setDraft("");
   };
+  // Closing keeps anything typed in the "Other" box, so there's no separate Add button to forget.
+  const close = () => {
+    add();
+    setOpen(false);
+  };
   const tick = (c: string) => (
     <label key={c} className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 hover:bg-wash">
       <input type="checkbox" checked={value.includes(c)} onChange={() => toggle(c)} className="h-4 w-4 accent-forest-600" />
@@ -103,7 +108,7 @@ export function MultiSelect({
       onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
       onBlur={(e) => {
         // Close when focus leaves the whole drop-down.
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) close();
       }}
     >
       <span id={`${id}-label`} className="mb-1.5 block text-sm font-medium">
@@ -147,10 +152,7 @@ export function MultiSelect({
               placeholder="Other… type it"
               className="h-8 min-w-0 flex-1 rounded-md border border-line bg-paper px-2 text-sm outline-none focus:border-forest-600"
             />
-            <button type="button" onClick={add} className="text-sm font-medium text-forest-700 hover:underline">
-              Add
-            </button>
-            <button type="button" onClick={() => setOpen(false)} className="rounded-md bg-forest-600 px-3 py-1 text-sm font-medium text-white">
+            <button type="button" onClick={close} className="rounded-md bg-forest-600 px-3 py-1 text-sm font-medium text-white">
               Done
             </button>
           </div>

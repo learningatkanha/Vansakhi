@@ -24,6 +24,18 @@ export function timeOfDayOf(iso: string) {
   return "Night";
 }
 
+/** Kanha's seasons, by month. */
+export const SEASONS = ["Winter", "Summer", "Monsoon", "Post-monsoon"] as const;
+
+/** Winter Dec–Feb, Summer Mar–May, Monsoon Jun–Sep, Post-monsoon Oct–Nov (months in India). */
+export function seasonOf(iso: string) {
+  const m = Number(new Date(iso).toLocaleDateString("en-GB", { month: "numeric", timeZone: IST }));
+  if (m === 12 || m <= 2) return "Winter";
+  if (m <= 5) return "Summer";
+  if (m <= 9) return "Monsoon";
+  return "Post-monsoon";
+}
+
 /** Quick choices offered in the Weather box (people can still type anything). */
 export const WEATHER_CHOICES = [
   "Clear",

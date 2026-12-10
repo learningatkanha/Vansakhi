@@ -11,7 +11,7 @@ import { CallsInput, type CallItem } from "@/components/calls-input";
 import type { SpeciesMatch } from "@/lib/gbif";
 import { KIND_CHOICES, kindOfGroup, type Kind } from "@/lib/categories";
 import type { PlaceMatch } from "@/lib/places";
-import { monthOf, timeOfDayOf } from "@/lib/when";
+import { monthOf, SEASONS, seasonOf, timeOfDayOf } from "@/lib/when";
 import {
   ANIMAL_LIFE_STAGES,
   CONDITIONS,
@@ -20,8 +20,12 @@ import {
   PHENOLOGY,
   SEXES,
   WEATHER,
+  FUNGUS_STAGES,
+  SUBSTRATES,
+  GROWTH_FORMS,
   detailsForKind,
   hasDetails,
+  isFungusKind,
   isPlantKind,
   type Details,
 } from "@/lib/detail-fields";
@@ -340,7 +344,7 @@ export function AddForm({
           {showDetails && (
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               {whenIso && (
-                <div className="sm:col-span-2 grid grid-cols-2 gap-4">
+                <div className="sm:col-span-2 grid grid-cols-2 gap-4 sm:grid-cols-3">
                   <div>
                     <p className="mb-1.5 text-sm font-medium">Month</p>
                     <p className="rounded-lg bg-wash px-3 py-2 text-sm">{monthOf(whenIso)}</p>
@@ -349,7 +353,24 @@ export function AddForm({
                     <p className="mb-1.5 text-sm font-medium">Time of day</p>
                     <p className="rounded-lg bg-wash px-3 py-2 text-sm">{timeOfDayOf(whenIso)}</p>
                   </div>
-                  <p className="col-span-2 -mt-2 text-xs text-muted">Filled in from the date and time above.</p>
+                  <div>
+                    <label htmlFor="season" className="mb-1.5 block text-sm font-medium">
+                      Season
+                    </label>
+                    <select
+                      id="season"
+                      value={details.season || seasonOf(whenIso)}
+                      onChange={(e) => setDetail("season", e.target.value === seasonOf(whenIso) ? "" : e.target.value)}
+                      className="h-9 w-full rounded-lg border border-line bg-paper px-2 text-sm outline-none focus:border-forest-600"
+                    >
+                      {SEASONS.map((s) => (
+                        <option key={s}>{s}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <p className="col-span-2 -mt-2 text-xs text-muted sm:col-span-3">
+                    Filled in from the date and time above. Change the season if this year was different.
+                  </p>
                 </div>
               )}
               {isPlantKind(kindValue) ? (
@@ -376,6 +397,31 @@ export function AddForm({
                     <Label htmlFor="visitors">Visitors</Label>
                     <Input id="visitors" value={details.visitors} maxLength={500} onChange={(e) => setDetail("visitors", e.target.value)} placeholder="bees on the flowers, langurs eating the fruit…" />
                   </div>
+                </>
+              ) : isFungusKind(kindValue) ? (
+                <>
+                  <ChoiceSelect id="life_stage" label="Growth stage" choices={FUNGUS_STAGES} value={details.life_stage} onChange={(v) => setDetail("life_stage", v)} />
+                  <ChoiceSelect id="growth_form" label="Growth form" choices={GROWTH_FORMS} value={details.growth_form} onChange={(v) => setDetail("growth_form", v)} />
+                  <div className="sm:col-span-2">
+                    <MultiSelect id="substrate" label="Growing on" choices={SUBSTRATES} value={details.substrate} onChange={(v) => setDetail("substrate", v)} />
+                  </div>
+                  <div>
+                    <Label htmlFor="cap_cm">Cap width (cm)</Label>
+                    <Input id="cap_cm" type="number" inputMode="decimal" min="0.1" max="300" step="0.1" value={details.cap_cm} onChange={(e) => setDetail("cap_cm", e.target.value)} placeholder="about 8" />
+                  </div>
+                  <div>
+                    <Label htmlFor="height_cm">Height (cm)</Label>
+                    <Input id="height_cm" type="number" inputMode="decimal" min="0.1" max="300" step="0.1" value={details.height_cm} onChange={(e) => setDetail("height_cm", e.target.value)} placeholder="about 5" />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Label htmlFor="host">Host tree</Label>
+                    <Input id="host" value={details.host} maxLength={200} onChange={(e) => setDetail("host", e.target.value)} placeholder="sal, teak… if it grows on a tree or log" />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Label htmlFor="texture">Texture and smell</Label>
+                    <Input id="texture" value={details.texture} maxLength={300} onChange={(e) => setDetail("texture", e.target.value)} placeholder="hard and woody, slimy, spongy; smells of…" />
+                  </div>
+                  <MultiSelect id="weather" label="Weather" choices={WEATHER} value={details.weather} onChange={(v) => setDetail("weather", v)} />
                 </>
               ) : (
                 <>

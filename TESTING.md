@@ -88,7 +88,8 @@ gets blocked and removed. Both are made afresh each run.
   its page and its card, and editing keeps the tick. (Playing an actual recording waits for the upload tests.)
 
 - **More details**: a tree gets growth stage, flowering and fruiting, condition (with "Other…"), height, girth and
-  visitors, shown on its page; an animal gets life stage, sex and behaviour instead.
+  visitors, shown on its page; an animal gets life stage, sex and behaviour instead; a fungus gets growth stage,
+  growing on, growth form, cap width, host tree and texture.
 
 Still to come: photo, video and voice-note uploads (they need the storage keys in the test setup).
 

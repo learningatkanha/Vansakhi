@@ -208,6 +208,14 @@ export async function saveObservation(_prev: SaveState, formData: FormData): Pro
     height_m: measure(input.details.height_m, 150),
     girth_cm: measure(input.details.girth_cm, 3000),
     visitors: clip(input.details.visitors, 500),
+    substrate: tags(input.details.substrate),
+    growth_form: clip(input.details.growth_form, 100),
+    cap_cm: measure(input.details.cap_cm, 300),
+    height_cm: measure(input.details.height_cm, 300),
+    host: clip(input.details.host, 200),
+    texture: clip(input.details.texture, 300),
+    // Only kept when someone changed it; otherwise it follows the date.
+    season: clip(input.details.season, 50),
     heard_only: input.heardOnly === true,
     id_status: statusAfterNaming({
       named: speciesId !== null || Boolean(clip(input.speciesGuess, 200)),
