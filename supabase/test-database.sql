@@ -1755,3 +1755,7 @@ create policy "read visible media" on public.media
       )
     )
   );
+
+-- Newer Supabase projects don't give signed-in users access to new tables by themselves.
+grant select, insert, update, delete on public.exploration_media to authenticated;
+grant all on public.exploration_media to service_role;

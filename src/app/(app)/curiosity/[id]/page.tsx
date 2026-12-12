@@ -74,8 +74,9 @@ export default async function QuestionPage({ params }: PageProps<"/curiosity/[id
         {q.details && <p className="mt-4 whitespace-pre-line text-[17px] leading-relaxed">{q.details}</p>}
       </header>
 
+      {raisedBy.length > 0 && <h2 className="mt-6 text-sm font-medium">Sightings</h2>}
       {raisedBy.length > 0 && (
-        <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <ul className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {raisedBy.map((s) => (
             <li key={s.id}>
               <Link href={`/observations/${s.id}`} className="block overflow-hidden rounded-md border border-line bg-paper hover:border-forest-600">

@@ -8,7 +8,8 @@ import { isConfidence, isTopic, suggestTopics } from "@/lib/curiosity-topics";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const text = (v: unknown, n: number) => (typeof v === "string" ? v.replace(/\r\n/g, "\n").trim().slice(0, n) : "");
-const ids = (v: unknown) => [...new Set((Array.isArray(v) ? v : []).filter((s): s is string => typeof s === "string" && UUID.test(s)))].slice(0, 12);
+const ids = (v: unknown, max = 12) =>
+  [...new Set((Array.isArray(v) ? v : []).filter((s): s is string => typeof s === "string" && UUID.test(s)))].slice(0, max);
 
 export type FormState = { error?: string; done?: boolean };
 
@@ -164,7 +165,7 @@ export async function saveExploration(_prev: FormState, formData: FormData): Pro
     }
     id = data.id as string;
   }
-  const sightingIds = ids(input.sightingIds);
+  const sightingIds = ids(input.sightingIds, 50);
   await supabase.from("exploration_links").delete().eq("exploration_id", id);
   if (sightingIds.length) await supabase.from("exploration_links").insert(sightingIds.map((s) => ({ exploration_id: id!, observation_id: s })));
 

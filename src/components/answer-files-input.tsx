@@ -191,7 +191,8 @@ export function AnswerFilesInput({
         </div>
       )}
       <p className="mt-2 text-xs text-muted">
-        Shows an animal in the field? Add it as a sighting too, and link it below, so it shows in Explore.
+        Already a sighting? Attach the sighting below instead. Shows an animal in the field? Add it as a sighting too, so it
+        shows in Explore.
       </p>
     </div>
   );

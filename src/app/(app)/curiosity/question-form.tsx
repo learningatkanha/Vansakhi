@@ -115,8 +115,10 @@ export function QuestionForm({ initial }: { initial: QuestionInitial }) {
         </p>
       </div>
       <div>
-        <p className="mb-1.5 text-sm font-medium">Sightings that raised it</p>
-        {sightings.length === 0 && <p className="mb-2 text-sm text-muted">None yet. You can ask without one, too.</p>}
+        <p className="mb-1.5 text-sm font-medium">Sightings</p>
+        <p className="mb-2 text-sm text-muted">
+          {sightings.length === 0 ? "The sightings this is about. They show at the top. You can ask without one, too." : "They show at the top."}
+        </p>
         <SightingChooser value={sightings} onChange={setSightings} />
       </div>
       {state.error && <p className="text-sm text-red-700">{state.error}</p>}

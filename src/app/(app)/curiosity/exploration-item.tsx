@@ -95,6 +95,31 @@ export function ExplorationItem({ questionId, e }: { questionId: string; e: Expl
             ))}
         </ul>
       )}
+      {e.evidence.length > 0 && (
+        <div className="mt-4">
+          <p className="text-sm font-medium">Sightings that show this</p>
+          <ul className="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            {e.evidence.map((s) => (
+              <li key={s.id}>
+                <Link href={`/observations/${s.id}`} className="block overflow-hidden rounded-md border border-line bg-paper hover:border-forest-600">
+                  {s.thumb ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={s.thumb} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                  ) : (
+                    <div className="aspect-[4/3] bg-wash" />
+                  )}
+                  <span className="block px-2 py-1.5">
+                    <span className="block truncate font-serif text-sm font-semibold">{s.title}</span>
+                    <span className="block truncate text-xs text-muted">
+                      {s.by ? `${s.by}'s sighting` : "Your sighting"} · {s.when}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {sources.length > 0 && (
         <div className="mt-3 text-sm">
           <p className="font-medium">Sources</p>
@@ -108,29 +133,6 @@ export function ExplorationItem({ questionId, e }: { questionId: string; e: Expl
                 ) : (
                   s
                 )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {e.evidence.length > 0 && (
-        <div className="mt-3">
-          <p className="text-sm font-medium">Sightings as evidence</p>
-          <ul className="mt-1.5 flex flex-wrap gap-2">
-            {e.evidence.map((s) => (
-              <li key={s.id}>
-                <Link
-                  href={`/observations/${s.id}`}
-                  className="flex items-center gap-2 rounded-full border border-line py-1 pl-1 pr-3 text-sm hover:border-forest-600"
-                >
-                  {s.thumb ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={s.thumb} alt="" className="h-7 w-7 rounded-full object-cover" />
-                  ) : (
-                    <span className="h-7 w-7 rounded-full bg-wash" />
-                  )}
-                  {s.title}
-                </Link>
               </li>
             ))}
           </ul>

@@ -124,8 +124,11 @@ export function ExplorationForm({
         />
       </div>
       <div>
-        <p className="mb-1.5 text-sm font-medium">Sightings as evidence (optional)</p>
-        <SightingChooser value={sightings} onChange={setSightings} placeholder="Saw the same thing? Find that sighting" />
+        <p className="mb-1.5 text-sm font-medium">
+          Sightings that show this <span className="font-normal text-muted">(optional)</span>
+        </p>
+        <SightingChooser value={sightings} onChange={setSightings} placeholder="Find a sighting that shows it" />
+        <p className="mt-1 text-xs text-muted">Already a sighting? Attach it here instead of uploading the video again.</p>
       </div>
       {showMissing && missingCaption && <p className="text-sm text-red-700">Say what each photo, video or sound shows.</p>}
       {state.error && <p className="text-sm text-red-700">{state.error}</p>}
