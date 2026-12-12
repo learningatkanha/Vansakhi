@@ -152,7 +152,7 @@ export async function saveExploration(_prev: FormState, formData: FormData): Pro
   if (id) {
     // The admin may fix anyone's exploration (it stays theirs, with a note); everyone else only their own.
     const { data: current } = await supabase.from("explorations").select("author_id").eq("id", id).maybeSingle();
-    if (!current || (current.author_id !== member.id && member.role !== "admin")) return { error: "Could not save. Only the author can edit an exploration." };
+    if (!current || (current.author_id !== member.id && member.role !== "admin")) return { error: "Could not save. Only the author can edit an answer." };
     const adminEdit = current.author_id !== member.id;
     const { data, error } = await supabase
       .from("explorations")

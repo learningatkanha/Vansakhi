@@ -79,7 +79,7 @@ export function ExplorationForm({
           setShowMissing(true);
         }
       }}
-      onInputCapture={() => setUnsaved(true)}
+      onChange={() => setUnsaved(true)}
       className="space-y-5"
     >
       {initial.id && (
@@ -152,7 +152,7 @@ export function ExplorationForm({
       {state.error && <p className="text-sm text-red-700">{state.error}</p>}
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={pending || uploading || !body.trim()}>
-          {pending ? "Saving…" : uploading ? "Waiting for uploads…" : initial.id ? "Save changes" : "Add your exploration"}
+          {pending ? "Saving…" : uploading ? "Waiting for uploads…" : initial.id ? "Save changes" : "Add your answer"}
         </Button>
         {initial.id && onDone && (
           <button type="button" onClick={onDone} className="text-sm text-muted hover:underline">

@@ -225,7 +225,8 @@ export function AddForm({
   async function continueDraft(d: SightingDraft) {
     setOffer(null);
     setInteracted(true);
-    const urls = await draftPreviews([...d.media.map((m) => m.thumbKey ?? m.key!), ...d.calls.map((c) => c.key)]).catch(() => ({}) as Record<string, string>);
+    const keys = [...d.media.map((m) => m.thumbKey ?? m.key!), ...d.calls.map((c) => c.key)];
+    const urls = keys.length ? await draftPreviews(keys).catch(() => ({}) as Record<string, string>) : ({} as Record<string, string>);
     const items: UploadItem[] = d.media.map((m) => ({ ...m, id: crypto.randomUUID(), previewUrl: urls[m.thumbKey ?? m.key!] ?? "", status: "done", progress: 100 }));
     touched.current = { when: true, place: true };
     setRestoredMedia(items);
@@ -256,7 +257,7 @@ export function AddForm({
   return (
     <form
       action={action}
-      onInputCapture={() => setInteracted(true)}
+      onChange={() => setInteracted(true)}
       onSubmit={() => draftKey && clearDraft(draftKey)}
     >
       <input type="hidden" name="payload" value={JSON.stringify(payload)} />

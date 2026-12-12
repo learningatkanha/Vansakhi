@@ -8,7 +8,7 @@ export function DeleteQuestionButton({ id }: { id: string }) {
     <form
       action={deleteQuestion}
       onSubmit={(e) => {
-        if (!confirm("Delete this question and all its explorations? This can't be undone.")) e.preventDefault();
+        if (!confirm("Delete this question and all its answers? This can't be undone.")) e.preventDefault();
       }}
     >
       <input type="hidden" name="id" value={id} />

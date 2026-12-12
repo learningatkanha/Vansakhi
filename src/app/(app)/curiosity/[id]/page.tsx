@@ -148,11 +148,11 @@ export default async function QuestionPage({ params }: PageProps<"/curiosity/[id
       {/* The research trail */}
       <section className="mt-10">
         <h2 className="font-serif text-xl font-medium">
-          Explorations{explorations.length ? <span className="ml-2 text-base text-muted">{explorations.length}</span> : null}
+          Answers{explorations.length ? <span className="ml-2 text-base text-muted">{explorations.length}</span> : null}
         </h2>
-        {explorations.length === 0 && <p className="mt-1 text-muted">Nobody has explored this yet. Be the first: a hunch is welcome.</p>}
+        {explorations.length === 0 && <p className="mt-1 text-muted">Nobody has answered this yet. Be the first: a hunch is welcome.</p>}
         {explorations.length > 1 && !q.pinned_exploration_id && reviewer && (
-          <p className="mt-1 text-sm text-muted">Researchers: pin the most helpful exploration as &ldquo;Best so far&rdquo; so it shows first.</p>
+          <p className="mt-1 text-sm text-muted">Researchers: pin the most helpful answer as &ldquo;Best so far&rdquo; so it shows first.</p>
         )}
         <div className="mt-4 space-y-4">
           {explorations.map((e) => (
@@ -182,7 +182,7 @@ export default async function QuestionPage({ params }: PageProps<"/curiosity/[id
           ))}
         </div>
         <div className="mt-6 rounded-xl border border-line bg-wash p-4 sm:p-5">
-          <h3 className="mb-3 font-serif text-lg font-medium">Add your exploration</h3>
+          <h3 className="mb-3 font-serif text-lg font-medium">Add your answer</h3>
           <ExplorationForm questionId={q.id} />
         </div>
       </section>

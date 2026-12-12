@@ -22,6 +22,8 @@ export type Question = {
   pinned: { body: string } | null; // the "Best so far" exploration, for list previews
   sightingIds: string[];
   explorationCount: number;
+  /** Every sighting in the curiosity, each once: attached to the question, then used in answers. */
+  allSightingIds: string[];
 };
 
 export type Exploration = {
@@ -55,18 +57,21 @@ export type AnswerFile = {
 const FIELDS = `
   id, asker_id, question, details, topics, status, pinned_exploration_id, admin_edited_at, noticed_at, created_at,
   asker:asker_id (name), pinned:explorations!questions_pinned_exploration_id_fkey (body),
-  question_links (observation_id), explorations!explorations_question_id_fkey (id)
+  question_links (observation_id), explorations!explorations_question_id_fkey (id, exploration_links (observation_id))
 `;
 
-type Row = Omit<Question, "sightingIds" | "explorationCount"> & {
+type Row = Omit<Question, "sightingIds" | "explorationCount" | "allSightingIds"> & {
   question_links: { observation_id: string }[];
-  explorations: { id: string }[];
+  explorations: { id: string; exploration_links: { observation_id: string }[] | null }[];
 };
 
 const shape = ({ question_links, explorations, ...q }: Row): Question => ({
   ...q,
   sightingIds: question_links.map((l) => l.observation_id),
   explorationCount: explorations.length,
+  allSightingIds: [
+    ...new Set([...question_links.map((l) => l.observation_id), ...explorations.flatMap((e) => (e.exploration_links ?? []).map((l) => l.observation_id))]),
+  ],
 });
 
 /** Words safe inside a PostgREST filter. */

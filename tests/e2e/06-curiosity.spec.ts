@@ -33,10 +33,10 @@ test.describe("Curiosity", () => {
     await page.getByRole("button", { name: /Attach a sighting/ }).click();
     await page.getByPlaceholder("Find the sighting: a name or a place").fill(evidence);
     await page.getByRole("button", { name: new RegExp(evidence) }).click();
-    await page.getByRole("button", { name: "Add your exploration" }).click();
+    await page.getByRole("button", { name: "Add your answer" }).click();
     await expect(page.getByText("Say what this shows")).toBeVisible();
     await page.getByLabel("What does sighting 1 show?").fill(`Claw marks on the mound ${RUN}`);
-    await page.getByRole("button", { name: "Add your exploration" }).click();
+    await page.getByRole("button", { name: "Add your answer" }).click();
     await expect(page.getByText(`They eat the termites: a big part of their diet. ${RUN}`)).toBeVisible();
     await expect(page.getByText(`Claw marks on the mound ${RUN}`)).toBeVisible();
     await expect(page.getByRole("button", { name: /Edit answer/ })).toBeVisible();
@@ -46,6 +46,9 @@ test.describe("Curiosity", () => {
     await expect(page.getByText("Evidence in your answer")).toBeVisible();
     await page.getByRole("link", { name: new RegExp("Why do sloth bears dig termite mounds") }).click();
     await expect(page).toHaveURL(new RegExp(`${url}#answer-`));
+    // The list counts the sighting used in the answer.
+    await page.goto("/curiosity");
+    await expect(page.getByRole("link", { name: question })).toContainText("1 sighting, 1 answer");
     await page.goto(url);
     await page.getByRole("button", { name: "★ Pin as best so far" }).click();
     await expect(page.getByText("★ Best so far")).toBeVisible();

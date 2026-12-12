@@ -52,7 +52,7 @@ export function QuestionForm({ initial }: { initial: QuestionInitial }) {
     sightingIds: sightings.map((s) => s.id),
   };
   return (
-    <form action={action} onInputCapture={() => setUnsaved(true)} onSubmit={() => setUnsaved(false)} className="max-w-2xl space-y-7">
+    <form action={action} onChange={() => setUnsaved(true)} onSubmit={() => setUnsaved(false)} className="max-w-2xl space-y-7">
       <input type="hidden" name="input" value={JSON.stringify(input)} />
       <div>
         <Label htmlFor="q">Your question</Label>

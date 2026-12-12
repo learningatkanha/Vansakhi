@@ -49,7 +49,7 @@ export default async function CuriosityPage({ searchParams }: PageProps<"/curios
         range={range}
         today={today}
         keep={{ show: status }}
-        placeholder="Search questions and explorations"
+        placeholder="Search questions and answers"
         choice={{
           name: "topic",
           label: "Topic",

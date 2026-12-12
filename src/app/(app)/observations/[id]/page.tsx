@@ -349,7 +349,7 @@ export default async function ObservationPage({ params, searchParams }: PageProp
                         <span className="block text-xs text-meadow-800">{how}</span>
                         <span className="block text-xs text-muted">
                           {statusLabel(q.status)}
-                          {q.explorationCount ? `, ${q.explorationCount} exploration${q.explorationCount > 1 ? "s" : ""}` : ""}
+                          {q.explorationCount ? `, ${q.explorationCount} answer${q.explorationCount > 1 ? "s" : ""}` : ""}
                         </span>
                       </Link>
                     </li>

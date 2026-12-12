@@ -8,7 +8,7 @@ import { BlockButton } from "../block-button";
 import { ConfirmButton } from "./confirm-button";
 import { deletePhoto, deleteReported, dismissReports, releasePhoto } from "./actions";
 
-const TYPE_LABEL = { observation: "Sighting", creation: "Adda creation", question: "Curiosity question", exploration: "Exploration" } as const;
+const TYPE_LABEL = { observation: "Sighting", creation: "Adda creation", question: "Curiosity question", exploration: "Curiosity answer" } as const;
 
 /** Admin: reported items and photos held by the on-device check, with what to do about each. */
 export default async function ReportsPage() {

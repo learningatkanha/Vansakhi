@@ -79,7 +79,7 @@ export function CreationForm({ initial }: { initial: CreationInitial }) {
     : null;
 
   return (
-    <form action={action} onInputCapture={() => setUnsaved(true)} onSubmit={() => setUnsaved(false)} className="max-w-2xl space-y-8">
+    <form action={action} onChange={() => setUnsaved(true)} onSubmit={() => setUnsaved(false)} className="max-w-2xl space-y-8">
       {input && <input type="hidden" name="input" value={JSON.stringify(input)} />}
 
       <fieldset>
