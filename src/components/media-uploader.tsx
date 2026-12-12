@@ -87,7 +87,7 @@ export function MediaUploader({ onChange, initial = [] }: { onChange: (items: Up
         }`}
       >
         <p className="font-medium">Drop photos or videos here, or click to choose</p>
-        <p className="mt-1 text-xs text-muted">Photos are resized automatically · videos up to 100 MB</p>
+        <p className="mt-1 text-xs text-muted">Photos are kept sharp (up to 12 megapixels) · videos up to 100 MB</p>
         <input
           ref={inputRef}
           type="file"
@@ -96,6 +96,30 @@ export function MediaUploader({ onChange, initial = [] }: { onChange: (items: Up
           hidden
           onChange={(e) => { if (e.target.files) void addFiles(e.target.files); e.target.value = ""; }}
         />
+      </div>
+
+      {/* Straight to the phone's own camera app, with its full quality (on a computer these just pick a file). */}
+      <div className="mt-2 flex flex-wrap gap-2">
+        {(
+          [
+            ["📷 Take a photo", "image/*"],
+            ["🎥 Record a video", "video/*"],
+          ] as const
+        ).map(([label, accept]) => (
+          <label
+            key={accept}
+            className="inline-flex h-9 cursor-pointer items-center rounded-full border border-line bg-paper px-4 text-sm font-medium hover:bg-wash"
+          >
+            {label}
+            <input
+              type="file"
+              accept={accept}
+              capture="environment"
+              className="sr-only"
+              onChange={(e) => { if (e.target.files) void addFiles(e.target.files); e.target.value = ""; }}
+            />
+          </label>
+        ))}
       </div>
 
       {items.length > 0 && (

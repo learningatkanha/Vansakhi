@@ -7,7 +7,8 @@ import { HEVC_WARNING, UNPLAYABLE_WARNING, hasHevcMarker } from "@/lib/video-che
 /** Browser-side upload of one photo or video straight to R2. Used by the sighting form and the journal editor. */
 
 export const MAX_BYTES = 100 * 1024 * 1024;
-const MAX_SIDE = 2560;
+// About 12 megapixels: enough to zoom in on a small bird or insect.
+const MAX_SIDE = 4096;
 
 export type Uploaded = { key: string; kind: "photo" | "video" | "audio"; mime: string; size: number; flagged?: boolean; thumbKey?: string; takenAt?: string; lat?: number; lng?: number };
 
@@ -28,17 +29,17 @@ export async function readPhotoData(file: File): Promise<{ takenAt?: string; lat
   }
 }
 
-/** Shrinks big photos to at most 2560 px on the long side. Leaves files the browser can't read (e.g. HEIC on Chrome) as they are. */
+/** Shrinks big photos to at most 4096 px on the long side. Leaves files the browser can't read (e.g. HEIC on Chrome) as they are. */
 export async function shrinkPhoto(file: File): Promise<Blob> {
   try {
     const bitmap = await createImageBitmap(file);
     const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-    if (scale === 1 && file.size < 3 * 1024 * 1024 && file.type === "image/jpeg") return file;
+    if (scale === 1 && file.size < 8 * 1024 * 1024 && file.type === "image/jpeg") return file;
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(bitmap.width * scale);
     canvas.height = Math.round(bitmap.height * scale);
     canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
     return blob ?? file;
   } catch {
     return file;
