@@ -156,6 +156,8 @@ and **Run**, before the new version of the app goes live. Run each file once, in
   date. Run it in the real project **and** the test project. Safe to run again.
 - `0027_answer_media.sql` (files on answers): photos, videos and sound on Curiosity answers, each with what it shows.
   Run it in the real project **and** the test project **before** pushing the code that uses it. Safe to run again.
+- `0028_answer_sighting_captions.sql` (sightings in answers): a "What does it show?" line for each sighting attached
+  to a Curiosity answer. Run it in the real project **and** the test project **before** pushing. Safe to run again.
 
 ## Later phases
 

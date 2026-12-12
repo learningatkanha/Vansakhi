@@ -35,6 +35,8 @@ export type Exploration = {
   admin_edited_at: string | null;
   author: { name: string | null } | null;
   sightingIds: string[];
+  /** The sightings attached as evidence, in order, each with what it shows (older ones may have none). */
+  sightingLinks: { id: string; caption: string | null }[];
   /** Photos, videos and sound on the answer, in order, each with what it shows. */
   files: AnswerFile[];
 };
@@ -117,12 +119,12 @@ export async function getQuestion(id: string): Promise<{ question: Question; exp
   if (!data) return null;
   const { data: ex } = await supabase
     .from("explorations")
-    .select("id, author_id, body, sources, confidence, created_at, updated_at, admin_edited_at, author:author_id (name), exploration_links (observation_id), exploration_media (position, caption, media:media_id (id, file_key, media_type, thumb_key))")
+    .select("id, author_id, body, sources, confidence, created_at, updated_at, admin_edited_at, author:author_id (name), exploration_links (observation_id, caption, position), exploration_media (position, caption, media:media_id (id, file_key, media_type, thumb_key))")
     .eq("question_id", id)
     .order("created_at", { ascending: true });
   type MediaRow = { id: string; file_key: string; media_type: AnswerFile["media_type"]; thumb_key: string | null };
-  type ExRow = Omit<Exploration, "sightingIds" | "files"> & {
-    exploration_links: { observation_id: string }[];
+  type ExRow = Omit<Exploration, "sightingIds" | "sightingLinks" | "files"> & {
+    exploration_links: { observation_id: string; caption: string | null; position: number | null }[];
     exploration_media: { position: number; caption: string; media: MediaRow | null }[] | null;
   };
   const question = shape(data as unknown as Row);
@@ -131,7 +133,13 @@ export async function getQuestion(id: string): Promise<{ question: Question; exp
       const ordered = [...(exploration_media ?? [])]
         .sort((a, b) => a.position - b.position)
         .flatMap((em) => (em.media ? [{ ...em.media, caption: em.caption }] : []));
-      return { ...e, sightingIds: exploration_links.map((l) => l.observation_id), files: (await viewUrls(ordered)) as AnswerFile[] };
+      const links = [...exploration_links].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+      return {
+        ...e,
+        sightingIds: links.map((l) => l.observation_id),
+        sightingLinks: links.map((l) => ({ id: l.observation_id, caption: l.caption })),
+        files: (await viewUrls(ordered)) as AnswerFile[],
+      };
     }),
   );
   // "Best so far" first, then the rest in the order they were added.

@@ -1,11 +1,9 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { SightingChooser } from "@/components/sighting-chooser";
 import { AnswerFilesInput, filesBusy, type AnswerFileItem } from "@/components/answer-files-input";
 import { Button, Label } from "@/components/ui";
 import { CONFIDENCE, type Confidence } from "@/lib/curiosity-topics";
-import type { DaySighting } from "@/lib/journal";
 import { saveExploration, type FormState } from "./actions";
 
 export type ExplorationInitial = {
@@ -13,11 +11,10 @@ export type ExplorationInitial = {
   body: string;
   sources: string;
   confidence: Confidence;
-  sightings: DaySighting[];
   files: AnswerFileItem[];
 };
 
-const EMPTY: ExplorationInitial = { body: "", sources: "", confidence: "hunch", sightings: [], files: [] };
+const EMPTY: ExplorationInitial = { body: "", sources: "", confidence: "hunch", files: [] };
 
 /** Add what you found (or edit your own exploration). */
 export function ExplorationForm({
@@ -32,7 +29,6 @@ export function ExplorationForm({
   const [body, setBody] = useState(initial.body);
   const [sources, setSources] = useState(initial.sources);
   const [confidence, setConfidence] = useState<Confidence>(initial.confidence);
-  const [sightings, setSightings] = useState<DaySighting[]>(initial.sightings);
   const [files, setFiles] = useState<AnswerFileItem[]>(initial.files);
   const [showMissing, setShowMissing] = useState(false);
   const [recBusy, setRecBusy] = useState(false);
@@ -46,7 +42,6 @@ export function ExplorationForm({
         setBody("");
         setSources("");
         setConfidence("hunch");
-        setSightings([]);
         setFiles([]);
         setShowMissing(false);
         setFilesRound((r) => r + 1);
@@ -62,9 +57,9 @@ export function ExplorationForm({
     body,
     sources,
     confidence,
-    sightingIds: sightings.map((s) => s.id),
+    sightings: files.filter((f) => f.kind === "sighting" && f.sighting).map((f) => ({ id: f.sighting!.id, caption: f.caption })),
     files: files
-      .filter((f) => f.status === "done")
+      .filter((f) => f.status === "done" && f.kind !== "sighting")
       .map((f) => ({ mediaId: f.mediaId, key: f.key, kind: f.kind, mime: f.mime, size: f.size, flagged: f.flagged, thumbKey: f.thumbKey, caption: f.caption })),
   };
   return (
@@ -123,14 +118,7 @@ export function ExplorationForm({
           className="w-full rounded-lg border border-line bg-paper p-3 text-sm outline-none focus:border-forest-600 focus:ring-2 focus:ring-forest-100"
         />
       </div>
-      <div>
-        <p className="mb-1.5 text-sm font-medium">
-          Sightings that show this <span className="font-normal text-muted">(optional)</span>
-        </p>
-        <SightingChooser value={sightings} onChange={setSightings} placeholder="Find a sighting that shows it" />
-        <p className="mt-1 text-xs text-muted">Already a sighting? Attach it here instead of uploading the video again.</p>
-      </div>
-      {showMissing && missingCaption && <p className="text-sm text-red-700">Say what each photo, video or sound shows.</p>}
+      {showMissing && missingCaption && <p className="text-sm text-red-700">Say what each photo, video, sound or sighting shows.</p>}
       {state.error && <p className="text-sm text-red-700">{state.error}</p>}
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={pending || uploading || !body.trim()}>

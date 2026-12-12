@@ -8,6 +8,7 @@ import { deleteExploration, pinExploration } from "./actions";
 import { ExplorationForm } from "./exploration-form";
 import { ReportButton } from "@/components/report-button";
 import { Gallery } from "@/app/(app)/observations/[id]/gallery";
+import { DELETE_BUTTON, EDIT_BUTTON } from "@/lib/action-styles";
 
 export type ExplorationView = {
   id: string;
@@ -21,7 +22,7 @@ export type ExplorationView = {
   canDelete: boolean;
   pinned: boolean; // "Best so far"
   canPin: boolean; // researchers and the admin
-  evidence: DaySighting[];
+  evidence: (DaySighting & { caption: string | null })[]; // sightings attached, each with what it shows
   /** Photos, videos and sound, each with what it shows. */
   files: { id: string; file_key: string; media_type: "photo" | "video" | "audio"; url: string | null; thumb: string | null; caption: string }[];
   author: string; // for the "© Vansakhi · name" mark
@@ -46,8 +47,8 @@ export function ExplorationItem({ questionId, e }: { questionId: string; e: Expl
             body: e.body,
             sources: e.sources ?? "",
             confidence: e.confidence,
-            sightings: e.evidence,
-            files: e.files.map((f) => ({
+            files: [
+              ...e.files.map((f) => ({
               id: f.id,
               mediaId: f.id,
               kind: f.media_type,
@@ -59,6 +60,19 @@ export function ExplorationItem({ questionId, e }: { questionId: string; e: Expl
               mime: "",
               size: 0,
             })),
+              ...e.evidence.map((s) => ({
+                id: `sighting-${s.id}`,
+                kind: "sighting" as const,
+                sighting: s,
+                name: s.title,
+                previewUrl: s.thumb ?? "",
+                status: "done" as const,
+                progress: 100,
+                caption: s.caption ?? "",
+                mime: "",
+                size: 0,
+              })),
+            ],
           }}
           onDone={() => setEditing(false)}
         />
@@ -71,10 +85,35 @@ export function ExplorationItem({ questionId, e }: { questionId: string; e: Expl
     .filter(Boolean);
   return (
     <article className={`rounded-xl border bg-paper p-4 sm:p-5 ${e.pinned ? "border-forest-600 ring-1 ring-forest-600" : "border-line"}`}>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        {e.pinned && <span className="specimen-tag bg-forest-700 text-white">★ Best so far</span>}
-        <span className={`specimen-tag ${CONF_LOOK[e.confidence]}`}>{confidenceLabel(e.confidence)}</span>
-        <span className="text-sm text-muted">{e.byLine}</span>
+      <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+          {e.pinned && <span className="specimen-tag bg-forest-700 text-white">★ Best so far</span>}
+          <span className={`specimen-tag ${CONF_LOOK[e.confidence]}`}>{confidenceLabel(e.confidence)}</span>
+          <span className="text-sm text-muted">{e.byLine}</span>
+        </div>
+        {(e.canEdit || e.canDelete) && (
+          <div className="flex shrink-0 items-center gap-2">
+            {e.canEdit && (
+              <button type="button" onClick={() => setEditing(true)} className={EDIT_BUTTON}>
+                <span aria-hidden className="mr-1">✎</span>Edit answer
+              </button>
+            )}
+            {e.canDelete && (
+              <form
+                action={deleteExploration}
+                onSubmit={(ev) => {
+                  if (!confirm("Delete this answer? This can't be undone.")) ev.preventDefault();
+                }}
+              >
+                <input type="hidden" name="id" value={e.id} />
+                <input type="hidden" name="questionId" value={questionId} />
+                <button type="submit" className={DELETE_BUTTON}>
+                  Delete answer
+                </button>
+              </form>
+            )}
+          </div>
+        )}
       </div>
       {e.adminEdited && <p className="mt-1 text-xs text-muted">Edited by the admin, {e.adminEdited}</p>}
       <div className="mt-3 whitespace-pre-line font-serif text-[17px] leading-relaxed">{e.body}</div>
@@ -114,6 +153,7 @@ export function ExplorationItem({ questionId, e }: { questionId: string; e: Expl
                       {s.by ? `${s.by}'s sighting` : "Your sighting"} · {s.when}
                     </span>
                   </span>
+                  {s.caption && <span className="block border-t border-line px-2 py-1.5 text-sm leading-snug">{s.caption}</span>}
                 </Link>
               </li>
             ))}
@@ -143,36 +183,15 @@ export function ExplorationItem({ questionId, e }: { questionId: string; e: Expl
           <ReportButton targetType="exploration" targetId={e.id} />
         </div>
       )}
-      {(e.canEdit || e.canDelete || e.canPin) && (
-        <div className="mt-4 flex flex-wrap gap-4 border-t border-line pt-3 text-sm">
-          {e.canPin && (
-            <form action={pinExploration}>
-              <input type="hidden" name="questionId" value={questionId} />
-              <input type="hidden" name="id" value={e.pinned ? "" : e.id} />
-              <button type="submit" className="font-medium text-forest-700 hover:underline">
-                {e.pinned ? "Unpin" : "★ Pin as best so far"}
-              </button>
-            </form>
-          )}
-          {e.canEdit && (
-            <button type="button" onClick={() => setEditing(true)} className="font-medium text-forest-700 hover:underline">
-              Edit
+      {e.canPin && (
+        <div className="mt-4 border-t border-line pt-3 text-sm">
+          <form action={pinExploration}>
+            <input type="hidden" name="questionId" value={questionId} />
+            <input type="hidden" name="id" value={e.pinned ? "" : e.id} />
+            <button type="submit" className="font-medium text-forest-700 hover:underline">
+              {e.pinned ? "Unpin" : "★ Pin as best so far"}
             </button>
-          )}
-          {e.canDelete && (
-            <form
-              action={deleteExploration}
-              onSubmit={(ev) => {
-                if (!confirm("Delete this exploration? This can't be undone.")) ev.preventDefault();
-              }}
-            >
-              <input type="hidden" name="id" value={e.id} />
-              <input type="hidden" name="questionId" value={questionId} />
-              <button type="submit" className="text-red-700 hover:underline">
-                Delete
-              </button>
-            </form>
-          )}
+          </form>
         </div>
       )}
     </article>

@@ -1,5 +1,5 @@
 -- Vansakhi: the whole database in one go, for a NEW, EMPTY Supabase project (the test environment).
--- Made from supabase/migrations/0001_init.sql to 0027_answer_media.sql by scripts/build-test-db.mjs. Do not edit by hand.
+-- Made from supabase/migrations/0001_init.sql to 0028_answer_sighting_captions.sql by scripts/build-test-db.mjs. Do not edit by hand.
 -- Supabase -> SQL Editor -> New query -> paste all of this -> Run. Never run it on the real project.
 
 -- =====================================================================
@@ -1759,3 +1759,19 @@ create policy "read visible media" on public.media
 -- Newer Supabase projects don't give signed-in users access to new tables by themselves.
 grant select, insert, update, delete on public.exploration_media to authenticated;
 grant all on public.exploration_media to service_role;
+
+-- =====================================================================
+-- 0028_answer_sighting_captions.sql
+-- =====================================================================
+-- "What does it show?" for each sighting attached to a Curiosity answer, and the order they were added.
+-- Older links have no caption yet (shown without one until the answer is edited). Safe to run again.
+alter table public.exploration_links add column if not exists caption text;
+alter table public.exploration_links add column if not exists position int not null default 0;
+
+alter table public.exploration_links drop constraint if exists exploration_links_caption_len;
+alter table public.exploration_links add constraint exploration_links_caption_len
+  check (caption is null or char_length(btrim(caption)) between 1 and 300);
+
+-- The table already gives signed-in users access (0013); repeated here so this file stands on its own.
+grant select, insert, update, delete on public.exploration_links to authenticated;
+grant all on public.exploration_links to service_role;

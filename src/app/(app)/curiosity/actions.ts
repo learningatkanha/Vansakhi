@@ -114,7 +114,7 @@ export async function saveExploration(_prev: FormState, formData: FormData): Pro
     body?: string;
     sources?: string;
     confidence?: string;
-    sightingIds?: string[];
+    sightings?: { id?: string; caption?: string }[];
     files?: AnswerFileInput[];
   };
   try {
@@ -130,6 +130,13 @@ export async function saveExploration(_prev: FormState, formData: FormData): Pro
   const files = (Array.isArray(input.files) ? input.files : []).map((f) => ({ ...f, caption: text(f?.caption, 300) }));
   if (files.length > MAX_FILES) return { error: `Up to ${MAX_FILES} photos, videos and sounds on one answer.` };
   if (files.some((f) => !f.caption)) return { error: "Say what each photo, video or sound shows." };
+  // Sightings attached as evidence: each says what it shows too.
+  const seen = new Set<string>();
+  const sightings = (Array.isArray(input.sightings) ? input.sightings : [])
+    .filter((s) => typeof s?.id === "string" && UUID.test(s.id) && !seen.has(s.id) && Boolean(seen.add(s.id)))
+    .map((s) => ({ id: s.id as string, caption: text(s.caption, 300) }));
+  if (sightings.length > 50) return { error: "Up to 50 sightings on one answer." };
+  if (sightings.some((s) => !s.caption)) return { error: "Say what each sighting shows." };
   for (const f of files) {
     const saved = typeof f.mediaId === "string" && UUID.test(f.mediaId);
     const fresh = typeof f.key === "string" && f.key.startsWith(`${member.id}/`) && !/[^\w/.-]/.test(f.key);
@@ -165,9 +172,16 @@ export async function saveExploration(_prev: FormState, formData: FormData): Pro
     }
     id = data.id as string;
   }
-  const sightingIds = ids(input.sightingIds, 50);
   await supabase.from("exploration_links").delete().eq("exploration_id", id);
-  if (sightingIds.length) await supabase.from("exploration_links").insert(sightingIds.map((s) => ({ exploration_id: id!, observation_id: s })));
+  if (sightings.length) {
+    const { error } = await supabase
+      .from("exploration_links")
+      .insert(sightings.map((s, i) => ({ exploration_id: id!, observation_id: s.id, caption: s.caption, position: i })));
+    if (error) {
+      console.error("answer sightings:", error.message);
+      return { error: "Your words were saved, but the sightings could not be attached. Has database update 0028 been run in Supabase?" };
+    }
+  }
 
   // New uploads get a media row each; files already on the answer keep theirs. Then the list is written afresh,
   // in the order shown, with each file's caption.

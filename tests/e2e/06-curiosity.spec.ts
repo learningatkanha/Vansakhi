@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { RUN, signIn, switchTo } from "./helpers";
+import { RUN, addSighting, signIn, switchTo } from "./helpers";
 
 test.describe("Curiosity", () => {
   test("a question tags itself, can be filtered by topic, explored and pinned", async ({ page }, info) => {
@@ -22,13 +22,24 @@ test.describe("Curiosity", () => {
 
     // A researcher explores it and pins the exploration as "Best so far".
     await switchTo(page, "researcher");
+    const evidence = `E2E mound ${RUN} ${info.project.name}`;
+    await addSighting(page, evidence);
     await page.goto(url);
     // Answers can carry photos, videos and sound (uploads aren't tested here: no file storage in the test run).
     await expect(page.getByRole("button", { name: /Add photo, video or sound/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /Record/ })).toBeVisible();
     await page.getByLabel("What did you find, or what do you think?").fill(`They eat the termites: a big part of their diet. ${RUN}`);
+    // An existing sighting goes in the same list as videos, and must say what it shows.
+    await page.getByRole("button", { name: /Attach a sighting/ }).click();
+    await page.getByPlaceholder("Find the sighting: a name or a place").fill(evidence);
+    await page.getByRole("button", { name: new RegExp(evidence) }).click();
+    await page.getByRole("button", { name: "Add your exploration" }).click();
+    await expect(page.getByText("Say what this shows")).toBeVisible();
+    await page.getByLabel("What does sighting 1 show?").fill(`Claw marks on the mound ${RUN}`);
     await page.getByRole("button", { name: "Add your exploration" }).click();
     await expect(page.getByText(`They eat the termites: a big part of their diet. ${RUN}`)).toBeVisible();
+    await expect(page.getByText(`Claw marks on the mound ${RUN}`)).toBeVisible();
+    await expect(page.getByRole("button", { name: /Edit answer/ })).toBeVisible();
     await page.getByRole("button", { name: "★ Pin as best so far" }).click();
     await expect(page.getByText("★ Best so far")).toBeVisible();
   });
