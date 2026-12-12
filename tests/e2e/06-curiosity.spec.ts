@@ -23,6 +23,9 @@ test.describe("Curiosity", () => {
     // A researcher explores it and pins the exploration as "Best so far".
     await switchTo(page, "researcher");
     await page.goto(url);
+    // Answers can carry photos, videos and sound (uploads aren't tested here: no file storage in the test run).
+    await expect(page.getByRole("button", { name: /Add photo, video or sound/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Record/ })).toBeVisible();
     await page.getByLabel("What did you find, or what do you think?").fill(`They eat the termites: a big part of their diet. ${RUN}`);
     await page.getByRole("button", { name: "Add your exploration" }).click();
     await expect(page.getByText(`They eat the termites: a big part of their diet. ${RUN}`)).toBeVisible();

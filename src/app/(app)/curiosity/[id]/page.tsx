@@ -124,6 +124,8 @@ export default async function QuestionPage({ params }: PageProps<"/curiosity/[id
                 pinned: e.id === q.pinned_exploration_id,
                 canPin: reviewer,
                 evidence: e.sightingIds.flatMap((s) => (byId.get(s) ? [asDay(byId.get(s)!, member.id)] : [])),
+                files: e.files.map((f) => ({ id: f.id, file_key: f.file_key, media_type: f.media_type, url: f.url, thumb: f.thumb, caption: f.caption })),
+                author: e.author?.name ?? "",
               }}
             />
           ))}

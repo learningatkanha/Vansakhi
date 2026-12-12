@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-type Item = { file_key: string; media_type: string; url: string | null };
+type Item = { file_key: string; media_type: string; url: string | null; thumb?: string | null; caption?: string };
 
 /** `credit`: whose photo it is, shown as a small "© Vansakhi · name" mark on photos. */
 export function Gallery({ items, title, credit }: { items: Item[]; title: string; credit?: string }) {
@@ -66,10 +66,17 @@ export function Gallery({ items, title, credit }: { items: Item[]; title: string
     <div>
       <div className="relative overflow-hidden rounded-xl bg-black" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         {current.media_type === "video" ? (
-          <video key={current.file_key} src={current.url ?? undefined} controls className="aspect-[4/3] w-full object-contain" />
+          <video key={current.file_key} src={current.url ?? undefined} controls preload="metadata" className="aspect-[4/3] w-full object-contain" />
         ) : (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={current.file_key} src={current.url ?? undefined} alt={title} className="aspect-[4/3] w-full object-contain" />
+          // The small preview shows at once; the full photo draws over it as it arrives.
+          <div key={current.file_key} className="relative aspect-[4/3] w-full">
+            {current.thumb && current.thumb !== current.url && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={current.thumb} alt="" aria-hidden className="absolute inset-0 h-full w-full object-contain" />
+            )}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={current.url ?? undefined} alt={title} decoding="async" className="absolute inset-0 h-full w-full object-contain" />
+          </div>
         )}
         {current.media_type !== "video" && credit && (
           <span className="pointer-events-none absolute bottom-2 right-3 select-none text-xs text-white/80 [text-shadow:0_1px_2px_rgba(0,0,0,0.8)]">
@@ -90,6 +97,7 @@ export function Gallery({ items, title, credit }: { items: Item[]; title: string
           </>
         )}
       </div>
+      {current.caption && <p className="mt-2 text-sm leading-snug">{current.caption}</p>}
       {count > 1 && (
         <div className="mt-3 flex gap-2 overflow-x-auto">
           {items.map((m, i) => (
@@ -104,13 +112,11 @@ export function Gallery({ items, title, credit }: { items: Item[]; title: string
               className={`relative h-16 w-20 shrink-0 overflow-hidden rounded-lg border-2 ${i === index ? "border-forest-600" : "border-transparent"}`}
             >
               {m.media_type === "video" ? (
-                <>
-                  <video src={`${m.url}#t=0.5`} muted preload="metadata" className="h-full w-full object-cover" />
-                  <span className="absolute inset-0 flex items-center justify-center text-white">▶</span>
-                </>
+                // A plain tile: loading every video just to show a frame made the page slow.
+                <span className="flex h-full w-full items-center justify-center bg-forest-800 text-lg text-white">▶</span>
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={m.url ?? undefined} alt="" className="h-full w-full object-cover" />
+                <img src={m.thumb ?? m.url ?? undefined} alt="" loading="lazy" className="h-full w-full object-cover" />
               )}
             </button>
           ))}

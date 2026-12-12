@@ -12,6 +12,20 @@ const ids = (v: unknown) => [...new Set((Array.isArray(v) ? v : []).filter((s): 
 
 export type FormState = { error?: string; done?: boolean };
 
+/** A photo, video or sound on an answer: already saved (mediaId) or just uploaded (key), with what it shows. */
+export type AnswerFileInput = {
+  mediaId?: string;
+  key?: string;
+  kind?: string;
+  mime?: string;
+  size?: number;
+  flagged?: boolean;
+  thumbKey?: string;
+  caption?: string;
+};
+const FILE_KINDS = ["photo", "video", "audio"] as const;
+const MAX_FILES = 10;
+
 /** Ask a question (or edit your own): the question, more detail, topics, and the sightings that raised it. */
 export async function saveQuestion(_prev: FormState, formData: FormData): Promise<FormState> {
   const member = await getCurrentMember();
@@ -93,7 +107,15 @@ export async function deleteQuestion(formData: FormData) {
 /** Add what you found (or edit your own): words, optional sources, how solid it is, and evidence sightings. */
 export async function saveExploration(_prev: FormState, formData: FormData): Promise<FormState> {
   const member = await getCurrentMember();
-  let input: { id?: string; questionId?: string; body?: string; sources?: string; confidence?: string; sightingIds?: string[] };
+  let input: {
+    id?: string;
+    questionId?: string;
+    body?: string;
+    sources?: string;
+    confidence?: string;
+    sightingIds?: string[];
+    files?: AnswerFileInput[];
+  };
   try {
     input = JSON.parse(String(formData.get("input") ?? ""));
   } catch {
@@ -102,6 +124,17 @@ export async function saveExploration(_prev: FormState, formData: FormData): Pro
   if (!input.questionId || !UUID.test(input.questionId)) return { error: "Missing question." };
   const body = text(input.body, 20000);
   if (!body) return { error: "Write what you found or think." };
+
+  // Every photo, video and sound must say what it shows: a file without that is no use to the reader.
+  const files = (Array.isArray(input.files) ? input.files : []).map((f) => ({ ...f, caption: text(f?.caption, 300) }));
+  if (files.length > MAX_FILES) return { error: `Up to ${MAX_FILES} photos, videos and sounds on one answer.` };
+  if (files.some((f) => !f.caption)) return { error: "Say what each photo, video or sound shows." };
+  for (const f of files) {
+    const saved = typeof f.mediaId === "string" && UUID.test(f.mediaId);
+    const fresh = typeof f.key === "string" && f.key.startsWith(`${member.id}/`) && !/[^\w/.-]/.test(f.key);
+    if (!saved && !fresh) return { error: "One of the files is not yours, or didn't finish uploading." };
+    if (!saved && !FILE_KINDS.includes(f.kind as (typeof FILE_KINDS)[number])) return { error: "Only photos, videos and sound can be added." };
+  }
   const confidence = isConfidence(input.confidence) ? input.confidence : "hunch";
   const row = { body, sources: text(input.sources, 5000) || null, confidence, updated_at: new Date().toISOString() };
   const supabase = await createClient();
@@ -134,6 +167,48 @@ export async function saveExploration(_prev: FormState, formData: FormData): Pro
   const sightingIds = ids(input.sightingIds);
   await supabase.from("exploration_links").delete().eq("exploration_id", id);
   if (sightingIds.length) await supabase.from("exploration_links").insert(sightingIds.map((s) => ({ exploration_id: id!, observation_id: s })));
+
+  // New uploads get a media row each; files already on the answer keep theirs. Then the list is written afresh,
+  // in the order shown, with each file's caption.
+  const fresh = files.filter((f) => !f.mediaId && f.key);
+  const idByKey = new Map<string, string>();
+  if (fresh.length) {
+    const { data: rows, error } = await supabase
+      .from("media")
+      .insert(
+        fresh.map((f) => ({
+          owner_id: member.id,
+          file_key: f.key!,
+          media_type: f.kind,
+          mime_type: text(f.mime, 100) || null,
+          size_bytes: Number(f.size) || null,
+          flagged_at: f.flagged === true ? new Date().toISOString() : null,
+          thumb_key: f.thumbKey === `${f.key}.thumb.jpg` ? f.thumbKey : null,
+        })),
+      )
+      .select("id, file_key");
+    if (error || !rows) {
+      console.error("answer media:", error?.message);
+      return { error: "Your words were saved, but the files could not be attached. Edit the answer and add them again." };
+    }
+    for (const r of rows) idByKey.set(r.file_key, r.id);
+  }
+  const { error: clearError } = await supabase.from("exploration_media").delete().eq("exploration_id", id);
+  if (clearError && files.length) {
+    console.error("clear answer media:", clearError.message);
+    return { error: "Your words were saved, but the files could not be attached. Has database update 0027 been run in Supabase?" };
+  }
+  const mediaRows = files.flatMap((f, i) => {
+    const mediaId = f.mediaId ?? (f.key ? idByKey.get(f.key) : undefined);
+    return mediaId ? [{ exploration_id: id!, media_id: mediaId, position: i, caption: f.caption }] : [];
+  });
+  if (mediaRows.length) {
+    const { error } = await supabase.from("exploration_media").insert(mediaRows);
+    if (error) {
+      console.error("attach answer media:", error.message);
+      return { error: "Your words were saved, but the files could not be attached. Edit the answer and add them again." };
+    }
+  }
   revalidatePath(`/curiosity/${input.questionId}`);
   revalidatePath("/curiosity");
   return { done: true };

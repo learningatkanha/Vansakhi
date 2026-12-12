@@ -2,14 +2,22 @@
 
 import { useActionState, useState } from "react";
 import { SightingChooser } from "@/components/sighting-chooser";
+import { AnswerFilesInput, filesBusy, type AnswerFileItem } from "@/components/answer-files-input";
 import { Button, Label } from "@/components/ui";
 import { CONFIDENCE, type Confidence } from "@/lib/curiosity-topics";
 import type { DaySighting } from "@/lib/journal";
 import { saveExploration, type FormState } from "./actions";
 
-export type ExplorationInitial = { id?: string; body: string; sources: string; confidence: Confidence; sightings: DaySighting[] };
+export type ExplorationInitial = {
+  id?: string;
+  body: string;
+  sources: string;
+  confidence: Confidence;
+  sightings: DaySighting[];
+  files: AnswerFileItem[];
+};
 
-const EMPTY: ExplorationInitial = { body: "", sources: "", confidence: "hunch", sightings: [] };
+const EMPTY: ExplorationInitial = { body: "", sources: "", confidence: "hunch", sightings: [], files: [] };
 
 /** Add what you found (or edit your own exploration). */
 export function ExplorationForm({
@@ -25,6 +33,12 @@ export function ExplorationForm({
   const [sources, setSources] = useState(initial.sources);
   const [confidence, setConfidence] = useState<Confidence>(initial.confidence);
   const [sightings, setSightings] = useState<DaySighting[]>(initial.sightings);
+  const [files, setFiles] = useState<AnswerFileItem[]>(initial.files);
+  const [showMissing, setShowMissing] = useState(false);
+  const [recBusy, setRecBusy] = useState(false);
+  const [filesRound, setFilesRound] = useState(0); // a fresh file list after posting a new answer
+  const uploading = filesBusy(files) || recBusy;
+  const missingCaption = files.some((f) => !f.caption.trim());
   const [state, action, pending] = useActionState<FormState, FormData>(async (prev, fd) => {
     const result = await saveExploration(prev, fd);
     if (result.done) {
@@ -33,15 +47,38 @@ export function ExplorationForm({
         setSources("");
         setConfidence("hunch");
         setSightings([]);
+        setFiles([]);
+        setShowMissing(false);
+        setFilesRound((r) => r + 1);
       }
       onDone?.();
     }
     return result;
   }, {});
 
-  const input = { id: initial.id, questionId, body, sources, confidence, sightingIds: sightings.map((s) => s.id) };
+  const input = {
+    id: initial.id,
+    questionId,
+    body,
+    sources,
+    confidence,
+    sightingIds: sightings.map((s) => s.id),
+    files: files
+      .filter((f) => f.status === "done")
+      .map((f) => ({ mediaId: f.mediaId, key: f.key, kind: f.kind, mime: f.mime, size: f.size, flagged: f.flagged, thumbKey: f.thumbKey, caption: f.caption })),
+  };
   return (
-    <form action={action} className="space-y-5">
+    <form
+      action={action}
+      onSubmit={(e) => {
+        // Every file must say what it shows: stop here and mark the empty ones.
+        if (missingCaption) {
+          e.preventDefault();
+          setShowMissing(true);
+        }
+      }}
+      className="space-y-5"
+    >
       <input type="hidden" name="input" value={JSON.stringify(input)} />
       <div>
         <Label htmlFor={`body-${initial.id ?? "new"}`}>What did you find, or what do you think?</Label>
@@ -74,6 +111,7 @@ export function ExplorationForm({
           })}
         </div>
       </fieldset>
+      <AnswerFilesInput key={filesRound} initial={initial.files} onChange={setFiles} showMissing={showMissing} onBusy={setRecBusy} />
       <div>
         <Label htmlFor={`sources-${initial.id ?? "new"}`}>Sources (optional)</Label>
         <textarea
@@ -89,10 +127,11 @@ export function ExplorationForm({
         <p className="mb-1.5 text-sm font-medium">Sightings as evidence (optional)</p>
         <SightingChooser value={sightings} onChange={setSightings} placeholder="Saw the same thing? Find that sighting" />
       </div>
+      {showMissing && missingCaption && <p className="text-sm text-red-700">Say what each photo, video or sound shows.</p>}
       {state.error && <p className="text-sm text-red-700">{state.error}</p>}
       <div className="flex items-center gap-3">
-        <Button type="submit" disabled={pending || !body.trim()}>
-          {pending ? "Saving…" : initial.id ? "Save changes" : "Add your exploration"}
+        <Button type="submit" disabled={pending || uploading || !body.trim()}>
+          {pending ? "Saving…" : uploading ? "Waiting for uploads…" : initial.id ? "Save changes" : "Add your exploration"}
         </Button>
         {initial.id && onDone && (
           <button type="button" onClick={onDone} className="text-sm text-muted hover:underline">

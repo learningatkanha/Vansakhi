@@ -48,15 +48,18 @@ const dateLabel = (d: string) =>
 export default async function ObservationPage({ params, searchParams }: PageProps<"/observations/[id]">) {
   const { id } = await params;
   const { saved, links } = await searchParams;
-  const [member, obs] = await Promise.all([getCurrentMember(), getObservation(id)]);
-  if (!obs) notFound();
-  const [entries, myEntries, suggestions, creations, questions] = await Promise.all([
-    entriesForSighting(obs.id),
-    myRecentEntries(member.id),
-    suggestionsFor(obs.id),
-    creationsForSighting(obs.id),
-    questionsForSighting(obs.id),
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  // Everything at once, rather than the sighting first and the rest after it.
+  const [member, obs, entries, myEntries, suggestions, creations, questions] = await Promise.all([
+    getCurrentMember(),
+    getObservation(id),
+    entriesForSighting(id),
+    getCurrentMember().then((m) => myRecentEntries(m.id)),
+    suggestionsFor(id),
+    creationsForSighting(id),
+    questionsForSighting(id),
   ]);
+  if (!obs) notFound();
   const linkable = myEntries.filter((e) => !entries.some((x) => x.id === e.id));
   const writeHref = `/journal/new?obs=${obs.id}`;
 

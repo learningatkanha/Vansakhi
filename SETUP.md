@@ -154,6 +154,8 @@ and **Run**, before the new version of the app goes live. Run each file once, in
   and smell for fungi. Run it in the real project **and** the test project. Safe to run again.
 - `0026_season.sql` (season): keeps a sighting's season when someone changes it from the one worked out from the
   date. Run it in the real project **and** the test project. Safe to run again.
+- `0027_answer_media.sql` (files on answers): photos, videos and sound on Curiosity answers, each with what it shows.
+  Run it in the real project **and** the test project **before** pushing the code that uses it. Safe to run again.
 
 ## Later phases
 

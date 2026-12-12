@@ -7,6 +7,7 @@ import type { DaySighting } from "@/lib/journal";
 import { deleteExploration, pinExploration } from "./actions";
 import { ExplorationForm } from "./exploration-form";
 import { ReportButton } from "@/components/report-button";
+import { Gallery } from "@/app/(app)/observations/[id]/gallery";
 
 export type ExplorationView = {
   id: string;
@@ -21,6 +22,9 @@ export type ExplorationView = {
   pinned: boolean; // "Best so far"
   canPin: boolean; // researchers and the admin
   evidence: DaySighting[];
+  /** Photos, videos and sound, each with what it shows. */
+  files: { id: string; file_key: string; media_type: "photo" | "video" | "audio"; url: string | null; thumb: string | null; caption: string }[];
+  author: string; // for the "© Vansakhi · name" mark
 };
 
 const CONF_LOOK: Record<Confidence, string> = {
@@ -43,6 +47,18 @@ export function ExplorationItem({ questionId, e }: { questionId: string; e: Expl
             sources: e.sources ?? "",
             confidence: e.confidence,
             sightings: e.evidence,
+            files: e.files.map((f) => ({
+              id: f.id,
+              mediaId: f.id,
+              kind: f.media_type,
+              name: f.file_key.split("/").pop() ?? "file",
+              previewUrl: (f.media_type === "photo" ? f.thumb : null) ?? f.url ?? "",
+              status: "done" as const,
+              progress: 100,
+              caption: f.caption,
+              mime: "",
+              size: 0,
+            })),
           }}
           onDone={() => setEditing(false)}
         />
@@ -62,6 +78,23 @@ export function ExplorationItem({ questionId, e }: { questionId: string; e: Expl
       </div>
       {e.adminEdited && <p className="mt-1 text-xs text-muted">Edited by the admin, {e.adminEdited}</p>}
       <div className="mt-3 whitespace-pre-line font-serif text-[17px] leading-relaxed">{e.body}</div>
+      {e.files.some((f) => f.media_type !== "audio") && (
+        <div className="mt-4">
+          <Gallery items={e.files.filter((f) => f.media_type !== "audio")} title={e.body.slice(0, 80)} credit={e.author} />
+        </div>
+      )}
+      {e.files.some((f) => f.media_type === "audio") && (
+        <ul className="mt-3 space-y-2">
+          {e.files
+            .filter((f) => f.media_type === "audio")
+            .map((f) => (
+              <li key={f.id} className="rounded-lg border border-line p-2">
+                <audio controls preload="none" src={f.url ?? undefined} className="h-10 w-full" aria-label={f.caption} />
+                <p className="mt-1 px-1 text-sm">{f.caption}</p>
+              </li>
+            ))}
+        </ul>
+      )}
       {sources.length > 0 && (
         <div className="mt-3 text-sm">
           <p className="font-medium">Sources</p>
