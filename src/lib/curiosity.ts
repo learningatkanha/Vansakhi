@@ -149,22 +149,51 @@ export async function getQuestion(id: string): Promise<{ question: Question; exp
 }
 
 /** Questions a sighting raised (for the sighting page). */
-export async function questionsForSighting(observationId: string): Promise<Question[]> {
+/** How a sighting is part of a curiosity: attached to the question, and/or evidence in answers (whose). */
+export type SightingRole = { attached: boolean; answers: { id: string; author: string | null; authorId: string }[] };
+
+/**
+ * The curiosities a sighting is part of, newest first: ones it was attached to, and ones where it is evidence
+ * in an answer, so a sighting always leads to every question it helps with.
+ */
+export async function questionsForSighting(observationId: string): Promise<(Question & { role: SightingRole })[]> {
   const supabase = await createClient();
-  const { data: links } = await supabase.from("question_links").select("question_id").eq("observation_id", observationId);
-  const ids = (links ?? []).map((l: { question_id: string }) => l.question_id);
-  if (!ids.length) return [];
-  const { data } = await supabase.from("questions").select(FIELDS).in("id", ids).order("created_at", { ascending: false });
-  return ((data ?? []) as unknown as Row[]).map(shape);
+  const [{ data: links }, { data: evidence }] = await Promise.all([
+    supabase.from("question_links").select("question_id").eq("observation_id", observationId),
+    supabase
+      .from("exploration_links")
+      .select("exploration:exploration_id (id, question_id, author_id, author:author_id (name))")
+      .eq("observation_id", observationId),
+  ]);
+  type Ev = { exploration: { id: string; question_id: string; author_id: string; author: { name: string | null } | null } | null };
+  const roles = new Map<string, SightingRole>();
+  const role = (q: string) => roles.get(q) ?? roles.set(q, { attached: false, answers: [] }).get(q)!;
+  for (const l of (links ?? []) as { question_id: string }[]) role(l.question_id).attached = true;
+  for (const e of (evidence ?? []) as unknown as Ev[]) {
+    if (e.exploration) role(e.exploration.question_id).answers.push({ id: e.exploration.id, author: e.exploration.author?.name ?? null, authorId: e.exploration.author_id });
+  }
+  if (!roles.size) return [];
+  const { data } = await supabase.from("questions").select(FIELDS).in("id", [...roles.keys()]).order("created_at", { ascending: false });
+  return ((data ?? []) as unknown as Row[]).map((r) => ({ ...shape(r), role: roles.get(r.id)! }));
 }
 
-/** For sighting cards: how many questions each sighting raised. */
+/** For sighting cards: how many curiosities each sighting is part of (attached, or evidence in an answer). */
 export async function questionCountsBySighting(observationIds: string[]): Promise<Map<string, number>> {
   const map = new Map<string, number>();
   if (!observationIds.length) return map;
+  const ids = observationIds.slice(0, 300);
   const supabase = await createClient();
-  const { data } = await supabase.from("question_links").select("observation_id").in("observation_id", observationIds.slice(0, 300));
-  for (const r of (data ?? []) as { observation_id: string }[]) map.set(r.observation_id, (map.get(r.observation_id) ?? 0) + 1);
+  const [{ data: links }, { data: evidence }] = await Promise.all([
+    supabase.from("question_links").select("observation_id, question_id").in("observation_id", ids),
+    supabase.from("exploration_links").select("observation_id, exploration:exploration_id (question_id)").in("observation_id", ids),
+  ]);
+  const seen = new Map<string, Set<string>>();
+  const add = (o: string, q: string) => (seen.get(o) ?? seen.set(o, new Set()).get(o)!).add(q);
+  for (const r of (links ?? []) as { observation_id: string; question_id: string }[]) add(r.observation_id, r.question_id);
+  for (const r of (evidence ?? []) as unknown as { observation_id: string; exploration: { question_id: string } | null }[]) {
+    if (r.exploration) add(r.observation_id, r.exploration.question_id);
+  }
+  for (const [o, qs] of seen) map.set(o, qs.size);
   return map;
 }
 

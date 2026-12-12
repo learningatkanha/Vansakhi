@@ -66,7 +66,16 @@ export default async function QuestionPage({ params }: PageProps<"/curiosity/[id
   // Sightings attached to answers, with all their photos, videos and sound, to show inside those answers.
   const [sightings, evidence] = await Promise.all([inspiringSightings([...new Set([...q.sightingIds, ...evidenceIds])]), getObservations(evidenceIds)]);
   const byId = new Map(sightings.map((s) => [s.id, s]));
-  const raisedBy = q.sightingIds.flatMap((s) => byId.get(s) ?? []);
+  // The top lists every sighting in this curiosity: attached ones first, then those used in answers (each once),
+  // with the answers that use it.
+  const inAnswers = new Map<string, { id: string; who: string }[]>();
+  for (const e of explorations) {
+    for (const sid of e.sightingIds) {
+      const who = e.author_id === member.id ? "your" : `${e.author?.name ?? "a teammate"}'s`;
+      inAnswers.set(sid, [...(inAnswers.get(sid) ?? []), { id: e.id, who }]);
+    }
+  }
+  const raisedBy = [...new Set([...q.sightingIds, ...evidenceIds])].flatMap((s) => byId.get(s) ?? []);
   const mine = q.asker_id === member.id;
   const admin = member.role === "admin";
   const reviewer = isReviewerRole(member.role);
@@ -126,6 +135,11 @@ export default async function QuestionPage({ params }: PageProps<"/curiosity/[id
                   </span>
                 </span>
               </Link>
+              {inAnswers.has(s.id) && (
+                <a href={`#answer-${inAnswers.get(s.id)![0].id}`} className="mt-1 inline-block text-xs text-forest-700 hover:underline">
+                  In {[...new Set(inAnswers.get(s.id)!.map((a) => a.who))].join(" and ")} answer{inAnswers.get(s.id)!.length > 1 ? "s" : ""} ↓
+                </a>
+              )}
             </li>
           ))}
         </ul>

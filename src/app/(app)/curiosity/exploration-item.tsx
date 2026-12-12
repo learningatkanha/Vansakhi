@@ -108,7 +108,7 @@ export function ExplorationItem({ questionId, e }: { questionId: string; e: Expl
     .map((s) => s.trim())
     .filter(Boolean);
   return (
-    <article className={`rounded-xl border bg-paper p-4 sm:p-5 ${e.pinned ? "border-forest-600 ring-1 ring-forest-600" : "border-line"}`}>
+    <article id={`answer-${e.id}`} className={`scroll-mt-24 rounded-xl border bg-paper p-4 sm:p-5 ${e.pinned ? "border-forest-600 ring-1 ring-forest-600" : "border-line"}`}>
       <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
           {e.pinned && <span className="specimen-tag bg-forest-700 text-white">★ Best so far</span>}

@@ -23,7 +23,7 @@ test.describe("Curiosity", () => {
     // A researcher explores it and pins the exploration as "Best so far".
     await switchTo(page, "researcher");
     const evidence = `E2E mound ${RUN} ${info.project.name}`;
-    await addSighting(page, evidence);
+    const evidenceUrl = await addSighting(page, evidence);
     await page.goto(url);
     // Answers can carry photos, videos and sound (uploads aren't tested here: no file storage in the test run).
     await expect(page.getByRole("button", { name: /Add photo, video or sound/ })).toBeVisible();
@@ -40,6 +40,13 @@ test.describe("Curiosity", () => {
     await expect(page.getByText(`They eat the termites: a big part of their diet. ${RUN}`)).toBeVisible();
     await expect(page.getByText(`Claw marks on the mound ${RUN}`)).toBeVisible();
     await expect(page.getByRole("button", { name: /Edit answer/ })).toBeVisible();
+    // Linked both ways: the top lists it with the answer that uses it, and the sighting leads back here.
+    await expect(page.getByRole("link", { name: "In your answer ↓" })).toBeVisible();
+    await page.goto(evidenceUrl);
+    await expect(page.getByText("Evidence in your answer")).toBeVisible();
+    await page.getByRole("link", { name: new RegExp("Why do sloth bears dig termite mounds") }).click();
+    await expect(page).toHaveURL(new RegExp(`${url}#answer-`));
+    await page.goto(url);
     await page.getByRole("button", { name: "★ Pin as best so far" }).click();
     await expect(page.getByText("★ Best so far")).toBeVisible();
   });

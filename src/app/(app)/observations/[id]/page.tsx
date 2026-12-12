@@ -329,19 +329,32 @@ export default async function ObservationPage({ params, searchParams }: PageProp
             </>
           ) : (
             <>
-              <h2 className="font-serif text-lg font-medium text-meadow-800">Questions it raised</h2>
+              <h2 className="font-serif text-lg font-medium text-meadow-800">In Curiosity</h2>
               <ul className="mt-2 space-y-2">
-                {questions.map((q) => (
-                  <li key={q.id}>
-                    <Link href={`/curiosity/${q.id}`} className="block rounded-md bg-paper px-3 py-2 hover:ring-1 hover:ring-meadow-600">
-                      <span className="block font-serif font-semibold">{q.question}</span>
-                      <span className="block text-xs text-muted">
-                        {statusLabel(q.status)}
-                        {q.explorationCount ? `, ${q.explorationCount} exploration${q.explorationCount > 1 ? "s" : ""}` : ""}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
+                {questions.map((q) => {
+                  const answer = q.role.answers[0];
+                  // Straight to the answer that uses it, when that's how it's part of the question.
+                  const href = !q.role.attached && answer ? `/curiosity/${q.id}#answer-${answer.id}` : `/curiosity/${q.id}`;
+                  const whose = (a: { author: string | null; authorId: string }) => (a.authorId === member.id ? "your" : `${a.author ?? "a teammate"}'s`);
+                  const how = [
+                    q.role.attached ? "Attached to this question" : null,
+                    q.role.answers.length ? `Evidence in ${[...new Set(q.role.answers.map(whose))].join(" and ")} answer${q.role.answers.length > 1 ? "s" : ""}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ");
+                  return (
+                    <li key={q.id}>
+                      <Link href={href} className="block rounded-md bg-paper px-3 py-2 hover:ring-1 hover:ring-meadow-600">
+                        <span className="block font-serif font-semibold">{q.question}</span>
+                        <span className="block text-xs text-meadow-800">{how}</span>
+                        <span className="block text-xs text-muted">
+                          {statusLabel(q.status)}
+                          {q.explorationCount ? `, ${q.explorationCount} exploration${q.explorationCount > 1 ? "s" : ""}` : ""}
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
             </>
           )}
