@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { AnswerFilesInput, filesBusy, type AnswerFileItem } from "@/components/answer-files-input";
+import { useLeaveWarning } from "@/components/use-leave-warning";
 import { Button, Label } from "@/components/ui";
 import { CONFIDENCE, type Confidence } from "@/lib/curiosity-topics";
 import { saveExploration, type FormState } from "./actions";
@@ -31,6 +32,8 @@ export function ExplorationForm({
   const [confidence, setConfidence] = useState<Confidence>(initial.confidence);
   const [files, setFiles] = useState<AnswerFileItem[]>(initial.files);
   const [showMissing, setShowMissing] = useState(false);
+  const [unsaved, setUnsaved] = useState(false);
+  useLeaveWarning(unsaved);
   const [recBusy, setRecBusy] = useState(false);
   const [filesRound, setFilesRound] = useState(0); // a fresh file list after posting a new answer
   const uploading = filesBusy(files) || recBusy;
@@ -38,6 +41,7 @@ export function ExplorationForm({
   const [state, action, pending] = useActionState<FormState, FormData>(async (prev, fd) => {
     const result = await saveExploration(prev, fd);
     if (result.done) {
+      setUnsaved(false);
       if (!initial.id) {
         setBody("");
         setSources("");
@@ -57,10 +61,13 @@ export function ExplorationForm({
     body,
     sources,
     confidence,
-    sightings: files.filter((f) => f.kind === "sighting" && f.sighting).map((f) => ({ id: f.sighting!.id, caption: f.caption })),
-    files: files
-      .filter((f) => f.status === "done" && f.kind !== "sighting")
-      .map((f) => ({ mediaId: f.mediaId, key: f.key, kind: f.kind, mime: f.mime, size: f.size, flagged: f.flagged, thumbKey: f.thumbKey, caption: f.caption })),
+    // `at`: where each sits in the list, so the posted answer shows them in the same order.
+    sightings: files.flatMap((f, at) => (f.kind === "sighting" && f.sighting ? [{ id: f.sighting.id, caption: f.caption, at }] : [])),
+    files: files.flatMap((f, at) =>
+      f.status === "done" && f.kind !== "sighting"
+        ? [{ mediaId: f.mediaId, key: f.key, kind: f.kind, mime: f.mime, size: f.size, flagged: f.flagged, thumbKey: f.thumbKey, caption: f.caption, at }]
+        : [],
+    ),
   };
   return (
     <form
@@ -72,8 +79,22 @@ export function ExplorationForm({
           setShowMissing(true);
         }
       }}
+      onInputCapture={() => setUnsaved(true)}
       className="space-y-5"
     >
+      {initial.id && (
+        // Save at the top too, so a long answer doesn't need scrolling to the end.
+        <div className="flex justify-end gap-3">
+          {onDone && (
+            <button type="button" onClick={onDone} className="text-sm text-muted hover:underline">
+              Cancel
+            </button>
+          )}
+          <Button type="submit" disabled={pending || uploading || !body.trim()} className="h-9 px-4">
+            {pending ? "Saving…" : "Save"}
+          </Button>
+        </div>
+      )}
       <input type="hidden" name="input" value={JSON.stringify(input)} />
       <div>
         <Label htmlFor={`body-${initial.id ?? "new"}`}>What did you find, or what do you think?</Label>
@@ -106,7 +127,16 @@ export function ExplorationForm({
           })}
         </div>
       </fieldset>
-      <AnswerFilesInput key={filesRound} initial={initial.files} onChange={setFiles} showMissing={showMissing} onBusy={setRecBusy} />
+      <AnswerFilesInput
+        key={filesRound}
+        initial={initial.files}
+        onChange={(f) => {
+          setFiles(f);
+          if (f.length !== files.length) setUnsaved(true);
+        }}
+        showMissing={showMissing}
+        onBusy={setRecBusy}
+      />
       <div>
         <Label htmlFor={`sources-${initial.id ?? "new"}`}>Sources (optional)</Label>
         <textarea

@@ -30,7 +30,9 @@ import {
   type Details,
 } from "@/lib/detail-fields";
 import { ChoiceSelect, MultiSelect } from "@/components/choice-fields";
-import { saveObservation, type ObservationInput, type SaveState } from "./actions";
+import { draftPreviews, saveObservation, type ObservationInput, type SaveState } from "./actions";
+import { useLeaveWarning } from "@/components/use-leave-warning";
+import { clearDraft, draftTime, loadDraft, saveDraft } from "@/lib/draft";
 
 /** "2026-11-14T07:42" in the browser's own time zone, for a datetime-local input. */
 function toLocalInput(d: Date) {
@@ -38,6 +40,26 @@ function toLocalInput(d: Date) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+
+/** What a new sighting's draft keeps on the device: everything typed or chosen, and files already uploaded. */
+type SightingDraft = {
+  species: SpeciesMatch | null;
+  speciesGuess: string;
+  ownName: string;
+  ownTouched: boolean;
+  kind: Kind | "";
+  kindTouched: boolean;
+  medicinal: boolean;
+  sure: boolean | null;
+  when: string;
+  place: PlaceMatch | null;
+  count: string;
+  notes: string;
+  details: Details;
+  heardOnly: boolean;
+  media: Omit<UploadItem, "id" | "previewUrl" | "status" | "progress" | "error" | "warning">[];
+  calls: { key: string; mime: string; size: number }[];
+};
 
 /** A saved sighting, for the edit page. */
 export type ObservationInitial = {
@@ -62,10 +84,12 @@ export function AddForm({
   initial,
   startSpecies,
   reviewer = false,
+  draftKey,
 }: {
   initial?: ObservationInitial;
   startSpecies?: SpeciesMatch | null;
   reviewer?: boolean;
+  draftKey?: string; // new sightings only: where this person's unsaved sighting is kept on the device
 }) {
   const [state, action, pending] = useActionState<SaveState, FormData>(saveObservation, {});
   const [media, setMedia] = useState<UploadItem[]>(initial?.media ?? []);
@@ -168,11 +192,114 @@ export function AddForm({
     heardOnly,
   };
 
+  // Unsaved work: ask before leaving, and (for a new sighting) keep a draft on this device.
+  const [interacted, setInteracted] = useState(false);
+  useLeaveWarning(interacted);
+  const [offer, setOffer] = useState<(SightingDraft & { savedAt: string }) | null>(null);
+  const [restoredMedia, setRestoredMedia] = useState<UploadItem[] | null>(null);
+  const [round, setRound] = useState(0); // remounts the uploader and species box after a draft is restored
+  useEffect(() => {
+    if (!draftKey) return;
+    const d = loadDraft<SightingDraft>(draftKey);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from the device after the page loads
+    if (d) setOffer(d);
+  }, [draftKey]);
+  const doneMedia = media.filter((m) => m.status === "done" && m.key);
+  const hasWork =
+    doneMedia.length > 0 || calls.length > 0 || Boolean(species || speciesGuess.trim() || ownName.trim() || notes.trim() || count) || hasDetails(details) || heardOnly;
+  useEffect(() => {
+    // Don't overwrite an older draft while its "Continue it / Start fresh" question is still showing.
+    if (!draftKey || offer || !interacted) return;
+    const t = setTimeout(() => {
+      if (!hasWork) return clearDraft(draftKey);
+      saveDraft<SightingDraft>(draftKey, {
+        species, speciesGuess, ownName, ownTouched, kind, kindTouched, medicinal, sure, when, place, count, notes, details, heardOnly,
+        media: doneMedia.map(({ name, kind, key, mime, size, takenAt, lat, lng, flagged, thumbKey }) => ({ name, kind, key, mime, size, takenAt, lat, lng, flagged, thumbKey })),
+        calls: calls.map((c) => ({ key: c.key, mime: c.mime, size: c.size })),
+      });
+    }, 800);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftKey, offer, interacted, media, calls, species, speciesGuess, ownName, ownTouched, kind, kindTouched, medicinal, sure, when, place, count, notes, details, heardOnly, state]);
+
+  async function continueDraft(d: SightingDraft) {
+    setOffer(null);
+    setInteracted(true);
+    const urls = await draftPreviews([...d.media.map((m) => m.thumbKey ?? m.key!), ...d.calls.map((c) => c.key)]).catch(() => ({}) as Record<string, string>);
+    const items: UploadItem[] = d.media.map((m) => ({ ...m, id: crypto.randomUUID(), previewUrl: urls[m.thumbKey ?? m.key!] ?? "", status: "done", progress: 100 }));
+    touched.current = { when: true, place: true };
+    setRestoredMedia(items);
+    setMedia(items);
+    setCalls(d.calls.map((c) => ({ ...c, url: urls[c.key] ?? "" })));
+    if (d.calls.length || d.heardOnly) setShowCalls(true);
+    setSpecies(d.species);
+    setSpeciesGuess(d.speciesGuess);
+    setOwnName(d.ownName);
+    setOwnTouched(d.ownTouched);
+    setKind(d.kind);
+    setKindTouched(d.kindTouched);
+    setMedicinal(d.medicinal);
+    setSure(d.sure);
+    setWhen(d.when);
+    setPlace(d.place);
+    setCount(d.count);
+    setNotes(d.notes);
+    setDetails(d.details);
+    if (hasDetails(d.details)) setShowDetails(true);
+    setHeardOnly(d.heardOnly);
+    setRound((r) => r + 1);
+  }
+
+  const submitDisabled = pending || uploading || (named && sure === null);
+  const submitLabel = uploading ? "Waiting for uploads…" : pending ? "Saving…" : initial ? "Save changes" : "Save observation";
+
   return (
-    <form action={action}>
+    <form
+      action={action}
+      onInputCapture={() => setInteracted(true)}
+      onSubmit={() => draftKey && clearDraft(draftKey)}
+    >
       <input type="hidden" name="payload" value={JSON.stringify(payload)} />
       <Card className="max-w-2xl space-y-6">
-        <MediaUploader onChange={onMediaChange} initial={initial?.media} />
+        {offer && (
+          <div className="rounded-lg border border-forest-600 bg-forest-50 p-3 text-sm">
+            <p className="font-medium text-forest-800">
+              You have an unsaved sighting from {draftTime(offer.savedAt)}
+              {offer.media.length + offer.calls.length > 0 &&
+                ` (${offer.media.length + offer.calls.length} file${offer.media.length + offer.calls.length === 1 ? "" : "s"} already uploaded)`}
+              .
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button type="button" onClick={() => void continueDraft(offer)}>
+                Continue it
+              </Button>
+              <Button
+                type="button"
+                variant="quiet"
+                onClick={() => {
+                  if (draftKey) clearDraft(draftKey);
+                  setOffer(null);
+                }}
+              >
+                Start fresh
+              </Button>
+            </div>
+          </div>
+        )}
+        {/* Save at the top too, so a long form doesn't need scrolling to the end. */}
+        <div className="flex justify-end">
+          <Button type="submit" disabled={submitDisabled} className="h-9 px-4">
+            {pending ? "Saving…" : "Save"}
+          </Button>
+        </div>
+        <MediaUploader
+          key={round}
+          onChange={(items) => {
+            setInteracted(true);
+            onMediaChange(items);
+          }}
+          initial={restoredMedia ?? initial?.media}
+        />
 
         {/* Calls and sounds: a bird's call, a frog, a barking deer. Optional, so folded away until wanted. */}
         {showCalls ? (
@@ -180,7 +307,14 @@ export function AddForm({
             <p className="mb-1.5 text-sm font-medium">
               Calls and sounds <span className="font-normal text-muted">(optional)</span>
             </p>
-            <CallsInput calls={calls} onChange={setCalls} onBusy={setCallsBusy} />
+            <CallsInput
+              calls={calls}
+              onChange={(c) => {
+                setInteracted(true);
+                setCalls(c);
+              }}
+              onBusy={setCallsBusy}
+            />
             <label className="mt-3 flex items-center gap-2 text-sm">
               <input type="checkbox" checked={heardOnly} onChange={(e) => setHeardOnly(e.target.checked)} className="h-4 w-4 accent-forest-600" />
               Heard only, not seen
@@ -195,6 +329,7 @@ export function AddForm({
         <div>
           <Label htmlFor="species">Species</Label>
           <SpeciesSearch
+            key={round}
             value={species}
             onSelect={(s) => {
               setSpecies(s);
@@ -205,7 +340,7 @@ export function AddForm({
               setSpeciesGuess(q);
               if (!ownTouched) setOwnName(q);
             }}
-            initialQuery={initial?.speciesGuess}
+            initialQuery={round ? speciesGuess : initial?.speciesGuess}
           />
           {!species && typed.length >= 3 && suggestion && (
             <div className="mt-2 rounded-lg border border-forest-100 bg-forest-50 p-3 text-sm">
@@ -448,8 +583,8 @@ export function AddForm({
         {named && sure === null && (
           <p className="text-sm text-amber-800">Please choose &ldquo;I&apos;m sure&rdquo; or &ldquo;Not sure&rdquo; for the species.</p>
         )}
-        <Button type="submit" disabled={pending || uploading || (named && sure === null)} className="w-full">
-          {uploading ? "Waiting for uploads…" : pending ? "Saving…" : initial ? "Save changes" : "Save observation"}
+        <Button type="submit" disabled={submitDisabled} className="w-full">
+          {submitLabel}
         </Button>
         {initial && (
           <Link href={`/observations/${initial.id}`} className="block text-center text-sm text-muted hover:underline">

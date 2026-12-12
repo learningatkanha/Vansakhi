@@ -9,6 +9,17 @@ import { ExplorationForm } from "./exploration-form";
 import { ReportButton } from "@/components/report-button";
 import { Gallery } from "@/app/(app)/observations/[id]/gallery";
 import { DELETE_BUTTON, EDIT_BUTTON } from "@/lib/action-styles";
+import type { AnswerFileItem } from "@/components/answer-files-input";
+
+export type ShownItem = {
+  file_key: string;
+  media_type: "photo" | "video" | "audio" | "none";
+  url: string | null;
+  thumb: string | null;
+  caption: string;
+  credit?: string;
+  link?: { href: string; label: string };
+};
 
 export type ExplorationView = {
   id: string;
@@ -22,9 +33,12 @@ export type ExplorationView = {
   canDelete: boolean;
   pinned: boolean; // "Best so far"
   canPin: boolean; // researchers and the admin
-  evidence: (DaySighting & { caption: string | null })[]; // sightings attached, each with what it shows
+  evidence: (DaySighting & { caption: string | null; position: number })[]; // sightings attached, each with what it shows
   /** Photos, videos and sound, each with what it shows. */
-  files: { id: string; file_key: string; media_type: "photo" | "video" | "audio"; url: string | null; thumb: string | null; caption: string }[];
+  files: { id: string; file_key: string; media_type: "photo" | "video" | "audio"; url: string | null; thumb: string | null; caption: string; position: number }[];
+  /** Everything to show, in the order it was arranged: uploaded files, and each attached sighting's own photos,
+   * videos and sound (with "From the sighting: …"). Sightings with nothing to show come as a line with the link. */
+  shown: ShownItem[];
   author: string; // for the "© Vansakhi · name" mark
 };
 
@@ -33,6 +47,41 @@ const CONF_LOOK: Record<Confidence, string> = {
   likely: "bg-forest-50 text-forest-800 ring-1 ring-inset ring-forest-100",
   hunch: "bg-meadow-50 text-meadow-800 ring-1 ring-inset ring-meadow-100",
 };
+
+/** The answer's files and sightings as the edit form lists them, in the order they were arranged. */
+function editList(e: ExplorationView): AnswerFileItem[] {
+  const files = e.files.map((f) => ({
+    order: f.position,
+    item: {
+      id: f.id,
+      mediaId: f.id,
+      kind: f.media_type,
+      name: f.file_key.split("/").pop() ?? "file",
+      previewUrl: (f.media_type === "photo" ? f.thumb : null) ?? f.url ?? "",
+      status: "done",
+      progress: 100,
+      caption: f.caption,
+      mime: "",
+      size: 0,
+    } satisfies AnswerFileItem,
+  }));
+  const sightings = e.evidence.map((s) => ({
+    order: s.position,
+    item: {
+      id: `sighting-${s.id}`,
+      kind: "sighting",
+      sighting: s,
+      name: s.title,
+      previewUrl: s.thumb ?? "",
+      status: "done",
+      progress: 100,
+      caption: s.caption ?? "",
+      mime: "",
+      size: 0,
+    } satisfies AnswerFileItem,
+  }));
+  return [...files, ...sightings].sort((a, b) => a.order - b.order).map((x) => x.item);
+}
 
 /** One exploration: what someone found, how solid it is, sources and evidence; editable by its author. */
 export function ExplorationItem({ questionId, e }: { questionId: string; e: ExplorationView }) {
@@ -47,32 +96,7 @@ export function ExplorationItem({ questionId, e }: { questionId: string; e: Expl
             body: e.body,
             sources: e.sources ?? "",
             confidence: e.confidence,
-            files: [
-              ...e.files.map((f) => ({
-              id: f.id,
-              mediaId: f.id,
-              kind: f.media_type,
-              name: f.file_key.split("/").pop() ?? "file",
-              previewUrl: (f.media_type === "photo" ? f.thumb : null) ?? f.url ?? "",
-              status: "done" as const,
-              progress: 100,
-              caption: f.caption,
-              mime: "",
-              size: 0,
-            })),
-              ...e.evidence.map((s) => ({
-                id: `sighting-${s.id}`,
-                kind: "sighting" as const,
-                sighting: s,
-                name: s.title,
-                previewUrl: s.thumb ?? "",
-                status: "done" as const,
-                progress: 100,
-                caption: s.caption ?? "",
-                mime: "",
-                size: 0,
-              })),
-            ],
+            files: editList(e),
           }}
           onDone={() => setEditing(false)}
         />
@@ -117,48 +141,27 @@ export function ExplorationItem({ questionId, e }: { questionId: string; e: Expl
       </div>
       {e.adminEdited && <p className="mt-1 text-xs text-muted">Edited by the admin, {e.adminEdited}</p>}
       <div className="mt-3 whitespace-pre-line font-serif text-[17px] leading-relaxed">{e.body}</div>
-      {e.files.some((f) => f.media_type !== "audio") && (
+      {e.shown.some((f) => f.media_type === "photo" || f.media_type === "video") && (
         <div className="mt-4">
-          <Gallery items={e.files.filter((f) => f.media_type !== "audio")} title={e.body.slice(0, 80)} credit={e.author} />
+          <Gallery items={e.shown.filter((f) => f.media_type === "photo" || f.media_type === "video")} title={e.body.slice(0, 80)} credit={e.author} />
         </div>
       )}
-      {e.files.some((f) => f.media_type === "audio") && (
+      {e.shown.some((f) => f.media_type === "audio" || f.media_type === "none") && (
         <ul className="mt-3 space-y-2">
-          {e.files
-            .filter((f) => f.media_type === "audio")
+          {e.shown
+            .filter((f) => f.media_type === "audio" || f.media_type === "none")
             .map((f) => (
-              <li key={f.id} className="rounded-lg border border-line p-2">
-                <audio controls preload="none" src={f.url ?? undefined} className="h-10 w-full" aria-label={f.caption} />
+              <li key={f.file_key} className="rounded-lg border border-line p-2">
+                {f.media_type === "audio" && <audio controls preload="none" src={f.url ?? undefined} className="h-10 w-full" aria-label={f.caption} />}
                 <p className="mt-1 px-1 text-sm">{f.caption}</p>
+                {f.link && (
+                  <Link href={f.link.href} className="px-1 text-xs text-forest-700 hover:underline">
+                    {f.link.label} ↗
+                  </Link>
+                )}
               </li>
             ))}
         </ul>
-      )}
-      {e.evidence.length > 0 && (
-        <div className="mt-4">
-          <p className="text-sm font-medium">Sightings that show this</p>
-          <ul className="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-            {e.evidence.map((s) => (
-              <li key={s.id}>
-                <Link href={`/observations/${s.id}`} className="block overflow-hidden rounded-md border border-line bg-paper hover:border-forest-600">
-                  {s.thumb ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={s.thumb} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
-                  ) : (
-                    <div className="aspect-[4/3] bg-wash" />
-                  )}
-                  <span className="block px-2 py-1.5">
-                    <span className="block truncate font-serif text-sm font-semibold">{s.title}</span>
-                    <span className="block truncate text-xs text-muted">
-                      {s.by ? `${s.by}'s sighting` : "Your sighting"} · {s.when}
-                    </span>
-                  </span>
-                  {s.caption && <span className="block border-t border-line px-2 py-1.5 text-sm leading-snug">{s.caption}</span>}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
       )}
       {sources.length > 0 && (
         <div className="mt-3 text-sm">

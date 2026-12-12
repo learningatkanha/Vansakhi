@@ -12,7 +12,21 @@ export function login(role: Role): { email: string; password: string; name: stri
 /** A word unique to this run, so tests can find what they made. */
 export const RUN = process.env.GITHUB_RUN_ID ?? String(Date.now()).slice(-6);
 
+/**
+ * The page asks before leaving unsaved work. Going to another page in a test (page.goto) always leaves. Other
+ * questions ("Delete this?", "Leave without saving?") are left to each test's own handler.
+ */
+const handled = new WeakSet<Page>();
+function leaveFreely(page: Page) {
+  if (handled.has(page)) return;
+  handled.add(page);
+  page.on("dialog", (d) => {
+    if (d.type() === "beforeunload") void d.accept();
+  });
+}
+
 export async function signIn(page: Page, role: Role) {
+  leaveFreely(page);
   const { email, password } = login(role);
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);

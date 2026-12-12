@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useLeaveWarning } from "@/components/use-leave-warning";
 import { Button, Input, Label } from "@/components/ui";
 import { PlaceSearch } from "@/components/place-search";
 import { JournalEditor } from "@/components/journal-editor";
@@ -117,7 +118,12 @@ export function EntryForm({
     return () => window.removeEventListener("beforeunload", warn);
   }, [pending]);
 
-  const touch = () => (dirty.current = true);
+  const [unsaved, setUnsaved] = useState(false);
+  useLeaveWarning(unsaved);
+  const touch = () => {
+    dirty.current = true;
+    setUnsaved(true);
+  };
   const toggle = (id: string) => {
     touch();
     pickedByHand.current = true;
@@ -142,12 +148,19 @@ export function EntryForm({
       action={action}
       onSubmit={() => {
         dirty.current = false;
+        setUnsaved(false);
       }}
       className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]"
     >
       <input type="hidden" name="payload" value={JSON.stringify(payload)} />
 
       <div className="min-w-0 rounded-xl border border-line bg-paper px-6 pb-8 pt-5">
+        {/* Save at the top too, so a long entry doesn't need scrolling to the end. */}
+        <div className="mb-2 flex justify-end">
+          <Button type="submit" disabled={pending || uploading} className="h-9 px-4">
+            {pending ? "Saving…" : "Save"}
+          </Button>
+        </div>
         <input
           value={title}
           onChange={(e) => {

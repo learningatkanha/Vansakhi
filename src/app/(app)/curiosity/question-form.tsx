@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { suggestTopics } from "@/lib/curiosity-topics";
 import { SightingChooser } from "@/components/sighting-chooser";
+import { useLeaveWarning } from "@/components/use-leave-warning";
 import { Button, Label } from "@/components/ui";
 import { TOPICS, type Topic } from "@/lib/curiosity-topics";
 import type { DaySighting } from "@/lib/journal";
@@ -25,6 +26,8 @@ function localValue(iso: string) {
 
 export function QuestionForm({ initial }: { initial: QuestionInitial }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveQuestion, {});
+  const [unsaved, setUnsaved] = useState(false);
+  useLeaveWarning(unsaved);
   const [question, setQuestion] = useState(initial.question);
   const [details, setDetails] = useState(initial.details);
   const [chosen, setChosen] = useState<Topic[]>(initial.topics);
@@ -49,7 +52,7 @@ export function QuestionForm({ initial }: { initial: QuestionInitial }) {
     sightingIds: sightings.map((s) => s.id),
   };
   return (
-    <form action={action} className="max-w-2xl space-y-7">
+    <form action={action} onInputCapture={() => setUnsaved(true)} onSubmit={() => setUnsaved(false)} className="max-w-2xl space-y-7">
       <input type="hidden" name="input" value={JSON.stringify(input)} />
       <div>
         <Label htmlFor="q">Your question</Label>

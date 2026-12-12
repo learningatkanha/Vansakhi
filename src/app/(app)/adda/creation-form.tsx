@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { AudioInput, type AudioValue } from "@/components/audio-input";
 import { MediaUploader, type UploadItem } from "@/components/media-uploader";
+import { useLeaveWarning } from "@/components/use-leave-warning";
 import { Button, Input, Label } from "@/components/ui";
 import { KINDS, isWritten, type CreationKind } from "@/lib/creation-kinds";
 import { LANGUAGES, guessLanguage } from "@/lib/languages";
@@ -28,6 +29,8 @@ export type CreationInitial = {
 
 export function CreationForm({ initial }: { initial: CreationInitial }) {
   const [state, action, pending] = useActionState<CreationSaveState, FormData>(saveCreation, {});
+  const [unsaved, setUnsaved] = useState(false);
+  useLeaveWarning(unsaved);
   const [kind, setKind] = useState<CreationKind | null>(initial.kind);
   const [title, setTitle] = useState(initial.title);
   const [textBody, setTextBody] = useState(initial.textBody);
@@ -76,7 +79,7 @@ export function CreationForm({ initial }: { initial: CreationInitial }) {
     : null;
 
   return (
-    <form action={action} className="max-w-2xl space-y-8">
+    <form action={action} onInputCapture={() => setUnsaved(true)} onSubmit={() => setUnsaved(false)} className="max-w-2xl space-y-8">
       {input && <input type="hidden" name="input" value={JSON.stringify(input)} />}
 
       <fieldset>

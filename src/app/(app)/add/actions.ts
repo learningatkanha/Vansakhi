@@ -10,6 +10,7 @@ import type { Details } from "@/lib/detail-fields";
 import { isKind, kindOfGroup } from "@/lib/categories";
 import { isReviewerRole, statusAfterNaming, type IdStatus } from "@/lib/id-status";
 import { sightingTitle } from "@/lib/observations";
+import { signedViewUrl } from "@/lib/r2";
 
 type MediaInput = {
   key: string;
@@ -289,4 +290,26 @@ export async function saveObservation(_prev: SaveState, formData: FormData): Pro
   revalidatePath(`/observations/${obs.id}`);
   // A new sighting lands on its page with a prompt to write about it in the journal.
   redirect(input.id ? `/observations/${obs.id}` : `/observations/${obs.id}?saved=1`);
+}
+
+/**
+ * View links for files a person uploaded for a sighting they haven't saved yet (a draft on their device), so the
+ * draft can show them again. Only their own uploads.
+ */
+export async function draftPreviews(keys: string[]): Promise<Record<string, string>> {
+  const member = await getCurrentMember();
+  const mine = (Array.isArray(keys) ? keys : [])
+    .filter((k): k is string => typeof k === "string" && k.startsWith(`${member.id}/`) && !/[^\w/.-]/.test(k))
+    .slice(0, 60);
+  const out: Record<string, string> = {};
+  await Promise.all(
+    mine.map(async (k) => {
+      try {
+        out[k] = await signedViewUrl(k);
+      } catch {
+        // A file that can't be found just shows without a preview.
+      }
+    }),
+  );
+  return out;
 }

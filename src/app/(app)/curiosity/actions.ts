@@ -23,6 +23,7 @@ export type AnswerFileInput = {
   flagged?: boolean;
   thumbKey?: string;
   caption?: string;
+  at?: number; // place in the answer's list of files and sightings
 };
 const FILE_KINDS = ["photo", "video", "audio"] as const;
 const MAX_FILES = 10;
@@ -114,7 +115,7 @@ export async function saveExploration(_prev: FormState, formData: FormData): Pro
     body?: string;
     sources?: string;
     confidence?: string;
-    sightings?: { id?: string; caption?: string }[];
+    sightings?: { id?: string; caption?: string; at?: number }[];
     files?: AnswerFileInput[];
   };
   try {
@@ -134,7 +135,7 @@ export async function saveExploration(_prev: FormState, formData: FormData): Pro
   const seen = new Set<string>();
   const sightings = (Array.isArray(input.sightings) ? input.sightings : [])
     .filter((s) => typeof s?.id === "string" && UUID.test(s.id) && !seen.has(s.id) && Boolean(seen.add(s.id)))
-    .map((s) => ({ id: s.id as string, caption: text(s.caption, 300) }));
+    .map((s) => ({ id: s.id as string, caption: text(s.caption, 300), at: Number.isInteger(s.at) ? Number(s.at) : null }));
   if (sightings.length > 50) return { error: "Up to 50 sightings on one answer." };
   if (sightings.some((s) => !s.caption)) return { error: "Say what each sighting shows." };
   for (const f of files) {
@@ -176,7 +177,7 @@ export async function saveExploration(_prev: FormState, formData: FormData): Pro
   if (sightings.length) {
     const { error } = await supabase
       .from("exploration_links")
-      .insert(sightings.map((s, i) => ({ exploration_id: id!, observation_id: s.id, caption: s.caption, position: i })));
+      .insert(sightings.map((s, i) => ({ exploration_id: id!, observation_id: s.id, caption: s.caption, position: s.at ?? i })));
     if (error) {
       console.error("answer sightings:", error.message);
       return { error: "Your words were saved, but the sightings could not be attached. Has database update 0028 been run in Supabase?" };
@@ -215,7 +216,8 @@ export async function saveExploration(_prev: FormState, formData: FormData): Pro
   }
   const mediaRows = files.flatMap((f, i) => {
     const mediaId = f.mediaId ?? (f.key ? idByKey.get(f.key) : undefined);
-    return mediaId ? [{ exploration_id: id!, media_id: mediaId, position: i, caption: f.caption }] : [];
+    const position = Number.isInteger(f.at) ? Number(f.at) : i;
+    return mediaId ? [{ exploration_id: id!, media_id: mediaId, position, caption: f.caption }] : [];
   });
   if (mediaRows.length) {
     const { error } = await supabase.from("exploration_media").insert(mediaRows);

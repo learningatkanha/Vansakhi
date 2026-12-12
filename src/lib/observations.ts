@@ -177,6 +177,17 @@ export async function getObservation(id: string) {
   return data ? withMedia(data as unknown as Row) : null;
 }
 
+/** Several sightings by id, each with all its photos, videos and sound (for evidence in Curiosity answers). */
+export async function getObservations(ids: string[]): Promise<Map<string, Observation>> {
+  const wanted = [...new Set(ids.filter((id) => /^[0-9a-f-]{36}$/i.test(id)))].slice(0, 200);
+  if (wanted.length === 0) return new Map();
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("observations").select(FIELDS).in("id", wanted);
+  if (error) console.error("get sightings:", error.message);
+  const rows = await Promise.all(((data ?? []) as unknown as Row[]).map(withMedia));
+  return new Map(rows.map((o) => [o.id, o]));
+}
+
 /** Your own recent sightings, light (no photos), for pick-lists. Unnamed ones first. */
 export async function myRecentSightings(memberId: string, limit = 40) {
   const supabase = await createClient();

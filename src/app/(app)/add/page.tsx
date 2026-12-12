@@ -20,7 +20,7 @@ export default async function AddPage({ searchParams }: PageProps<"/add">) {
   return (
     <>
       <PageHeader title="Add observation" />
-      <AddForm startSpecies={parseSpecies(species)} reviewer={isReviewerRole(member.role)} />
+      <AddForm startSpecies={parseSpecies(species)} reviewer={isReviewerRole(member.role)} draftKey={`add-sighting:${member.id}`} />
     </>
   );
 }

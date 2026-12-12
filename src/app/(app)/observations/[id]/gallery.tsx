@@ -1,8 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-type Item = { file_key: string; media_type: string; url: string | null; thumb?: string | null; caption?: string };
+type Item = {
+  file_key: string;
+  media_type: string;
+  url: string | null;
+  thumb?: string | null;
+  caption?: string;
+  credit?: string; // whose photo this one is, when it differs from the gallery's (a teammate's sighting)
+  link?: { href: string; label: string }; // e.g. "From the sighting: …", under the caption
+};
 
 /** `credit`: whose photo it is, shown as a small "© Vansakhi · name" mark on photos. */
 export function Gallery({ items, title, credit }: { items: Item[]; title: string; credit?: string }) {
@@ -78,9 +87,9 @@ export function Gallery({ items, title, credit }: { items: Item[]; title: string
             <img src={current.url ?? undefined} alt={title} decoding="async" className="absolute inset-0 h-full w-full object-contain" />
           </div>
         )}
-        {current.media_type !== "video" && credit && (
+        {current.media_type !== "video" && (current.credit ?? credit) && (
           <span className="pointer-events-none absolute bottom-2 right-3 select-none text-xs text-white/80 [text-shadow:0_1px_2px_rgba(0,0,0,0.8)]">
-            © Vansakhi · {credit}
+            © Vansakhi · {current.credit ?? credit}
           </span>
         )}
         {count > 1 && (
@@ -98,6 +107,11 @@ export function Gallery({ items, title, credit }: { items: Item[]; title: string
         )}
       </div>
       {current.caption && <p className="mt-2 text-sm leading-snug">{current.caption}</p>}
+      {current.link && (
+        <Link href={current.link.href} className="mt-0.5 inline-block text-xs text-forest-700 hover:underline">
+          {current.link.label} ↗
+        </Link>
+      )}
       {count > 1 && (
         <div className="mt-3 flex gap-2 overflow-x-auto">
           {items.map((m, i) => (

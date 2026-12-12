@@ -4,14 +4,15 @@ import { AdminEditedNote } from "@/components/admin-edited-note";
 import { notFound } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
 import { inspiringSightings, type InspiringSighting } from "@/lib/creations";
-import { getQuestion } from "@/lib/curiosity";
+import { getQuestion, type Exploration } from "@/lib/curiosity";
+import { getObservations, type Observation } from "@/lib/observations";
 import { statusLabel, topicLabel } from "@/lib/curiosity-topics";
 import { isReviewerRole } from "@/lib/id-status";
 import type { DaySighting } from "@/lib/journal";
 import { formatWhen } from "@/lib/media";
 import { DeleteQuestionButton } from "../delete-question";
 import { ExplorationForm } from "../exploration-form";
-import { ExplorationItem } from "../exploration-item";
+import { ExplorationItem, type ShownItem } from "../exploration-item";
 import { ReportButton } from "@/components/report-button";
 import { StatusTag } from "../status-tag";
 
@@ -24,6 +25,36 @@ const asDay = (s: InspiringSighting, me: string): DaySighting => ({
   by: s.observer_id === me ? null : (s.observer_name ?? "a teammate"),
 });
 
+/**
+ * What an answer shows, in the order it was arranged: its own files, and each attached sighting's photos, videos
+ * and sound, captioned with what it shows and linked back to the sighting (with that observer's © mark).
+ */
+function shownFor(e: Exploration, evidence: Map<string, Observation>): ShownItem[] {
+  const groups: { order: number; items: ShownItem[] }[] = [
+    ...e.files.map((f) => ({ order: f.position, items: [{ file_key: f.file_key, media_type: f.media_type, url: f.url, thumb: f.thumb, caption: f.caption }] })),
+    ...e.sightingLinks.flatMap((l) => {
+      const obs = evidence.get(l.id);
+      if (!obs) return [];
+      const link = { href: `/observations/${obs.id}`, label: `From the sighting: ${obs.title}` };
+      const caption = l.caption ?? "";
+      const media = obs.media.filter((m) => m.media_type === "photo" || m.media_type === "video" || m.media_type === "audio");
+      const items: ShownItem[] = media.length
+        ? media.map((m) => ({
+            file_key: `${l.id}:${m.file_key}`,
+            media_type: m.media_type as ShownItem["media_type"],
+            url: m.url,
+            thumb: m.thumb,
+            caption,
+            credit: obs.observer?.name ?? undefined,
+            link,
+          }))
+        : [{ file_key: `${l.id}:none`, media_type: "none", url: null, thumb: null, caption, link }];
+      return [{ order: l.position, items }];
+    }),
+  ];
+  return groups.sort((a, b) => a.order - b.order).flatMap((g) => g.items);
+}
+
 /** A question as an encyclopedia entry: the question, the sightings, and the explorations ("Best so far" first). */
 export default async function QuestionPage({ params }: PageProps<"/curiosity/[id]">) {
   const member = await getCurrentMember();
@@ -31,7 +62,9 @@ export default async function QuestionPage({ params }: PageProps<"/curiosity/[id
   const found = await getQuestion(id);
   if (!found) notFound();
   const { question: q, explorations } = found;
-  const sightings = await inspiringSightings([...new Set([...q.sightingIds, ...explorations.flatMap((e) => e.sightingIds)])]);
+  const evidenceIds = [...new Set(explorations.flatMap((e) => e.sightingIds))];
+  // Sightings attached to answers, with all their photos, videos and sound, to show inside those answers.
+  const [sightings, evidence] = await Promise.all([inspiringSightings([...new Set([...q.sightingIds, ...evidenceIds])]), getObservations(evidenceIds)]);
   const byId = new Map(sightings.map((s) => [s.id, s]));
   const raisedBy = q.sightingIds.flatMap((s) => byId.get(s) ?? []);
   const mine = q.asker_id === member.id;
@@ -124,8 +157,11 @@ export default async function QuestionPage({ params }: PageProps<"/curiosity/[id
                 canDelete: e.author_id === member.id || admin,
                 pinned: e.id === q.pinned_exploration_id,
                 canPin: reviewer,
-                evidence: e.sightingLinks.flatMap((l) => (byId.get(l.id) ? [{ ...asDay(byId.get(l.id)!, member.id), caption: l.caption }] : [])),
-                files: e.files.map((f) => ({ id: f.id, file_key: f.file_key, media_type: f.media_type, url: f.url, thumb: f.thumb, caption: f.caption })),
+                evidence: e.sightingLinks.flatMap((l) =>
+                  byId.get(l.id) ? [{ ...asDay(byId.get(l.id)!, member.id), caption: l.caption, position: l.position }] : [],
+                ),
+                files: e.files.map((f) => ({ id: f.id, file_key: f.file_key, media_type: f.media_type, url: f.url, thumb: f.thumb, caption: f.caption, position: f.position })),
+                shown: shownFor(e, evidence),
                 author: e.author?.name ?? "",
               }}
             />

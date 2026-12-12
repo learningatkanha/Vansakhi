@@ -36,7 +36,7 @@ export type Exploration = {
   author: { name: string | null } | null;
   sightingIds: string[];
   /** The sightings attached as evidence, in order, each with what it shows (older ones may have none). */
-  sightingLinks: { id: string; caption: string | null }[];
+  sightingLinks: { id: string; caption: string | null; position: number }[];
   /** Photos, videos and sound on the answer, in order, each with what it shows. */
   files: AnswerFile[];
 };
@@ -49,6 +49,7 @@ export type AnswerFile = {
   caption: string;
   url: string | null;
   thumb: string | null;
+  position: number; // place among the answer's files and sightings, as arranged when writing
 };
 
 const FIELDS = `
@@ -132,12 +133,12 @@ export async function getQuestion(id: string): Promise<{ question: Question; exp
     ((ex ?? []) as unknown as ExRow[]).map(async ({ exploration_links, exploration_media, ...e }) => {
       const ordered = [...(exploration_media ?? [])]
         .sort((a, b) => a.position - b.position)
-        .flatMap((em) => (em.media ? [{ ...em.media, caption: em.caption }] : []));
+        .flatMap((em) => (em.media ? [{ ...em.media, caption: em.caption, position: em.position }] : []));
       const links = [...exploration_links].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
       return {
         ...e,
         sightingIds: links.map((l) => l.observation_id),
-        sightingLinks: links.map((l) => ({ id: l.observation_id, caption: l.caption })),
+        sightingLinks: links.map((l) => ({ id: l.observation_id, caption: l.caption, position: l.position ?? 0 })),
         files: (await viewUrls(ordered)) as AnswerFile[],
       };
     }),
