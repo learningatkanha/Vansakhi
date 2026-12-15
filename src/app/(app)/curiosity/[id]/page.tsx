@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { EDIT_BUTTON } from "@/lib/action-styles";
+import { EDIT_BUTTON, NEW_BUTTON } from "@/lib/action-styles";
 import { AdminEditedNote } from "@/components/admin-edited-note";
 import { notFound } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
@@ -83,9 +83,14 @@ export default async function QuestionPage({ params }: PageProps<"/curiosity/[id
 
   return (
     <article className="mx-auto max-w-3xl">
-      <Link href="/curiosity" className="text-sm text-muted hover:text-ink">
-        ← Curiosity
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link href="/curiosity" className="text-sm text-muted hover:text-ink">
+          ← Curiosity
+        </Link>
+        <Link href="/curiosity/new" className={NEW_BUTTON}>
+          + Ask a question
+        </Link>
+      </div>
       <header className="mt-4">
         <div className="flex flex-wrap items-center gap-2">
           <StatusTag status={q.status} />

@@ -54,7 +54,13 @@ export function QuestionForm({ initial }: { initial: QuestionInitial }) {
   return (
     <form action={action} onChange={() => setUnsaved(true)} onSubmit={() => setUnsaved(false)} className="max-w-2xl space-y-7">
       <input type="hidden" name="input" value={JSON.stringify(input)} />
-      <div>
+      {/* At the top too, where it's seen; the one at the end stays for after the sightings. */}
+      <div className="flex justify-end">
+        <Button type="submit" disabled={pending || question.trim().length < 5} className="h-9 px-4">
+          {pending ? "Saving…" : initial.id ? "Save" : "Ask the team"}
+        </Button>
+      </div>
+      <div className="-mt-4">
         <Label htmlFor="q">Your question</Label>
         <textarea
           id="q"

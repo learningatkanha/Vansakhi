@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { EDIT_BUTTON } from "@/lib/action-styles";
+import { EDIT_BUTTON, NEW_BUTTON } from "@/lib/action-styles";
 import { AdminEditedNote } from "@/components/admin-edited-note";
 import { notFound } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
@@ -29,9 +29,15 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/jo
   return (
     <article className="mx-auto max-w-3xl">
       {links === "failed" && LINK_FAILED}
-      <Link href={mine ? "/journal" : "/journal?show=team"} className="text-sm text-forest-700 hover:underline">
-        ← Journal
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link href={mine ? "/journal" : "/journal?show=team"} className="text-sm text-forest-700 hover:underline">
+          ← Journal
+        </Link>
+        {/* Writing several in a row: a new entry about the same sighting starts already linked to it. */}
+        <Link href={entry.observationIds.length === 1 ? `/journal/new?obs=${entry.observationIds[0]}` : "/journal/new"} className={NEW_BUTTON}>
+          + New entry
+        </Link>
+      </div>
 
       <header className="mt-4">
         <h1 className="font-serif text-[2.25rem] font-semibold leading-tight">{entry.title || "Untitled entry"}</h1>

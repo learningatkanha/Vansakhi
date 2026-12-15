@@ -73,7 +73,7 @@ test.describe("Editing and deleting your own work", () => {
     await signIn(page, "observer");
     await page.goto("/curiosity/new");
     await page.getByLabel("Your question").fill(question);
-    await page.getByRole("button", { name: "Ask the team" }).click();
+    await page.getByRole("button", { name: "Ask the team" }).first().click();
     await expect(page).toHaveURL(/\/curiosity\/[0-9a-f-]{36}/);
     const url = new URL(page.url()).pathname;
 

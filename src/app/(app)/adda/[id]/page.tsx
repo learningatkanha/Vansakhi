@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { EDIT_BUTTON } from "@/lib/action-styles";
+import { EDIT_BUTTON, NEW_BUTTON } from "@/lib/action-styles";
 import { languageLabel } from "@/lib/languages";
 import { TwoVersions } from "./two-versions";
 import { AdminEditedNote } from "@/components/admin-edited-note";
@@ -36,9 +36,14 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
 
   return (
     <article className={`mx-auto ${written ? "max-w-2xl" : "max-w-4xl"}`}>
-      <Link href="/adda" className="text-sm text-muted hover:text-ink">
-        ← Creative Adda
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link href="/adda" className="text-sm text-muted hover:text-ink">
+          ← Creative Adda
+        </Link>
+        <Link href="/adda/new" className={NEW_BUTTON}>
+          + Add a creation
+        </Link>
+      </div>
       {written ? (
         // Stories and poems: the sighting's photo opens the page (it inspired the story), then a title page, all on
         // the same column as the text.

@@ -9,7 +9,7 @@ test.describe("Curiosity", () => {
     await page.getByLabel("Your question").fill(question);
     // The topic lights up from the words, without anyone tapping it.
     await expect(page.getByRole("button", { name: "Feeding and hunting" })).toHaveAttribute("aria-pressed", "true");
-    await page.getByRole("button", { name: "Ask the team" }).click();
+    await page.getByRole("button", { name: "Ask the team" }).first().click();
     await expect(page).toHaveURL(/\/curiosity\/[0-9a-f-]{36}/);
     const url = new URL(page.url()).pathname;
     await expect(page.getByText("Feeding and hunting").first()).toBeVisible();
