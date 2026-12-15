@@ -11,7 +11,7 @@ import { StatusTag } from "@/app/(app)/curiosity/status-tag";
  */
 export async function QuestionList({ questions }: { questions: Question[] }) {
   const sightings = await inspiringSightings([...new Set(questions.map((x) => x.allSightingIds[0]).filter(Boolean))]);
-  const photoOf = new Map(sightings.map((s) => [s.id, s.photo]));
+  const photoOf = new Map(sightings.map((s) => [s.id, s.thumb]));
   return (
     <ul className="divide-y divide-line">
       {questions.map((x) => {

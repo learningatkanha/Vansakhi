@@ -94,9 +94,9 @@ export function CreationCard({ c, me, inspiredBy = [] }: { c: Creation; me: stri
           className="flex items-center gap-2.5 border-t border-line p-2 hover:bg-wash"
           aria-label={`Inspired by ${first.title}: open the sighting`}
         >
-          {first.photo ? (
+          {first.thumb ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={first.photo} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded object-cover" />
+            <img src={first.thumb} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded object-cover" />
           ) : (
             <span className="h-12 w-12 shrink-0 rounded bg-wash" aria-hidden />
           )}

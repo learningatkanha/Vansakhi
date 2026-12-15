@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { after } from "next/server";
 import { FolderTabs } from "@/components/folder-tabs";
 import { Card, PageHeader } from "@/components/ui";
 import { QuestionList } from "@/components/question-list";
@@ -15,7 +16,8 @@ export default async function CuriosityPage({ searchParams }: PageProps<"/curios
   const q = typeof sp.q === "string" ? sp.q.slice(0, 80) : "";
   const today = todayIST();
   const range = readRange(sp, today);
-  await tagUntaggedQuestions().catch(() => {}); // older questions get their topics once
+  // Older questions get their topics, after the page has been sent, so nobody waits for it.
+  after(() => tagUntaggedQuestions().catch(() => {}));
   const [questions, counts] = await Promise.all([
     listQuestions({ status, topic, q, between: range ? instants(range) : undefined }),
     questionCounts(),

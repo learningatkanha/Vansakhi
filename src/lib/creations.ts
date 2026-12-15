@@ -14,7 +14,8 @@ export type InspiringSighting = {
   observed_at: string;
   observer_name: string | null;
   observer_id: string;
-  photo: string | null;
+  photo: string | null; // the full photo, for big views
+  thumb: string | null; // the small preview, for cards and lists (quick to load)
 };
 
 export type Creation = {
@@ -113,7 +114,7 @@ export async function inspiringSightings(ids: string[]): Promise<InspiringSighti
   const { data } = await supabase
     .from("observations")
     .select(
-      "id, observed_at, observer_id, species_guess, species:species_id (common_name, scientific_name), observer:observer_id (name), observation_media (position, media:media_id (file_key, media_type))",
+      "id, observed_at, observer_id, species_guess, species:species_id (common_name, scientific_name), observer:observer_id (name), observation_media (position, media:media_id (file_key, media_type, thumb_key))",
     )
     .in("id", ids);
   type R = {
@@ -123,7 +124,7 @@ export async function inspiringSightings(ids: string[]): Promise<InspiringSighti
     species_guess: string | null;
     species: { common_name: string | null; scientific_name: string } | null;
     observer: { name: string | null } | null;
-    observation_media: { position: number; media: { file_key: string; media_type: string } | null }[];
+    observation_media: { position: number; media: { file_key: string; media_type: string; thumb_key: string | null } | null }[];
   };
   return Promise.all(
     ((data ?? []) as unknown as R[]).map(async (o) => {
@@ -138,6 +139,7 @@ export async function inspiringSightings(ids: string[]): Promise<InspiringSighti
         observer_id: o.observer_id,
         observer_name: o.observer?.name ?? null,
         photo: withUrl?.url ?? null,
+        thumb: withUrl?.thumb ?? withUrl?.url ?? null,
       };
     }),
   );

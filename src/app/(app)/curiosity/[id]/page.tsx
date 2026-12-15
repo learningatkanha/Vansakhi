@@ -20,7 +20,7 @@ const asDay = (s: InspiringSighting, me: string): DaySighting => ({
   id: s.id,
   title: s.title,
   when: formatWhen(s.observed_at, false),
-  thumb: s.photo,
+  thumb: s.thumb,
   place: null,
   by: s.observer_id === me ? null : (s.observer_name ?? "a teammate"),
 });
@@ -87,7 +87,11 @@ export default async function QuestionPage({ params }: PageProps<"/curiosity/[id
         <Link href="/curiosity" className="text-sm text-muted hover:text-ink">
           ← Curiosity
         </Link>
-        <Link href="/curiosity/new" className={NEW_BUTTON}>
+        {/* Another question about the same sightings starts with them already attached (they can be removed). */}
+        <Link
+          href={q.sightingIds.length ? `/curiosity/new?${q.sightingIds.map((s) => `obs=${s}`).join("&")}` : "/curiosity/new"}
+          className={NEW_BUTTON}
+        >
           + Ask a question
         </Link>
       </div>
@@ -127,9 +131,9 @@ export default async function QuestionPage({ params }: PageProps<"/curiosity/[id
           {raisedBy.map((s) => (
             <li key={s.id}>
               <Link href={`/observations/${s.id}`} className="block overflow-hidden rounded-md border border-line bg-paper hover:border-forest-600">
-                {s.photo ? (
+                {s.thumb ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={s.photo} alt="" className="aspect-[4/3] w-full object-cover" />
+                  <img src={s.thumb} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
                 ) : (
                   <div className="aspect-[4/3] bg-wash" />
                 )}

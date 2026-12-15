@@ -119,9 +119,9 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
             {sightings.map((s) => (
               <li key={s.id}>
                 <Link href={`/observations/${s.id}`} className="flex items-center gap-3 rounded-md border border-line bg-paper p-2 hover:border-forest-600">
-                  {s.photo ? (
+                  {s.thumb ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={s.photo} alt="" className="h-14 w-14 rounded object-cover" />
+                    <img src={s.thumb} alt="" className="h-14 w-14 rounded object-cover" />
                   ) : (
                     <span className="h-14 w-14 rounded bg-wash" />
                   )}
