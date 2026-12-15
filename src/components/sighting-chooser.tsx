@@ -77,6 +77,9 @@ export function SightingChooser({
           <ul className="absolute inset-x-0 top-11 z-20 max-h-72 overflow-y-auto rounded-lg border border-line bg-paper p-1.5 shadow-lg">
             {found === null && <li className="p-1.5 text-sm text-muted">Looking…</li>}
             {found?.length === 0 && <li className="p-1.5 text-sm text-muted">No sightings match.</li>}
+            {!!found?.length && !query.trim() && (
+              <li className="px-1.5 pb-1 text-xs text-muted">All {found.length} sightings, closest dates first. Type a name or place to narrow it down.</li>
+            )}
             {found?.map((s) => {
               const on = value.some((x) => x.id === s.id);
               return (

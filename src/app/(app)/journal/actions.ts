@@ -184,7 +184,8 @@ export async function sightingsOnDay(date: string): Promise<DaySighting[]> {
  */
 export async function findSightings(q: string, entryDate: string): Promise<DaySighting[]> {
   const member = await getCurrentMember();
-  const list = await searchObservations(String(q ?? ""), 20, istDayRange(String(entryDate ?? "")) ?? undefined);
+  // Every sighting (up to 300), nearest days first, so nothing older is left out of the list.
+  const list = await searchObservations(String(q ?? ""), 300, istDayRange(String(entryDate ?? "")) ?? undefined);
   return list.map((o) => toDaySighting(o, member.id));
 }
 
