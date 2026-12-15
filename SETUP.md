@@ -169,3 +169,17 @@ and **Run**, before the new version of the app goes live. Run each file once, in
 
 The Android app lives in `mobile/` and is built automatically on GitHub. See `mobile/README.md` for how to
 add the signing key (once) and where to download the app.
+
+## Backups
+
+Supabase's free plan keeps no backups, so Vansakhi backs itself up to this computer.
+
+- **Run it now:** double-click `scripts\backup.cmd`. Everything goes to the `Vansakhi Backups` folder next to the
+  Vansakhi folder: the database as `.json` (complete) and `.csv` (opens in Excel), and every photo, video and sound,
+  named by date, name and who took it (`media\Sightings\2026-12\2026-12-10  Swift butterfly  (Samiksha)  1.jpg`).
+- **Make it automatic:** double-click `scripts\backup-setup.cmd` once. Windows then copies the database and any new
+  photos, videos and sound every day at 1:30 pm (a missed run happens when the laptop next starts).
+- **Keep a copy in Google Drive:** in Google Drive for desktop, Preferences → My Laptop → Add folder → choose
+  `Vansakhi Backups` → Sync with Google Drive.
+- It uses the keys in `.env.local` and sends nothing anywhere else. The last 30 database copies are kept.
+- Logins (passwords) are not in the backup: after a restore, members would be invited again.
