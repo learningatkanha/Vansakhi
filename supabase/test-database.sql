@@ -1,5 +1,5 @@
 -- Vansakhi: the whole database in one go, for a NEW, EMPTY Supabase project (the test environment).
--- Made from supabase/migrations/0001_init.sql to 0028_answer_sighting_captions.sql by scripts/build-test-db.mjs. Do not edit by hand.
+-- Made from supabase/migrations/0001_init.sql to 0029_answer_without_words.sql by scripts/build-test-db.mjs. Do not edit by hand.
 -- Supabase -> SQL Editor -> New query -> paste all of this -> Run. Never run it on the real project.
 
 -- =====================================================================
@@ -1775,3 +1775,12 @@ alter table public.exploration_links add constraint exploration_links_caption_le
 -- The table already gives signed-in users access (0013); repeated here so this file stands on its own.
 grant select, insert, update, delete on public.exploration_links to authenticated;
 grant all on public.exploration_links to service_role;
+
+-- =====================================================================
+-- 0029_answer_without_words.sql
+-- =====================================================================
+-- A Curiosity answer can be only evidence (photos, videos, sound or sightings, each saying what it shows) when nobody
+-- knows the answer yet: the written part may then be empty. Safe to run again.
+alter table public.explorations drop constraint if exists explorations_body_check;
+alter table public.explorations drop constraint if exists explorations_body_len;
+alter table public.explorations add constraint explorations_body_len check (char_length(body) <= 20000);

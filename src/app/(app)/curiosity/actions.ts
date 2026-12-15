@@ -124,8 +124,8 @@ export async function saveExploration(_prev: FormState, formData: FormData): Pro
     return { error: "Something went wrong reading the form. Please try again." };
   }
   if (!input.questionId || !UUID.test(input.questionId)) return { error: "Missing question." };
+  // The words may be left out when nobody knows the answer yet, as long as there's evidence (checked below).
   const body = text(input.body, 20000);
-  if (!body) return { error: "Write what you found or think." };
 
   // Every photo, video and sound must say what it shows: a file without that is no use to the reader.
   const files = (Array.isArray(input.files) ? input.files : []).map((f) => ({ ...f, caption: text(f?.caption, 300) }));
@@ -138,6 +138,7 @@ export async function saveExploration(_prev: FormState, formData: FormData): Pro
     .map((s) => ({ id: s.id as string, caption: text(s.caption, 300), at: Number.isInteger(s.at) ? Number(s.at) : null }));
   if (sightings.length > 50) return { error: "Up to 50 sightings on one answer." };
   if (sightings.some((s) => !s.caption)) return { error: "Say what each sighting shows." };
+  if (!body && files.length === 0 && sightings.length === 0) return { error: "Write an answer, or add a photo, video, sound or sighting." };
   for (const f of files) {
     const saved = typeof f.mediaId === "string" && UUID.test(f.mediaId);
     const fresh = typeof f.key === "string" && f.key.startsWith(`${member.id}/`) && !/[^\w/.-]/.test(f.key);

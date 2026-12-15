@@ -158,6 +158,8 @@ and **Run**, before the new version of the app goes live. Run each file once, in
   Run it in the real project **and** the test project **before** pushing the code that uses it. Safe to run again.
 - `0028_answer_sighting_captions.sql` (sightings in answers): a "What does it show?" line for each sighting attached
   to a Curiosity answer. Run it in the real project **and** the test project **before** pushing. Safe to run again.
+- `0029_answer_without_words.sql` (evidence-only answers): lets a Curiosity answer be only photos, videos, sound or
+  sightings when nobody knows the answer yet. Run it in the real project **and** the test project **before** pushing.
 
 ## Later phases
 

@@ -38,6 +38,8 @@ export function ExplorationForm({
   const [filesRound, setFilesRound] = useState(0); // a fresh file list after posting a new answer
   const uploading = filesBusy(files) || recBusy;
   const missingCaption = files.some((f) => !f.caption.trim());
+  // Something to post: words, or at least one photo, video, sound or sighting (no need to type filler).
+  const nothing = !body.trim() && files.length === 0;
   const [state, action, pending] = useActionState<FormState, FormData>(async (prev, fd) => {
     const result = await saveExploration(prev, fd);
     if (result.done) {
@@ -90,7 +92,7 @@ export function ExplorationForm({
               Cancel
             </button>
           )}
-          <Button type="submit" disabled={pending || uploading || !body.trim()} className="h-9 px-4">
+          <Button type="submit" disabled={pending || uploading || nothing} className="h-9 px-4">
             {pending ? "Saving…" : "Save"}
           </Button>
         </div>
@@ -151,7 +153,7 @@ export function ExplorationForm({
       {showMissing && missingCaption && <p className="text-sm text-red-700">Say what each photo, video, sound or sighting shows.</p>}
       {state.error && <p className="text-sm text-red-700">{state.error}</p>}
       <div className="flex items-center gap-3">
-        <Button type="submit" disabled={pending || uploading || !body.trim()}>
+        <Button type="submit" disabled={pending || uploading || nothing}>
           {pending ? "Saving…" : uploading ? "Waiting for uploads…" : initial.id ? "Save changes" : "Add your answer"}
         </Button>
         {initial.id && onDone && (
@@ -159,6 +161,7 @@ export function ExplorationForm({
             Cancel
           </button>
         )}
+        {nothing && !pending && <span className="text-sm text-muted">Write an answer, or add a photo, video, sound or sighting.</span>}
       </div>
     </form>
   );

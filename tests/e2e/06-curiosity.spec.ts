@@ -28,6 +28,8 @@ test.describe("Curiosity", () => {
     // Answers can carry photos, videos and sound (uploads aren't tested here: no file storage in the test run).
     await expect(page.getByRole("button", { name: /Add photo, video or sound/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /Record/ })).toBeVisible();
+    // Nothing to post yet: the button waits, and says what it needs.
+    await expect(page.getByText("Write an answer, or add a photo, video, sound or sighting.")).toBeVisible();
     await page.getByLabel("What did you find, or what do you think?").fill(`They eat the termites: a big part of their diet. ${RUN}`);
     // An existing sighting goes in the same list as videos, and must say what it shows.
     await page.getByRole("button", { name: /Attach a sighting/ }).click();

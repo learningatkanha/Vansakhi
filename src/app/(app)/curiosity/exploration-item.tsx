@@ -112,7 +112,12 @@ export function ExplorationItem({ questionId, e }: { questionId: string; e: Expl
       <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
           {e.pinned && <span className="specimen-tag bg-forest-700 text-white">★ Best so far</span>}
-          <span className={`specimen-tag ${CONF_LOOK[e.confidence]}`}>{confidenceLabel(e.confidence)}</span>
+          {e.body.trim() ? (
+            <span className={`specimen-tag ${CONF_LOOK[e.confidence]}`}>{confidenceLabel(e.confidence)}</span>
+          ) : (
+            // Only evidence so far: the captions under each photo, video or sighting carry the words.
+            <span className="specimen-tag border border-line bg-paper text-muted">No answer yet</span>
+          )}
           <span className="text-sm text-muted">{e.byLine}</span>
         </div>
         {(e.canEdit || e.canDelete) && (
@@ -140,7 +145,7 @@ export function ExplorationItem({ questionId, e }: { questionId: string; e: Expl
         )}
       </div>
       {e.adminEdited && <p className="mt-1 text-xs text-muted">Edited by the admin, {e.adminEdited}</p>}
-      <div className="mt-3 whitespace-pre-line font-serif text-[17px] leading-relaxed">{e.body}</div>
+      {e.body.trim() && <div className="mt-3 whitespace-pre-line font-serif text-[17px] leading-relaxed">{e.body}</div>}
       {e.shown.some((f) => f.media_type === "photo" || f.media_type === "video") && (
         <div className="mt-4">
           <Gallery items={e.shown.filter((f) => f.media_type === "photo" || f.media_type === "video")} title={e.body.slice(0, 80)} credit={e.author} />
