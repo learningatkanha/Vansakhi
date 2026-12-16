@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { preloadPhotoCheck } from "@/lib/photo-check";
 import { kindOf, readPhotoData, uploadFile, videoWarning } from "@/lib/upload-client";
 
@@ -24,7 +24,16 @@ export type UploadItem = {
   mediaId?: string; // set for photos already saved with the sighting (when editing)
 };
 
-export function MediaUploader({ onChange, initial = [] }: { onChange: (items: UploadItem[]) => void; initial?: UploadItem[] }) {
+export function MediaUploader({
+  onChange,
+  initial = [],
+  extraButton,
+}: {
+  onChange: (items: UploadItem[]) => void;
+  initial?: UploadItem[];
+  /** One more button for the same row, such as recording a sound on a sighting. */
+  extraButton?: ReactNode;
+}) {
   const [items, setItems] = useState<UploadItem[]>(initial);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -120,6 +129,7 @@ export function MediaUploader({ onChange, initial = [] }: { onChange: (items: Up
             />
           </label>
         ))}
+        {extraButton}
       </div>
 
       {items.length > 0 && (

@@ -255,6 +255,47 @@ export async function entriesForSighting(observationId: string): Promise<LinkedE
   return withLiveTitles(entries, () => [observationId]);
 }
 
+/** Entries written for one day that you can see (yours, the team's shared ones), earliest first. */
+export async function entriesOnDay(
+  day: string,
+  memberId: string,
+): Promise<LinkedEntry[]> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("journal_entries")
+    .select(
+      "id, title, entry_date, owner_id, is_shared, created_at, owner:owner_id (name), links (to_observation_id)",
+    )
+    .eq("entry_date", day)
+    .or(`owner_id.eq.${memberId},is_shared.eq.true`)
+    .order("created_at", { ascending: true })
+    .limit(100);
+  if (error) {
+    console.error("entries on day:", error.message);
+    return [];
+  }
+  type Row = LinkedEntry & {
+    links: { to_observation_id: string | null }[] | null;
+  };
+  const rows = data as unknown as Row[];
+  const titled = await withLiveTitles(rows, (e) =>
+    (e.links ?? []).flatMap((l) =>
+      l.to_observation_id ? [l.to_observation_id] : [],
+    ),
+  );
+  return titled.map(
+    ({ id, title, entry_date, owner_id, is_shared, owner }) => ({
+      id,
+      title,
+      entry_date,
+      owner_id,
+      is_shared,
+      owner,
+    }),
+  );
+}
+
 /** Your most recent entries, for the "add to an existing entry" picker. */
 export async function myRecentEntries(memberId: string): Promise<{ id: string; title: string; entry_date: string }[]> {
   const supabase = await createClient();

@@ -10,8 +10,9 @@ test.describe("Calls and heard-only sightings", () => {
     await page.getByLabel("Species").fill(name);
     await page.getByLabel("What is it?").selectOption("birds");
 
-    // The calls part is folded away until asked for; it offers recording on the spot or uploading a recording.
-    await page.getByRole("button", { name: "🔊 Add a call or sound" }).click();
+    // The calls part is folded away until asked for, from a button beside "Take a photo" and "Record a video";
+    // it offers recording on the spot or uploading a recording.
+    await page.getByRole("button", { name: "🎙️ Record a sound" }).click();
     await expect(page.getByRole("button", { name: "● Start recording" })).toBeVisible();
     await expect(page.getByText("Upload a recording")).toBeVisible();
     await page.getByLabel("Heard only, not seen").check();

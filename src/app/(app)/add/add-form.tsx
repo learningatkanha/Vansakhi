@@ -96,6 +96,7 @@ export function AddForm({
   const [calls, setCalls] = useState<CallItem[]>(initial?.calls ?? []);
   const [callsBusy, setCallsBusy] = useState(false);
   const [heardOnly, setHeardOnly] = useState(initial?.heardOnly ?? false);
+  const callsRef = useRef<HTMLDivElement>(null);
   const [showCalls, setShowCalls] = useState((initial?.calls.length ?? 0) > 0 || (initial?.heardOnly ?? false));
   const [species, setSpecies] = useState<SpeciesMatch | null>(initial?.species ?? startSpecies ?? null);
   const [speciesGuess, setSpeciesGuess] = useState(initial?.speciesGuess ?? "");
@@ -300,11 +301,24 @@ export function AddForm({
             onMediaChange(items);
           }}
           initial={restoredMedia ?? initial?.media}
+          extraButton={
+            <button
+              type="button"
+              onClick={() => {
+                setShowCalls(true);
+                // Bring the sounds box into view, also when it's already open.
+                setTimeout(() => callsRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 0);
+              }}
+              className="inline-flex h-9 cursor-pointer items-center rounded-full border border-line bg-paper px-4 text-sm font-medium hover:bg-wash"
+            >
+              🎙️ Record a sound
+            </button>
+          }
         />
 
         {/* Calls and sounds: a bird's call, a frog, a barking deer. Optional, so folded away until wanted. */}
-        {showCalls ? (
-          <div>
+        {showCalls && (
+          <div ref={callsRef}>
             <p className="mb-1.5 text-sm font-medium">
               Calls and sounds <span className="font-normal text-muted">(optional)</span>
             </p>
@@ -321,10 +335,6 @@ export function AddForm({
               Heard only, not seen
             </label>
           </div>
-        ) : (
-          <button type="button" onClick={() => setShowCalls(true)} className="text-sm font-medium text-forest-700 hover:underline">
-            🔊 Add a call or sound
-          </button>
         )}
 
         <div>

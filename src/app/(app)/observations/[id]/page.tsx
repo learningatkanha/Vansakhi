@@ -232,7 +232,7 @@ export default async function ObservationPage({ params, searchParams }: PageProp
                 const own = e.owner_id === member.id;
                 return (
                   <li key={e.id} className="flex items-center gap-2 py-2">
-                    <Link href={`/journal/${e.id}`} className="min-w-0 flex-1 hover:text-forest-700">
+                    <Link href={`/journal/${e.id}?sighting=${obs.id}`} className="min-w-0 flex-1 hover:text-forest-700">
                       <span className="block truncate font-medium">{e.title || "Untitled entry"}</span>
                       <span className="block truncate text-xs text-muted">
                         {dateLabel(e.entry_date)}, {own ? "you" : (e.owner?.name ?? "a teammate")}
@@ -290,14 +290,15 @@ export default async function ObservationPage({ params, searchParams }: PageProp
         </section>
 
         <section className="rounded-xl border border-forest-100 bg-forest-50 p-4 text-sm">
+          {/* Named after its tab, so people know it belongs to the Adda. */}
+          <h2 className="font-serif text-lg font-medium text-forest-800">Creative Adda</h2>
           {creations.length === 0 ? (
-            <>
-              <p className="font-serif text-lg font-medium text-forest-800">Did this moment stay with you?</p>
-              <p className="mt-1 text-forest-800/80">Turn it into a painting, a story, a poem or a recording for the Creative Adda.</p>
-            </>
+            <p className="mt-1 text-forest-800/80">
+              Did this moment stay with you? Turn it into a painting, a story, a poem or a recording.
+            </p>
           ) : (
             <>
-              <h2 className="font-serif text-lg font-medium text-forest-800">Inspired by this sighting</h2>
+              <p className="mt-1 text-forest-800/80">Inspired by this sighting:</p>
               <ul className="mt-2 space-y-2">
                 {creations.map((c) => (
                   <li key={c.id}>
