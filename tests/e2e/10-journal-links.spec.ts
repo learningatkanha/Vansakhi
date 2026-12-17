@@ -18,8 +18,8 @@ test.describe("Journal links", () => {
     await page.getByPlaceholder("Title").fill(title);
     await page.getByRole("button", { name: "Save entry" }).click();
     await expect(page).toHaveURL(/\/journal\/[0-9a-f-]{36}/);
-    await expect(page.getByRole("heading", { name: "Sightings linked to this entry" })).toBeVisible();
-    await expect(page.getByText(name).first()).toBeVisible();
+    // The linked sighting sits on top of the entry; its photo opens it.
+    await expect(page.getByRole("link", { name: new RegExp(`Open the sighting: ${name}`) })).toBeVisible();
 
     // And the sighting lists the entry.
     await page.goto(sighting);

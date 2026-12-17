@@ -49,6 +49,7 @@ export type EntrySummary = {
   preview: string;
   owner: { name: string | null } | null;
   sightings: string[]; // names of the linked sightings, as they are now
+  sightingIds: string[]; // the same sightings, for their photos
 };
 
 export type Entry = {
@@ -150,6 +151,7 @@ export async function listEntries(f: JournalFilter): Promise<EntrySummary[]> {
     preview: e.preview,
     owner: e.owner,
     sightings: e.sightingNames,
+    sightingIds: e.obsIds,
   }));
 }
 

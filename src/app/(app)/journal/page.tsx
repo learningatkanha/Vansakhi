@@ -4,6 +4,8 @@ import { listEntries, myTags, toDaySighting, type EntrySummary } from "@/lib/jou
 import { getObservation, listObservations, type Observation } from "@/lib/observations";
 import { statusLabel } from "@/lib/id-status";
 import { Card, PageHeader } from "@/components/ui";
+import { inspiringSightings } from "@/lib/creations";
+import { formatWhen } from "@/lib/media";
 import { SightingPicker, type PickerSighting } from "./sighting-picker";
 
 type View = "mine" | "everyone" | "private";
@@ -58,6 +60,11 @@ export default async function JournalPage({ searchParams }: PageProps<"/journal"
     const o = await getObservation(obsId);
     selected = o ? toPicker(o, member.id) : null;
   }
+
+  // Each entry shows its first sighting's photo, as questions do in Curiosity.
+  const thumbOf = new Map(sightings.map((x) => [x.id, x.thumb]));
+  const missing = [...new Set(entries.map((e) => e.sightingIds[0]).filter((x) => x && !thumbOf.has(x)))];
+  for (const x of await inspiringSightings(missing)) thumbOf.set(x.id, x.thumb);
 
   const groups: { month: string; entries: EntrySummary[] }[] = [];
   for (const e of entries) {
@@ -232,39 +239,67 @@ export default async function JournalPage({ searchParams }: PageProps<"/journal"
               <h2 className="mb-3 font-serif text-xl font-medium text-ink">{g.month}</h2>
               <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-paper">
                 {g.entries.map((e) => {
-                  const { day, weekday } = dayParts(e.entry_date);
+                  const photo = e.sightingIds[0] ? thumbOf.get(e.sightingIds[0]) : null;
+                  const more = e.sightingIds.length - 1;
+                  const who =
+                    view !== "mine" || mode === "sighting"
+                      ? `${e.owner_id === member.id ? "You" : (e.owner?.name ?? "A teammate")}, `
+                      : "";
+                  const extra = [
+                    e.sightings.length > 1 ? `${e.sightings.length} sightings` : (e.sightings[0] ?? null),
+                    e.place_name?.split(",")[0] ?? null,
+                  ].filter(Boolean);
                   return (
                     <li key={e.id} className={view !== "mine" && e.owner_id === member.id ? "border-l-4 border-forest-600" : ""}>
                       {/* From a sighting's list, the entry offers "Back to the list". */}
                       <Link
                         href={mode === "sighting" ? `/journal/${e.id}?sighting=${obsId}` : `/journal/${e.id}`}
-                        className="flex gap-5 px-5 py-4 hover:bg-wash"
+                        className="group flex gap-4 px-5 py-4 hover:bg-wash"
                       >
-                        <div className="w-10 shrink-0 text-center">
-                          <p className="font-serif text-2xl font-semibold leading-none">{day}</p>
-                          <p className="mt-1 text-xs text-muted">{weekday}</p>
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate font-serif text-lg font-semibold leading-snug">{e.title || "Untitled entry"}</p>
-                          {e.preview && <p className="mt-0.5 line-clamp-2 text-sm text-muted">{e.preview}</p>}
-                          {e.sightings.length > 0 && (
-                            <p className="mt-1 truncate text-xs text-forest-700">
-                              Sighting{e.sightings.length > 1 ? "s" : ""}: {e.sightings.join(", ")}
-                            </p>
-                          )}
-                          <p className="mt-1 flex flex-wrap gap-x-2 text-xs text-muted">
-                            {(view !== "mine" || mode === "sighting") && (
-                              <span>by {e.owner_id === member.id ? "you" : (e.owner?.name ?? "a teammate")}</span>
+                        {photo ? (
+                          <span className="relative shrink-0">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={photo} alt="" className="h-16 w-16 rounded-md object-cover sm:h-20 sm:w-20" />
+                            {more > 0 && (
+                              <span
+                                className="absolute bottom-1 right-1 rounded-full bg-black/65 px-1.5 text-xs font-medium text-white"
+                                aria-label={`${more} more sighting${more === 1 ? "" : "s"}`}
+                              >
+                                +{more}
+                              </span>
                             )}
-                            {e.place_name && <span>{e.place_name.split(",")[0]}</span>}
-                            {e.tags.slice(0, 4).map((t) => (
-                              <span key={t}>#{t}</span>
-                            ))}
-                            {e.owner_id === member.id && e.is_shared && <span className="text-forest-700">Shared</span>}
-                            {e.owner_id === member.id && !e.is_shared && <span>Private</span>}
-                            {e.owner_id !== member.id && !e.is_shared && <span className="text-amber-700">Private (admin view)</span>}
-                          </p>
-                        </div>
+                          </span>
+                        ) : (
+                          <span
+                            aria-hidden
+                            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-md bg-wash text-2xl sm:h-20 sm:w-20"
+                          >
+                            ✍️
+                          </span>
+                        )}
+                        <span className="min-w-0 flex-1">
+                          {e.owner_id !== member.id && !e.is_shared ? (
+                            <span className="mb-1 inline-block rounded-full border border-amber-500 px-2 py-0.5 text-[11px] text-amber-800">
+                              Private (admin view)
+                            </span>
+                          ) : (
+                            !e.is_shared && (
+                              <span className="mb-1 inline-block rounded-full border border-line px-2 py-0.5 text-[11px] text-muted">
+                                Private
+                              </span>
+                            )
+                          )}
+                          <span className="block font-serif text-lg font-semibold leading-snug group-hover:text-forest-700">
+                            {e.title || "Untitled entry"}
+                          </span>
+                          {e.preview && <span className="mt-0.5 line-clamp-2 block text-sm text-ink/80">{e.preview}</span>}
+                          <span className="mt-1 block text-xs text-muted">
+                            {who}
+                            {formatWhen(`${e.entry_date}T12:00:00+05:30`, false)}
+                            {extra.length ? `. ${extra.join(". ")}` : ""}
+                            {e.tags.length ? `. ${e.tags.slice(0, 4).map((t) => `#${t}`).join(" ")}` : ""}
+                          </span>
+                        </span>
                       </Link>
                     </li>
                   );
