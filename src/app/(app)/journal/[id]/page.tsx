@@ -80,15 +80,18 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/jo
         {links === "failed" && LINK_FAILED}
         {/* Opened from a sighting's list: the sighting stays on top, as it was on the list. */}
         {card && (
-          <div className="mb-4 flex items-center gap-3 rounded-xl border border-forest-600 bg-forest-50 p-2 pr-4">
-            {card.thumb ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={card.thumb} alt="" className="h-12 w-12 shrink-0 rounded-md bg-wash object-cover" />
-            ) : (
-              <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-wash">
-                🌿
-              </span>
-            )}
+          <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-forest-600 bg-forest-50 p-2 pr-4">
+            {/* The photo leads back to the sighting. */}
+            <Link href={`/observations/${card.id}`} aria-label={`Open the sighting: ${card.title}`} className="shrink-0 hover:opacity-90">
+              {card.thumb ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={card.thumb} alt="" className="h-12 w-12 rounded-md bg-wash object-cover" />
+              ) : (
+                <span aria-hidden className="flex h-12 w-12 items-center justify-center rounded-md bg-wash">
+                  🌿
+                </span>
+              )}
+            </Link>
             <div className="min-w-0 flex-1">
               <p className="text-xs text-muted">Journal entries for</p>
               <p className="truncate font-medium">{card.title}</p>
@@ -97,14 +100,12 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/jo
                 {card.place ? ` · ${card.place}` : ""}
               </p>
             </div>
-            <Link href={`/observations/${card.id}`} className="text-sm text-forest-700 hover:underline">
-              Open sighting
-            </Link>
+            {/* Previous and Next on the sighting's card; nothing here when it's the only entry. */}
+            {stepper}
           </div>
         )}
         <div className="flex flex-wrap items-center justify-between gap-3">
           {back}
-          {stepper}
           {/* Writing several in a row: a new entry about the same sighting starts already linked to it. */}
           <Link
             href={entry.observationIds.length === 1 ? `/journal/new?obs=${entry.observationIds[0]}` : "/journal/new"}
@@ -134,18 +135,17 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/jo
               <DeleteEntryButton id={entry.id} owner={mine ? null : (entry.owner?.name ?? "a teammate")} />
             </div>
           )}
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span
-              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
-                entry.is_shared ? "border-forest-600 bg-forest-50 text-forest-800" : "border-line bg-paper text-muted"
-              }`}
-            >
-              {entry.is_shared ? "Shared with the team" : "Private"}
-            </span>
+          {/* Entries are shared with the team as a rule, so only the exception is marked. */}
+          <div className="mt-3 flex flex-wrap items-center gap-2 empty:hidden">
+            {!entry.is_shared && (
+              <span className="rounded-full border border-line bg-paper px-2.5 py-0.5 text-[11px] font-medium text-muted">
+                Private
+              </span>
+            )}
             {entry.tags.map((t) => (
               <Link
                 key={t}
-                href={`/journal?${mine ? "" : "show=team&"}tag=${encodeURIComponent(t)}`}
+                href={`/journal?${mine ? "" : "show=everyone&"}tag=${encodeURIComponent(t)}`}
                 className="rounded-full bg-wash px-2.5 py-0.5 text-xs text-muted hover:text-ink"
               >
                 #{t}

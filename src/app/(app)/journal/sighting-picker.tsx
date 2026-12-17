@@ -49,7 +49,10 @@ export function SightingPicker({ sightings, selected, team }: { sightings: Picke
   if (selected) {
     return (
       <div className="flex items-center gap-3 rounded-xl border border-forest-600 bg-forest-50 p-2 pr-4">
-        <Thumb src={selected.thumb} size="h-12 w-12" />
+        {/* The photo leads back to the sighting. */}
+        <Link href={`/observations/${selected.id}`} aria-label={`Open the sighting: ${selected.title}`} className="shrink-0 hover:opacity-90">
+          <Thumb src={selected.thumb} size="h-12 w-12" />
+        </Link>
         <div className="min-w-0 flex-1">
           <p className="text-xs text-muted">Journal entries for</p>
           <p className="truncate font-medium">{selected.title}</p>
@@ -58,12 +61,6 @@ export function SightingPicker({ sightings, selected, team }: { sightings: Picke
             {selected.place ? ` · ${selected.place}` : ""}
           </p>
         </div>
-        <Link href={`/observations/${selected.id}`} className="hidden text-sm text-forest-700 hover:underline sm:inline">
-          Open sighting
-        </Link>
-        <Link href={base} className="text-sm text-muted hover:text-ink" aria-label="Choose another sighting">
-          ✕ Change
-        </Link>
       </div>
     );
   }
