@@ -66,12 +66,95 @@ export default async function JournalPage({ searchParams }: PageProps<"/journal"
   const missing = [...new Set(entries.map((e) => e.sightingIds[0]).filter((x) => x && !thumbOf.has(x)))];
   for (const x of await inspiringSightings(missing)) thumbOf.set(x.id, x.thumb);
 
-  const groups: { month: string; entries: EntrySummary[] }[] = [];
+  // A sighting's entries sit together, under the month of its newest one; the sighting with the newest writing comes
+  // first. An entry about several sightings goes with its first; one about none stands alone.
+  type Block = { sid: string | null; entries: EntrySummary[] };
+  const blocks: Block[] = [];
+  const blockOf = new Map<string, Block>();
   for (const e of entries) {
-    const m = monthLabel(e.entry_date);
-    if (groups.at(-1)?.month !== m) groups.push({ month: m, entries: [] });
-    groups.at(-1)!.entries.push(e);
+    const sid = mode === "list" ? (e.sightingIds[0] ?? null) : null;
+    const known = sid ? blockOf.get(sid) : undefined;
+    if (known) known.entries.push(e);
+    else {
+      const b = { sid, entries: [e] };
+      blocks.push(b);
+      if (sid) blockOf.set(sid, b);
+    }
   }
+  const groups: { month: string; blocks: Block[] }[] = [];
+  for (const b of blocks) {
+    const m = monthLabel(b.entries[0].entry_date);
+    if (groups.at(-1)?.month !== m) groups.push({ month: m, blocks: [] });
+    groups.at(-1)!.blocks.push(b);
+  }
+  const nameOf = (b: Block) => b.entries[0].sightings[0] ?? "A sighting";
+
+  const row = (e: EntrySummary) => {
+    const photo = e.sightingIds[0] ? thumbOf.get(e.sightingIds[0]) : null;
+    const more = e.sightingIds.length - 1;
+    const who =
+      view !== "mine" || mode === "sighting"
+        ? `${e.owner_id === member.id ? "You" : (e.owner?.name ?? "A teammate")}, `
+        : "";
+    const extra = [
+      e.sightings.length > 1 ? `${e.sightings.length} sightings` : (e.sightings[0] ?? null),
+      e.place_name?.split(",")[0] ?? null,
+    ].filter(Boolean);
+    return (
+      <li key={e.id} className={view !== "mine" && e.owner_id === member.id ? "border-l-4 border-forest-600" : ""}>
+        {/* From a sighting's list, the entry offers "Back to the list". */}
+        <Link
+          href={mode === "sighting" ? `/journal/${e.id}?sighting=${obsId}` : `/journal/${e.id}`}
+          className="group flex gap-4 px-5 py-4 hover:bg-wash"
+        >
+          {photo ? (
+            <span className="relative shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={photo} alt="" className="h-16 w-16 rounded-md object-cover sm:h-20 sm:w-20" />
+              {more > 0 && (
+                <span
+                  className="absolute bottom-1 right-1 rounded-full bg-black/65 px-1.5 text-xs font-medium text-white"
+                  aria-label={`${more} more sighting${more === 1 ? "" : "s"}`}
+                >
+                  +{more}
+                </span>
+              )}
+            </span>
+          ) : (
+            <span
+              aria-hidden
+              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-md bg-wash text-2xl sm:h-20 sm:w-20"
+            >
+              ✍️
+            </span>
+          )}
+          <span className="min-w-0 flex-1">
+            {e.owner_id !== member.id && !e.is_shared ? (
+              <span className="mb-1 inline-block rounded-full border border-amber-500 px-2 py-0.5 text-[11px] text-amber-800">
+                Private (admin view)
+              </span>
+            ) : (
+              !e.is_shared && (
+                <span className="mb-1 inline-block rounded-full border border-line px-2 py-0.5 text-[11px] text-muted">
+                  Private
+                </span>
+              )
+            )}
+            <span className="block font-serif text-lg font-semibold leading-snug group-hover:text-forest-700">
+              {e.title || "Untitled entry"}
+            </span>
+            {e.preview && <span className="mt-0.5 line-clamp-2 block text-sm text-ink/80">{e.preview}</span>}
+            <span className="mt-1 block text-xs text-muted">
+              {who}
+              {formatWhen(`${e.entry_date}T12:00:00+05:30`, false)}
+              {extra.length ? `. ${extra.join(". ")}` : ""}
+              {e.tags.length ? `. ${e.tags.slice(0, 4).map((t) => `#${t}`).join(" ")}` : ""}
+            </span>
+          </span>
+        </Link>
+      </li>
+    );
+  };
 
   const href = (patch: Record<string, string>) => {
     const p = new URLSearchParams({
@@ -238,72 +321,47 @@ export default async function JournalPage({ searchParams }: PageProps<"/journal"
             <section key={g.month}>
               <h2 className="mb-3 font-serif text-xl font-medium text-ink">{g.month}</h2>
               <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-paper">
-                {g.entries.map((e) => {
-                  const photo = e.sightingIds[0] ? thumbOf.get(e.sightingIds[0]) : null;
-                  const more = e.sightingIds.length - 1;
-                  const who =
-                    view !== "mine" || mode === "sighting"
-                      ? `${e.owner_id === member.id ? "You" : (e.owner?.name ?? "A teammate")}, `
-                      : "";
-                  const extra = [
-                    e.sightings.length > 1 ? `${e.sightings.length} sightings` : (e.sightings[0] ?? null),
-                    e.place_name?.split(",")[0] ?? null,
-                  ].filter(Boolean);
-                  return (
-                    <li key={e.id} className={view !== "mine" && e.owner_id === member.id ? "border-l-4 border-forest-600" : ""}>
-                      {/* From a sighting's list, the entry offers "Back to the list". */}
-                      <Link
-                        href={mode === "sighting" ? `/journal/${e.id}?sighting=${obsId}` : `/journal/${e.id}`}
-                        className="group flex gap-4 px-5 py-4 hover:bg-wash"
-                      >
-                        {photo ? (
-                          <span className="relative shrink-0">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={photo} alt="" className="h-16 w-16 rounded-md object-cover sm:h-20 sm:w-20" />
-                            {more > 0 && (
-                              <span
-                                className="absolute bottom-1 right-1 rounded-full bg-black/65 px-1.5 text-xs font-medium text-white"
-                                aria-label={`${more} more sighting${more === 1 ? "" : "s"}`}
-                              >
-                                +{more}
-                              </span>
-                            )}
-                          </span>
+                {g.blocks.map((b) =>
+                  b.sid && b.entries.length > 1 ? (
+                    <li key={b.sid} className="flex gap-4 px-5 py-4">
+                      {/* The sighting once, its entries under it; the photo opens the sighting's list of entries. */}
+                      <Link href={`/journal?obs=${b.sid}`} aria-label={`All entries about ${nameOf(b)}`} className="shrink-0 self-start">
+                        {thumbOf.get(b.sid) ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={thumbOf.get(b.sid)!} alt="" className="h-16 w-16 rounded-md object-cover sm:h-20 sm:w-20" />
                         ) : (
-                          <span
-                            aria-hidden
-                            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-md bg-wash text-2xl sm:h-20 sm:w-20"
-                          >
-                            ✍️
+                          <span aria-hidden className="flex h-16 w-16 items-center justify-center rounded-md bg-wash text-2xl sm:h-20 sm:w-20">
+                            🌿
                           </span>
                         )}
-                        <span className="min-w-0 flex-1">
-                          {e.owner_id !== member.id && !e.is_shared ? (
-                            <span className="mb-1 inline-block rounded-full border border-amber-500 px-2 py-0.5 text-[11px] text-amber-800">
-                              Private (admin view)
-                            </span>
-                          ) : (
-                            !e.is_shared && (
-                              <span className="mb-1 inline-block rounded-full border border-line px-2 py-0.5 text-[11px] text-muted">
-                                Private
-                              </span>
-                            )
-                          )}
-                          <span className="block font-serif text-lg font-semibold leading-snug group-hover:text-forest-700">
-                            {e.title || "Untitled entry"}
-                          </span>
-                          {e.preview && <span className="mt-0.5 line-clamp-2 block text-sm text-ink/80">{e.preview}</span>}
-                          <span className="mt-1 block text-xs text-muted">
-                            {who}
-                            {formatWhen(`${e.entry_date}T12:00:00+05:30`, false)}
-                            {extra.length ? `. ${extra.join(". ")}` : ""}
-                            {e.tags.length ? `. ${e.tags.slice(0, 4).map((t) => `#${t}`).join(" ")}` : ""}
-                          </span>
-                        </span>
                       </Link>
+                      <div className="min-w-0 flex-1">
+                        <Link href={`/journal?obs=${b.sid}`} className="text-sm font-medium text-forest-700 hover:underline">
+                          {nameOf(b)}: {b.entries.length} entries
+                        </Link>
+                        <ul className="mt-1 divide-y divide-line">
+                          {b.entries.map((e) => (
+                            <li key={e.id}>
+                              <Link href={`/journal/${e.id}?sighting=${b.sid}`} className="group block py-2">
+                                <span className="block font-serif text-lg font-semibold leading-snug group-hover:text-forest-700">
+                                  {e.title || "Untitled entry"}
+                                  {!e.is_shared && <span className="ml-2 align-middle text-[11px] font-normal text-muted">(private)</span>}
+                                </span>
+                                {e.preview && <span className="mt-0.5 line-clamp-1 block text-sm text-ink/80">{e.preview}</span>}
+                                <span className="mt-0.5 block text-xs text-muted">
+                                  {e.owner_id === member.id ? "You" : (e.owner?.name ?? "A teammate")},{" "}
+                                  {formatWhen(`${e.entry_date}T12:00:00+05:30`, false)}
+                                </span>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     </li>
-                  );
-                })}
+                  ) : (
+                    b.entries.map(row)
+                  ),
+                )}
               </ul>
             </section>
           ))}
