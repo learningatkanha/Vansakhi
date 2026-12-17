@@ -235,7 +235,11 @@ export default async function JournalPage({ searchParams }: PageProps<"/journal"
                   const { day, weekday } = dayParts(e.entry_date);
                   return (
                     <li key={e.id} className={view !== "mine" && e.owner_id === member.id ? "border-l-4 border-forest-600" : ""}>
-                      <Link href={`/journal/${e.id}`} className="flex gap-5 px-5 py-4 hover:bg-wash">
+                      {/* From a sighting's list, the entry offers "Back to the list". */}
+                      <Link
+                        href={mode === "sighting" ? `/journal/${e.id}?sighting=${obsId}` : `/journal/${e.id}`}
+                        className="flex gap-5 px-5 py-4 hover:bg-wash"
+                      >
                         <div className="w-10 shrink-0 text-center">
                           <p className="font-serif text-2xl font-semibold leading-none">{day}</p>
                           <p className="mt-1 text-xs text-muted">{weekday}</p>

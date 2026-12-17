@@ -3,8 +3,8 @@ import { EDIT_BUTTON, NEW_BUTTON } from "@/lib/action-styles";
 import { AdminEditedNote } from "@/components/admin-edited-note";
 import { notFound } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
-import { entriesForSighting, entriesOnDay, getEntry, type LinkedEntry } from "@/lib/journal";
-import { listObservations, sightingTitle } from "@/lib/observations";
+import { getEntry } from "@/lib/journal";
+import { listObservations } from "@/lib/observations";
 import { formatWhen } from "@/lib/media";
 import { ObservationCard } from "@/components/observation-card";
 import { JournalBody } from "@/components/journal-body";
@@ -24,90 +24,27 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/jo
   if (!entry) notFound();
   const mine = entry.owner_id === member.id;
   const admin = member.role === "admin";
-  // Opened from a sighting: step through every entry about it. Otherwise: the entries written for the same day.
+  // Opened from a sighting's list of entries: "Back to the list" returns there.
   const sightingId = typeof from === "string" && entry.observationIds.includes(from) ? from : null;
-  const [sightings, related] = await Promise.all([
-    listObservations({ ids: entry.observationIds }, 100),
-    sightingId ? entriesForSighting(sightingId) : entriesOnDay(entry.entry_date, member.id),
-  ]);
-  const sighting = sightingId ? sightings.find((o) => o.id === sightingId) : undefined;
-  const sightingName = sighting ? sightingTitle(sighting.species, sighting.species_guess, sighting.kind) : null;
-  // Private entries of others stay out of the list (even for the admin); this one is always in it.
-  const list: LinkedEntry[] = related.filter((e) => e.id === entry.id || e.owner_id === member.id || e.is_shared);
-  const at = list.findIndex((e) => e.id === entry.id);
-  const step = (e: LinkedEntry | undefined) =>
-    e ? `/journal/${e.id}${sightingId ? `?sighting=${sightingId}` : ""}` : null;
-  const prev = at > 0 ? step(list[at - 1]) : null;
-  const next = at >= 0 && at < list.length - 1 ? step(list[at + 1]) : null;
+  const sightings = await listObservations({ ids: entry.observationIds }, 100);
   const when = formatWhen(`${entry.entry_date}T12:00:00+05:30`, false);
-  // The sighting's first picture for the middle of the bar: a photo, or a video's still if it has one.
-  const pic = sighting?.media.find((m) => m.thumb || (m.media_type === "photo" && m.url));
-  const picUrl = pic ? (pic.thumb ?? pic.url) : null;
-  const STEP = "inline-flex h-9 shrink-0 items-center rounded-full border px-3 text-sm font-medium sm:px-4";
-  const stepLink = (href: string | null, label: string, rel: "prev" | "next") =>
-    href ? (
-      <Link href={href} rel={rel} className={`${STEP} border-forest-600 bg-paper text-forest-800 hover:bg-forest-50`}>
-        {label}
-      </Link>
-    ) : (
-      <span aria-disabled className={`${STEP} border-line text-muted/50`}>
-        {label}
-      </span>
-    );
-  // Previous and Next either side of what you're stepping through: the sighting you came from, or the day.
-  const showNav = sighting || list.length > 1;
-  const nav = showNav ? (
-    <nav
-      aria-label="More entries"
-      className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-line bg-paper p-2 sm:gap-3"
-    >
-      {stepLink(prev, "‹ Previous", "prev")}
-      {sighting ? (
-        <Link
-          href={`/observations/${sighting.id}`}
-          className="flex min-w-0 items-center justify-center gap-3 rounded-md px-2 py-1 hover:bg-wash"
-        >
-          {picUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={picUrl} alt="" className="h-10 w-10 shrink-0 rounded-md object-cover" />
-          ) : (
-            <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-wash">
-              🌿
-            </span>
-          )}
-          <span className="min-w-0 text-left">
-            <span className="block truncate font-medium text-forest-800">{sightingName}</span>
-            <span className="block truncate text-xs text-muted">
-              {list.length > 1 ? `Entry ${at + 1} of ${list.length}, ` : ""}open the sighting
-            </span>
-          </span>
-        </Link>
-      ) : (
-        <span className="min-w-0 text-center">
-          <span className="block truncate font-medium">Entries from {when}</span>
-          <span className="block text-xs text-muted">
-            {at + 1} of {list.length}
-          </span>
-        </span>
-      )}
-      {stepLink(next, "Next ›", "next")}
-    </nav>
-  ) : null;
-  // The sighting in the bar needn't be shown again below; any others linked to the entry still are.
-  const below = sighting ? sightings.filter((o) => o.id !== sighting.id) : sightings;
+  const BACK = "inline-flex h-9 items-center rounded-full border border-forest-600 bg-paper px-4 text-sm font-medium text-forest-800 hover:bg-forest-50";
+  const back = sightingId ? (
+    <Link href={`/journal?obs=${sightingId}`} className={BACK}>
+      ← Back to the list
+    </Link>
+  ) : (
+    <Link href={mine ? "/journal" : "/journal?show=team"} className="text-sm text-forest-700 hover:underline">
+      ← Journal
+    </Link>
+  );
 
   return (
-    <div
-      className={
-        list.length > 1 ? "mx-auto grid max-w-6xl gap-8 lg:grid-cols-[minmax(0,1fr)_17rem]" : "mx-auto max-w-3xl"
-      }
-    >
+    <div className="mx-auto max-w-3xl">
       <article className="min-w-0">
         {links === "failed" && LINK_FAILED}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link href={mine ? "/journal" : "/journal?show=team"} className="text-sm text-forest-700 hover:underline">
-            ← Journal
-          </Link>
+          {back}
           {/* Writing several in a row: a new entry about the same sighting starts already linked to it. */}
           <Link
             href={entry.observationIds.length === 1 ? `/journal/new?obs=${entry.observationIds[0]}` : "/journal/new"}
@@ -116,8 +53,6 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/jo
             + New entry
           </Link>
         </div>
-
-        {nav && <div className="mt-4">{nav}</div>}
 
         <header className="mt-4">
           <h1 className="font-serif text-[2.25rem] font-semibold leading-tight">{entry.title || "Untitled entry"}</h1>
@@ -169,49 +104,22 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/jo
           <JournalBody doc={entry.body} />
         </div>
 
-        {below.length > 0 && (
+        {sightings.length > 0 && (
           <section className="mt-10">
             <h2 className="mb-4 text-lg font-semibold">
-              {sighting ? "Also linked to this entry" : "Sightings linked to this entry"}
+              Sightings linked to this entry
             </h2>
             <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
-              {below.map((obs) => (
+              {sightings.map((obs) => (
                 <ObservationCard key={obs.id} obs={obs} me={member.id} />
               ))}
             </div>
           </section>
         )}
 
-        {nav && <div className="mt-10">{nav}</div>}
+        {sightingId && <div className="mt-10">{back}</div>}
       </article>
 
-      {list.length > 1 && (
-        <aside className="lg:sticky lg:top-24 lg:self-start">
-          <h2 className="text-sm font-medium">
-            {sightingName ? `Entries about ${sightingName}` : "Entries from the same day"}
-          </h2>
-          <ol className="mt-2 divide-y divide-line rounded-lg border border-line bg-paper">
-            {list.map((e) => {
-              const here = e.id === entry.id;
-              return (
-                <li key={e.id}>
-                  <Link
-                    href={step(e)!}
-                    aria-current={here ? "page" : undefined}
-                    className={`block px-3 py-2 text-sm ${here ? "bg-forest-50 font-medium text-forest-800" : "hover:bg-wash"}`}
-                  >
-                    <span className="block truncate">{e.title || "Untitled entry"}</span>
-                    <span className="block truncate text-xs text-muted">
-                      {formatWhen(`${e.entry_date}T12:00:00+05:30`, false)},{" "}
-                      {e.owner_id === member.id ? "you" : (e.owner?.name ?? "a teammate")}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ol>
-        </aside>
-      )}
     </div>
   );
 }

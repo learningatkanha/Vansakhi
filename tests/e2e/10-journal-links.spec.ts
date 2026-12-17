@@ -25,13 +25,13 @@ test.describe("Journal links", () => {
     await page.goto(sighting);
     await expect(page.getByRole("link", { name: new RegExp(title) })).toBeVisible();
 
-    // Opened from the sighting, the entry shows the sighting between Previous and Next, and not again below.
+    // Tapping it opens the sighting's list of entries first; picking one opens it, with a way back to the list.
     await page.getByRole("link", { name: new RegExp(title) }).click();
-    const bar = page.getByRole("navigation", { name: "More entries" }).first();
-    await expect(bar.getByRole("link", { name: new RegExp(name) })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Sightings linked to this entry" })).toHaveCount(0);
-    await bar.getByRole("link", { name: new RegExp(name) }).click();
-    await expect(page).toHaveURL(new RegExp(`${sighting}$`));
+    await expect(page).toHaveURL(/\/journal\?obs=/);
+    await page.getByRole("link", { name: new RegExp(title) }).click();
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await page.getByRole("link", { name: "← Back to the list" }).first().click();
+    await expect(page).toHaveURL(/\/journal\?obs=/);
   });
 
   test("an entry links a teammate's sighting found by search, and the link can be undone from the sighting", async ({ page }, info) => {

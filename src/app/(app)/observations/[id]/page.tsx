@@ -216,7 +216,7 @@ export default async function ObservationPage({ params, searchParams }: PageProp
             <h2 className="font-medium">Journal entries</h2>
             {entries.length > 0 && (
               <Link href={`/journal?obs=${obs.id}`} className="text-xs text-forest-700 hover:underline">
-                See in Journal
+                Read them
               </Link>
             )}
           </div>
@@ -232,7 +232,8 @@ export default async function ObservationPage({ params, searchParams }: PageProp
                 const own = e.owner_id === member.id;
                 return (
                   <li key={e.id} className="flex items-center gap-2 py-2">
-                    <Link href={`/journal/${e.id}?sighting=${obs.id}`} className="min-w-0 flex-1 hover:text-forest-700">
+                    {/* The list of this sighting's entries first; pick one there to read it. */}
+                    <Link href={`/journal?obs=${obs.id}`} className="min-w-0 flex-1 hover:text-forest-700">
                       <span className="block truncate font-medium">{e.title || "Untitled entry"}</span>
                       <span className="block truncate text-xs text-muted">
                         {dateLabel(e.entry_date)}, {own ? "you" : (e.owner?.name ?? "a teammate")}
