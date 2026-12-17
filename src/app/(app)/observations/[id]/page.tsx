@@ -62,6 +62,9 @@ export default async function ObservationPage({ params, searchParams }: PageProp
   if (!obs) notFound();
   const linkable = myEntries.filter((e) => !entries.some((x) => x.id === e.id));
   const writeHref = `/journal/new?obs=${obs.id}`;
+  const listHref = `/journal?obs=${obs.id}`;
+  // The person who saw it first, then everyone else's, newest first.
+  entries.sort((a, b) => Number(b.owner_id === obs.observer_id) - Number(a.owner_id === obs.observer_id));
 
   const plant = isPlantKind(obs.kind);
   const details = [
@@ -116,14 +119,101 @@ export default async function ObservationPage({ params, searchParams }: PageProp
             </ul>
           </section>
         )}
-        {obs.notes && <p className="mt-4 whitespace-pre-line">{obs.notes}</p>}
+        {/* What people saw and thought, written as journal entries by anyone on the team, right under the photos. */}
+        <section className="mt-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-serif text-xl font-medium">Journal entries</h2>
+            {entries.length > 1 && (
+              <Link href={listHref} className="text-sm text-forest-700 hover:underline">
+                See all {entries.length}
+              </Link>
+            )}
+          </div>
+          {links === "failed" && (
+            <p className="mt-2 rounded-lg border border-red-300 bg-red-50 p-2 text-sm text-red-800">
+              That entry could not be linked. Please try again in a moment.
+            </p>
+          )}
+          {entries.length === 0 ? (
+            <p className="mt-1 text-sm text-muted">
+              Nobody has written about this sighting yet. What did you see, and what did it make you think?
+            </p>
+          ) : (
+            <ul className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-paper">
+              {entries.map((e) => {
+                const own = e.owner_id === member.id;
+                return (
+                  <li key={e.id} className="flex items-start gap-2 hover:bg-wash">
+                    {/* The list of this sighting's entries first; pick one there to read it. */}
+                    <Link href={listHref} className="min-w-0 flex-1 px-4 py-3">
+                      <span className="block truncate font-serif text-lg font-semibold leading-snug">
+                        {e.title || "Untitled entry"}
+                      </span>
+                      {e.preview && <span className="mt-0.5 line-clamp-2 block text-sm text-muted">{e.preview}</span>}
+                      <span className="mt-1 block truncate text-xs text-muted">
+                        {own ? "You" : (e.owner?.name ?? "A teammate")}, {dateLabel(e.entry_date)}
+                        {own && !e.is_shared ? " (private)" : ""}
+                      </span>
+                    </Link>
+                    {own && (
+                      <form action={unlinkEntry} className="pr-2 pt-3">
+                        <input type="hidden" name="entryId" value={e.id} />
+                        <input type="hidden" name="observationId" value={obs.id} />
+                        <button
+                          type="submit"
+                          title="Unlink this entry from the sighting"
+                          aria-label={`Unlink ${e.title || "entry"}`}
+                          className="rounded-full px-2 text-lg leading-none text-muted hover:text-ink"
+                        >
+                          ×
+                        </button>
+                      </form>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+            <Link
+              href={writeHref}
+              className="inline-flex h-9 items-center rounded-full bg-forest-600 px-4 font-medium text-white hover:bg-forest-700"
+            >
+              ✍️ Write a journal entry
+            </Link>
+          </div>
+            {linkable.length > 0 && (
+              <form action={linkEntry} className="mt-3 flex max-w-md items-center gap-2 text-sm">
+                <input type="hidden" name="observationId" value={obs.id} />
+                <select
+                  name="entryId"
+                  required
+                  defaultValue=""
+                  aria-label="Choose one of your journal entries"
+                  className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-paper px-2 text-sm"
+                >
+                  <option value="" disabled>
+                    Add to one of your entries…
+                  </option>
+                  {linkable.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {dateLabel(e.entry_date)} — {e.title || "Untitled entry"}
+                    </option>
+                  ))}
+                </select>
+                <button type="submit" className="h-9 shrink-0 rounded-full border border-line px-4 font-medium hover:bg-wash">
+                  Add
+                </button>
+              </form>
+            )}
+        </section>
       </div>
 
       <div className="space-y-5">
         {saved === "1" && mine && (
           <div className="rounded-xl border border-forest-600 bg-forest-50 p-4 text-sm">
             <p className="font-medium">Sighting saved.</p>
-            <p className="mt-0.5 text-muted">Would you like to write about it in your journal?</p>
+            <p className="mt-0.5 text-muted">Write what you saw as a journal entry: it shows right under the photos.</p>
             <div className="mt-3 flex flex-wrap items-center gap-4">
               <Link
                 href={writeHref}
@@ -135,7 +225,7 @@ export default async function ObservationPage({ params, searchParams }: PageProp
                 Not now
               </Link>
             </div>
-            {linkable.length > 0 && <p className="mt-2 text-xs text-muted">Or add it to an entry you&apos;ve already written, below.</p>}
+            {linkable.length > 0 && <p className="mt-2 text-xs text-muted">Or add it to an entry you&apos;ve already written, under Journal entries.</p>}
           </div>
         )}
 
@@ -210,85 +300,6 @@ export default async function ObservationPage({ params, searchParams }: PageProp
             </dl>
           </details>
         )}
-
-        <section className="rounded-xl border border-line bg-paper p-4 text-sm">
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 className="font-medium">Journal entries</h2>
-            {entries.length > 0 && (
-              <Link href={`/journal?obs=${obs.id}`} className="text-xs text-forest-700 hover:underline">
-                Read them
-              </Link>
-            )}
-          </div>
-          {links === "failed" && (
-            <p className="mt-2 rounded-lg border border-red-300 bg-red-50 p-2 text-red-800">
-              That entry could not be linked. Please try again in a moment.
-            </p>
-          )}
-          {entries.length === 0 && <p className="mt-1 text-muted">No journal entries about this sighting yet.</p>}
-          {entries.length > 0 && (
-            <ul className="mt-2 divide-y divide-line">
-              {entries.map((e) => {
-                const own = e.owner_id === member.id;
-                return (
-                  <li key={e.id} className="flex items-center gap-2 py-2">
-                    {/* The list of this sighting's entries first; pick one there to read it. */}
-                    <Link href={`/journal?obs=${obs.id}`} className="min-w-0 flex-1 hover:text-forest-700">
-                      <span className="block truncate font-medium">{e.title || "Untitled entry"}</span>
-                      <span className="block truncate text-xs text-muted">
-                        {dateLabel(e.entry_date)}, {own ? "you" : (e.owner?.name ?? "a teammate")}
-                        {own && !e.is_shared ? " (private)" : ""}
-                      </span>
-                    </Link>
-                    {own && (
-                      <form action={unlinkEntry}>
-                        <input type="hidden" name="entryId" value={e.id} />
-                        <input type="hidden" name="observationId" value={obs.id} />
-                        <button
-                          type="submit"
-                          title="Unlink this entry from the sighting"
-                          aria-label={`Unlink ${e.title || "entry"}`}
-                          className="rounded-full px-2 text-lg leading-none text-muted hover:text-ink"
-                        >
-                          ×
-                        </button>
-                      </form>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          <div className="mt-3 space-y-3 border-t border-line pt-3">
-            <Link href={writeHref} className="inline-block font-medium text-forest-700 hover:underline">
-              + Write a journal entry
-            </Link>
-            {linkable.length > 0 && (
-              <form action={linkEntry} className="flex items-center gap-2">
-                <input type="hidden" name="observationId" value={obs.id} />
-                <select
-                  name="entryId"
-                  required
-                  defaultValue=""
-                  aria-label="Choose one of your journal entries"
-                  className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-paper px-2 text-sm"
-                >
-                  <option value="" disabled>
-                    Add to one of your entries…
-                  </option>
-                  {linkable.map((e) => (
-                    <option key={e.id} value={e.id}>
-                      {dateLabel(e.entry_date)} — {e.title || "Untitled entry"}
-                    </option>
-                  ))}
-                </select>
-                <button type="submit" className="h-9 shrink-0 rounded-full border border-line px-4 font-medium hover:bg-wash">
-                  Add
-                </button>
-              </form>
-            )}
-          </div>
-        </section>
 
         <section className="rounded-xl border border-forest-100 bg-forest-50 p-4 text-sm">
           {/* Named after its tab, so people know it belongs to the Adda. */}

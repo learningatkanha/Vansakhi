@@ -73,7 +73,7 @@ export function KindPicker({ id, kind, medicinal }: { id: string; kind: string |
       </button>
       {state.saved && !changed && <span className="text-forest-700">Saved</span>}
       {state.error && <span className="text-red-700">{state.error}</span>}
-      <span className="w-full text-xs text-muted">Decides which tab it appears in. The name, notes and photos stay as they are.</span>
+      <span className="w-full text-xs text-muted">Decides which tab it appears in. The name, photos and journal entries stay as they are.</span>
     </form>
   );
 }

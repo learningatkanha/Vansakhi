@@ -178,7 +178,7 @@ export async function deleteSuggestion(formData: FormData) {
 
 export type KindState = { error?: string; saved?: boolean };
 
-/** Researchers and the admin set "What is it?" on any sighting. Only the kind changes; name, notes and photos stay. */
+/** Researchers and the admin set "What is it?" on any sighting. Only the kind changes; name, photos and journal entries stay. */
 export async function setKind(_prev: KindState, formData: FormData): Promise<KindState> {
   const member = await getCurrentMember();
   if (!isReviewerRole(member.role)) return { error: "Only researchers and the admin can change this." };

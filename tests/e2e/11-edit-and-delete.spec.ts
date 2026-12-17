@@ -20,10 +20,10 @@ test.describe("Editing and deleting your own work", () => {
     const url = await addSighting(page, name);
 
     await page.getByRole("link", { name: "Edit sighting" }).click();
-    await page.getByLabel("Notes", { exact: true }).fill(`Seen near the waterhole ${RUN}`);
+    await page.getByLabel("Name to show").fill(`${name} (edited)`);
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page).toHaveURL(new RegExp(`${url}$`));
-    await expect(page.getByText(`Seen near the waterhole ${RUN}`)).toBeVisible();
+    await expect(page.getByRole("heading", { name: `${name} (edited)` })).toBeVisible();
 
     await deleteWith(page, "Delete sighting");
     await expect(page).not.toHaveURL(new RegExp(`${url}$`));

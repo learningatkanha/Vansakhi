@@ -54,7 +54,6 @@ type SightingDraft = {
   when: string;
   place: PlaceMatch | null;
   count: string;
-  notes: string;
   details: Details;
   heardOnly: boolean;
   media: Omit<UploadItem, "id" | "previewUrl" | "status" | "progress" | "error" | "warning">[];
@@ -73,7 +72,6 @@ export type ObservationInitial = {
   observedAt: string; // ISO
   place: PlaceMatch | null;
   count: number | null;
-  notes: string;
   details: Details;
   media: UploadItem[]; // photos and videos
   calls: CallItem[]; // recordings of calls and sounds
@@ -138,7 +136,6 @@ export function AddForm({
   const [placeNote, setPlaceNote] = useState<string | null>(null);
   const [when, setWhen] = useState(() => toLocalInput(initial ? new Date(initial.observedAt) : new Date()));
   const [count, setCount] = useState(initial?.count ? String(initial.count) : "");
-  const [notes, setNotes] = useState(initial?.notes ?? "");
   const [details, setDetails] = useState<Details>(initial?.details ?? EMPTY_DETAILS);
   const [showDetails, setShowDetails] = useState(() => hasDetails(initial?.details ?? EMPTY_DETAILS));
   const setDetail = <K extends keyof Details>(key: K, value: Details[K]) => setDetails((d) => ({ ...d, [key]: value }));
@@ -182,7 +179,6 @@ export function AddForm({
     observedAt: whenIso,
     place,
     count: count ? Number(count) : null,
-    notes,
     details: detailsForKind(details, kindValue),
     media: [
       ...media
@@ -207,21 +203,21 @@ export function AddForm({
   }, [draftKey]);
   const doneMedia = media.filter((m) => m.status === "done" && m.key);
   const hasWork =
-    doneMedia.length > 0 || calls.length > 0 || Boolean(species || speciesGuess.trim() || ownName.trim() || notes.trim() || count) || hasDetails(details) || heardOnly;
+    doneMedia.length > 0 || calls.length > 0 || Boolean(species || speciesGuess.trim() || ownName.trim() || count) || hasDetails(details) || heardOnly;
   useEffect(() => {
     // Don't overwrite an older draft while its "Continue it / Start fresh" question is still showing.
     if (!draftKey || offer || !interacted) return;
     const t = setTimeout(() => {
       if (!hasWork) return clearDraft(draftKey);
       saveDraft<SightingDraft>(draftKey, {
-        species, speciesGuess, ownName, ownTouched, kind, kindTouched, medicinal, sure, when, place, count, notes, details, heardOnly,
+        species, speciesGuess, ownName, ownTouched, kind, kindTouched, medicinal, sure, when, place, count, details, heardOnly,
         media: doneMedia.map(({ name, kind, key, mime, size, takenAt, lat, lng, flagged, thumbKey }) => ({ name, kind, key, mime, size, takenAt, lat, lng, flagged, thumbKey })),
         calls: calls.map((c) => ({ key: c.key, mime: c.mime, size: c.size })),
       });
     }, 800);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftKey, offer, interacted, media, calls, species, speciesGuess, ownName, ownTouched, kind, kindTouched, medicinal, sure, when, place, count, notes, details, heardOnly, state]);
+  }, [draftKey, offer, interacted, media, calls, species, speciesGuess, ownName, ownTouched, kind, kindTouched, medicinal, sure, when, place, count, details, heardOnly, state]);
 
   async function continueDraft(d: SightingDraft) {
     setOffer(null);
@@ -245,7 +241,6 @@ export function AddForm({
     setWhen(d.when);
     setPlace(d.place);
     setCount(d.count);
-    setNotes(d.notes);
     setDetails(d.details);
     if (hasDetails(d.details)) setShowDetails(true);
     setHeardOnly(d.heardOnly);
@@ -469,18 +464,6 @@ export function AddForm({
             <Label htmlFor="count">How many</Label>
             <Input id="count" type="number" min={1} value={count} onChange={(e) => setCount(e.target.value)} placeholder="1" />
           </div>
-        </div>
-
-        <div>
-          <Label htmlFor="notes">Notes</Label>
-          <textarea
-            id="notes"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            rows={3}
-            placeholder="What did you see?"
-            className="w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-forest-600 focus:ring-2 focus:ring-forest-100"
-          />
         </div>
 
         <div>

@@ -7,7 +7,7 @@ test.describe("Unsaved work", () => {
     await page.goto("/add");
     const name = `E2E draft ${RUN} ${info.project.name}`;
     await page.getByLabel("Name to show").fill(name);
-    await page.getByLabel("Notes").fill("Left half-way through");
+    await page.getByLabel("How many").fill("3");
 
     // Tapping another tab asks first; "Stay" keeps everything.
     page.once("dialog", (d) => {
@@ -27,7 +27,7 @@ test.describe("Unsaved work", () => {
     await expect(page.getByText("You have an unsaved sighting")).toBeVisible();
     await page.getByRole("button", { name: "Continue it" }).click();
     await expect(page.getByLabel("Name to show")).toHaveValue(name);
-    await expect(page.getByLabel("Notes")).toHaveValue("Left half-way through");
+    await expect(page.getByLabel("How many")).toHaveValue("3");
 
     // Leave nothing behind for the next test.
     await page.evaluate(() => localStorage.clear());

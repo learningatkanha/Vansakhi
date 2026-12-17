@@ -11,8 +11,8 @@ test.describe("Journal links", () => {
     await signIn(page, "observer");
     const sighting = await addSighting(page, name);
 
-    // "+ Write a journal entry" on the sighting starts an entry already linked to it.
-    await page.getByRole("link", { name: "+ Write a journal entry" }).click();
+    // "Write a journal entry" under the sighting's photos starts an entry already linked to it.
+    await page.getByRole("link", { name: "✍️ Write a journal entry" }).click();
     await expect(page).toHaveURL(/\/journal\/new\?obs=/);
     await expect(page.getByText(name).first()).toBeVisible();
     await page.getByPlaceholder("Title").fill(title);

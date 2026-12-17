@@ -160,6 +160,9 @@ and **Run**, before the new version of the app goes live. Run each file once, in
   to a Curiosity answer. Run it in the real project **and** the test project **before** pushing. Safe to run again.
 - `0029_answer_without_words.sql` (evidence-only answers): lets a Curiosity answer be only photos, videos, sound or
   sightings when nobody knows the answer yet. Run it in the real project **and** the test project **before** pushing.
+- `0030_notes_to_journal.sql` (no more Notes): copies each sighting's notes into a shared journal entry by the person
+  who saw it, linked to that sighting. The old notes stay in the database, unused. Run it in the real project **and**
+  the test project **before** pushing. Safe to run again: each sighting's notes are copied only once.
 
 ## Later phases
 

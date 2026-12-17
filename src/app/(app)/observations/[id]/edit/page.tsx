@@ -46,7 +46,6 @@ export default async function EditObservationPage({ params }: PageProps<"/observ
           observedAt: obs.observed_at,
           place: obs.place_name && obs.lat !== null && obs.lng !== null ? { name: obs.place_name, lat: obs.lat, lng: obs.lng } : null,
           count: obs.count,
-          notes: obs.notes ?? "",
           details: {
             life_stage: obs.life_stage ?? "",
             sex: obs.sex ?? "",

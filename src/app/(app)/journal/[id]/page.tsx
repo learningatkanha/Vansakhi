@@ -3,7 +3,7 @@ import { EDIT_BUTTON, NEW_BUTTON } from "@/lib/action-styles";
 import { AdminEditedNote } from "@/components/admin-edited-note";
 import { notFound } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
-import { getEntry } from "@/lib/journal";
+import { entriesForSighting, getEntry, toDaySighting } from "@/lib/journal";
 import { listObservations } from "@/lib/observations";
 import { formatWhen } from "@/lib/media";
 import { ObservationCard } from "@/components/observation-card";
@@ -26,25 +26,85 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/jo
   const admin = member.role === "admin";
   // Opened from a sighting's list of entries: "Back to the list" returns there.
   const sightingId = typeof from === "string" && entry.observationIds.includes(from) ? from : null;
-  const sightings = await listObservations({ ids: entry.observationIds }, 100);
+  const [sightings, siblings] = await Promise.all([
+    listObservations({ ids: entry.observationIds }, 100),
+    sightingId ? entriesForSighting(sightingId) : Promise.resolve([]),
+  ]);
+  const sighting = sightingId ? sightings.find((o) => o.id === sightingId) : undefined;
+  const card = sighting ? toDaySighting(sighting, member.id) : null;
+  // The same entries, in the same order, as the sighting's list: step through them without going back to it.
+  const list = siblings.filter((e) => e.id === entry.id || e.owner_id === member.id || e.is_shared);
+  const at = list.findIndex((e) => e.id === entry.id);
+  const stepHref = (i: number) => (i >= 0 && i < list.length ? `/journal/${list[i].id}?sighting=${sightingId}` : null);
+  const prev = at >= 0 ? stepHref(at - 1) : null;
+  const next = at >= 0 ? stepHref(at + 1) : null;
   const when = formatWhen(`${entry.entry_date}T12:00:00+05:30`, false);
-  const BACK = "inline-flex h-9 items-center rounded-full border border-forest-600 bg-paper px-4 text-sm font-medium text-forest-800 hover:bg-forest-50";
+  // A clear, button-sized way back, top and bottom, so nobody has to hunt for it.
+  const BACK =
+    "inline-flex h-10 items-center rounded-full border-2 border-forest-600 bg-paper px-5 text-sm font-semibold text-forest-800 hover:bg-forest-50";
   const back = sightingId ? (
     <Link href={`/journal?obs=${sightingId}`} className={BACK}>
       ← Back to the list
     </Link>
   ) : (
-    <Link href={mine ? "/journal" : "/journal?show=team"} className="text-sm text-forest-700 hover:underline">
-      ← Journal
+    <Link href={mine ? "/journal" : "/journal?show=everyone"} className={BACK}>
+      ← Back to the Journal
     </Link>
   );
+
+  const STEP = "inline-flex h-10 items-center rounded-full border px-4 text-sm font-medium";
+  const step = (href: string | null, label: string) =>
+    href ? (
+      <Link href={href} className={`${STEP} border-forest-600 bg-paper text-forest-800 hover:bg-forest-50`}>
+        {label}
+      </Link>
+    ) : (
+      <span aria-disabled className={`${STEP} border-line text-muted/50`}>
+        {label}
+      </span>
+    );
+  const stepper =
+    list.length > 1 ? (
+      <nav aria-label="More entries about this sighting" className="flex items-center gap-2">
+        {step(prev, "‹ Previous")}
+        <span className="px-1 text-sm text-muted">
+          {at + 1} of {list.length}
+        </span>
+        {step(next, "Next ›")}
+      </nav>
+    ) : null;
 
   return (
     <div className="mx-auto max-w-3xl">
       <article className="min-w-0">
         {links === "failed" && LINK_FAILED}
+        {/* Opened from a sighting's list: the sighting stays on top, as it was on the list. */}
+        {card && (
+          <div className="mb-4 flex items-center gap-3 rounded-xl border border-forest-600 bg-forest-50 p-2 pr-4">
+            {card.thumb ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={card.thumb} alt="" className="h-12 w-12 shrink-0 rounded-md bg-wash object-cover" />
+            ) : (
+              <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-wash">
+                🌿
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-muted">Journal entries for</p>
+              <p className="truncate font-medium">{card.title}</p>
+              <p className="truncate text-xs text-muted">
+                {card.when}
+                {card.place ? ` · ${card.place}` : ""}
+              </p>
+            </div>
+            <Link href={`/observations/${card.id}`} className="text-sm text-forest-700 hover:underline">
+              Open sighting
+            </Link>
+          </div>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3">
           {back}
+          {stepper}
           {/* Writing several in a row: a new entry about the same sighting starts already linked to it. */}
           <Link
             href={entry.observationIds.length === 1 ? `/journal/new?obs=${entry.observationIds[0]}` : "/journal/new"}
@@ -104,7 +164,8 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/jo
           <JournalBody doc={entry.body} />
         </div>
 
-        {sightings.length > 0 && (
+        {/* Not again when the sighting is already on top. */}
+        {sightings.length > 0 && !card && (
           <section className="mt-10">
             <h2 className="mb-4 text-lg font-semibold">
               Sightings linked to this entry
@@ -117,7 +178,10 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/jo
           </section>
         )}
 
-        {sightingId && <div className="mt-10">{back}</div>}
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
+          {back}
+          {stepper}
+        </div>
       </article>
 
     </div>

@@ -35,7 +35,6 @@ export type ObservationInput = {
   observedAt: string; // ISO
   place: { name: string; lat: number; lng: number } | null;
   count: number | null;
-  notes: string;
   details: Partial<Details>;
   media: MediaInput[]; // photos and videos first, then recordings of calls
   heardOnly?: boolean; // heard but not seen
@@ -198,7 +197,6 @@ export async function saveObservation(_prev: SaveState, formData: FormData): Pro
     place_name: input.place ? clip(input.place.name, 300) : null,
     location: input.place && okCoord(input.place.lat, input.place.lng) ? point(input.place.lat, input.place.lng) : null,
     count,
-    notes: clip(input.notes),
     life_stage: clip(input.details.life_stage, 100),
     sex: clip(input.details.sex, 50),
     behaviour: clip(input.details.behaviour, 500),

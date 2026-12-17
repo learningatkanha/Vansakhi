@@ -234,14 +234,22 @@ export function toDaySighting(o: Observation, me: string): DaySighting {
   };
 }
 
-export type LinkedEntry = { id: string; title: string; entry_date: string; owner_id: string; is_shared: boolean; owner: { name: string | null } | null };
+export type LinkedEntry = {
+  id: string;
+  title: string;
+  entry_date: string;
+  owner_id: string;
+  is_shared: boolean;
+  owner: { name: string | null } | null;
+  preview?: string; // the first words, for lists under a sighting
+};
 
 /** Journal entries linked to a sighting that this reader may see (row-level security hides private ones). */
 export async function entriesForSighting(observationId: string): Promise<LinkedEntry[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("links")
-    .select("entry:from_entry_id (id, title, entry_date, owner_id, is_shared, owner:owner_id (name))")
+    .select("entry:from_entry_id (id, title, entry_date, owner_id, is_shared, body_text, owner:owner_id (name))")
     .eq("to_observation_id", observationId)
     .not("from_entry_id", "is", null);
   if (error) {
@@ -249,8 +257,9 @@ export async function entriesForSighting(observationId: string): Promise<LinkedE
     return [];
   }
   const seen = new Set<string>();
-  const entries = (data as unknown as { entry: LinkedEntry | null }[])
+  const entries = (data as unknown as { entry: (LinkedEntry & { body_text?: string | null }) | null }[])
     .flatMap((r) => (r.entry && !seen.has(r.entry.id) && seen.add(r.entry.id) ? [r.entry] : []))
+    .map(({ body_text, ...e }) => ({ ...e, preview: (body_text ?? "").replace(/\s+/g, " ").trim().slice(0, 220) }))
     .sort((a, b) => b.entry_date.localeCompare(a.entry_date));
   return withLiveTitles(entries, () => [observationId]);
 }
