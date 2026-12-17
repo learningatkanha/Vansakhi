@@ -20,6 +20,53 @@ export function readFilters(
   return { type, show };
 }
 
+/** Sightings per batch on Home and Explore; "Show more sightings" adds the next batch. */
+export const BATCH = 48;
+
+/** Reads ?more= (how many batches are open; 1 when absent), capped so a stray link can't ask for thousands. */
+export function readMore(params: Record<string, string | string[] | undefined>) {
+  const n = typeof params.more === "string" ? Number.parseInt(params.more, 10) : 1;
+  return Number.isFinite(n) ? Math.min(Math.max(n, 1), 50) : 1;
+}
+
+/** Below the cards: loads the next batch in place (same tab, same Everyone / Mine / Needs ID), keeping the scroll. */
+export function ShowMore({
+  basePath,
+  type,
+  show,
+  more,
+  shown,
+  total,
+}: {
+  basePath: string;
+  type: Category | "all";
+  show: Show;
+  more: number;
+  shown: number;
+  total: number;
+}) {
+  // A batch that came back short is the end, whatever the tab's count says.
+  if (shown >= total || shown < BATCH * more) return null;
+  const q = new URLSearchParams();
+  if (type !== "all") q.set("type", type);
+  if (show !== "all") q.set("show", show);
+  q.set("more", String(more + 1));
+  return (
+    <div className="mt-6 flex flex-col items-center gap-1">
+      <Link
+        href={`${basePath}?${q}`}
+        scroll={false}
+        className="inline-flex h-10 items-center rounded-full border border-forest-600 bg-paper px-5 text-sm font-medium text-forest-800 hover:bg-forest-50"
+      >
+        Show more sightings
+      </Link>
+      <p className="text-xs text-muted">
+        Showing {shown} of {total}
+      </p>
+    </div>
+  );
+}
+
 /**
  * Browser-style tabs for the type of living thing (Mammals, Birds, …, with counts). The selected tab joins the
  * panel below, which holds the Everyone / Mine / Needs ID row and the page's sightings (children).

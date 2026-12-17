@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getCurrentMember } from "@/lib/auth";
 import { categoryCounts, listObservations } from "@/lib/observations";
-import { SightingFilters, readFilters } from "@/components/sighting-filters";
+import { BATCH, ShowMore, SightingFilters, readFilters, readMore } from "@/components/sighting-filters";
 import { ObservationCard } from "@/components/observation-card";
 import { creationsBySighting } from "@/lib/creations";
 import { questionCountsBySighting } from "@/lib/curiosity";
@@ -9,13 +9,15 @@ import { Card, PageHeader } from "@/components/ui";
 
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   const member = await getCurrentMember();
-  const { type, show } = readFilters(await searchParams);
+  const sp = await searchParams;
+  const { type, show } = readFilters(sp);
+  const more = readMore(sp);
   const base = {
     needsId: show === "needs-id",
     observerId: show === "mine" ? member.id : undefined,
   };
   const [observations, counts] = await Promise.all([
-    listObservations({ ...base, category: type === "all" ? undefined : type }),
+    listObservations({ ...base, category: type === "all" ? undefined : type }, BATCH * more),
     categoryCounts(base),
   ]);
   const [inspired, wondered] = await Promise.all([
@@ -50,6 +52,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             ))}
           </div>
         )}
+        <ShowMore basePath="/" type={type} show={show} more={more} shown={observations.length} total={counts[type]} />
       </SightingFilters>
     </>
   );

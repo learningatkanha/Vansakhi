@@ -9,7 +9,7 @@ import {
 import { ObservationCard } from "@/components/observation-card";
 import { creationsBySighting } from "@/lib/creations";
 import { questionCountsBySighting } from "@/lib/curiosity";
-import { SightingFilters, readFilters } from "@/components/sighting-filters";
+import { BATCH, ShowMore, SightingFilters, readFilters, readMore } from "@/components/sighting-filters";
 import { ExploreSpecies } from "./explore-species";
 import { SearchResults } from "./search-results";
 import { SearchBar } from "@/components/search-bar";
@@ -37,6 +37,7 @@ export default async function ExplorePage({
   }
 
   const { type, show } = readFilters(sp);
+  const more = readMore(sp);
   const base = {
     needsId: show === "needs-id",
     observerId: show === "mine" ? member.id : undefined,
@@ -45,7 +46,7 @@ export default async function ExplorePage({
     myRecentSightings(member.id),
     listObservations(
       { ...base, category: type === "all" ? undefined : type },
-      96,
+      BATCH * more,
     ),
     categoryCounts(base),
   ]);
@@ -98,6 +99,7 @@ export default async function ExplorePage({
             ))}
           </div>
         )}
+        <ShowMore basePath="/explore" type={type} show={show} more={more} shown={observations.length} total={counts[type]} />
       </SightingFilters>
       <p className="mt-8 text-sm text-muted">
         Coming later: a map view, a list view, and filters by date, place or
