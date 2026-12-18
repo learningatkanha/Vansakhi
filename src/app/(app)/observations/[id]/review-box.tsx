@@ -26,13 +26,18 @@ export function ReviewBox({ id, status, named, children }: { id: string; status:
             </Button>
           </form>
         )}
-        <button
-          type="button"
-          onClick={() => setNaming((n) => !n)}
-          className="h-9 rounded-full border border-forest-600 bg-paper px-4 font-medium text-forest-800 hover:bg-wash"
-        >
-          {named ? "Correct the name & verify" : "Name & verify"}
-        </button>
+        {/* Once verified there's nothing left to name; to change a verified name, undo the verification first. */}
+        {status === "verified" ? (
+          <p className="font-medium text-forest-800">✓ This name is verified.</p>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setNaming((n) => !n)}
+            className="h-9 rounded-full border border-forest-600 bg-paper px-4 font-medium text-forest-800 hover:bg-wash"
+          >
+            {named ? "Correct the name & verify" : "Name & verify"}
+          </button>
+        )}
         {status === "verified" && (
           <form
             action={action}
@@ -49,7 +54,7 @@ export function ReviewBox({ id, status, named, children }: { id: string; status:
         )}
       </div>
 
-      {naming && (
+      {naming && status !== "verified" && (
         <form action={action} className="mt-3 space-y-2 border-t border-forest-600/30 pt-3">
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="action" value="name" />

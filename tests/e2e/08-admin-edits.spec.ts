@@ -21,6 +21,6 @@ test.describe("Admin edits", () => {
     await expect(page).toHaveURL(/\/journal\/[0-9a-f-]{36}/);
     await expect(page.getByText(`${title} (fixed)`).first()).toBeVisible();
     await expect(page.getByText(/Edited by the admin/)).toBeVisible();
-    await expect(page.getByText(/By Test Observer/)).toBeVisible();
+    await expect(page.getByText(/Written by Test Observer/)).toBeVisible();
   });
 });
