@@ -15,6 +15,7 @@ import { ExplorationForm } from "../exploration-form";
 import { ExplorationItem, type ShownItem } from "../exploration-item";
 import { ReportButton } from "@/components/report-button";
 import { StatusTag } from "../status-tag";
+import { BackButton } from "@/components/back-button";
 
 const asDay = (s: InspiringSighting, me: string): DaySighting => ({
   id: s.id,
@@ -84,9 +85,7 @@ export default async function QuestionPage({ params }: PageProps<"/curiosity/[id
   return (
     <article className="mx-auto max-w-3xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/curiosity" className="text-sm text-muted hover:text-ink">
-          ← Curiosity
-        </Link>
+        <BackButton fallback="/curiosity" />
         {/* Another question about the same sightings starts with them already attached (they can be removed). */}
         <Link
           href={q.sightingIds.length ? `/curiosity/new?${q.sightingIds.map((s) => `obs=${s}`).join("&")}` : "/curiosity/new"}

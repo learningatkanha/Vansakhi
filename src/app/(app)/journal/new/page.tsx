@@ -3,6 +3,7 @@ import { EMPTY_DOC, istDateOf, todayIST } from "@/lib/journal-doc";
 import { toDaySighting } from "@/lib/journal";
 import { getObservation } from "@/lib/observations";
 import { EntryForm } from "../entry-form";
+import { BackButton } from "@/components/back-button";
 
 export default async function NewEntryPage({ searchParams }: PageProps<"/journal/new">) {
   const member = await getCurrentMember();
@@ -14,6 +15,8 @@ export default async function NewEntryPage({ searchParams }: PageProps<"/journal
   const entryDate = obsDate && obsDate <= todayIST() ? obsDate : todayIST();
 
   return (
+    <>
+      <BackButton fallback="/journal" className="mb-4" />
     <EntryForm
       initial={{
         id: null,
@@ -28,5 +31,6 @@ export default async function NewEntryPage({ searchParams }: PageProps<"/journal
       }}
       initialSightings={obs ? [toDaySighting(obs, member.id)] : []}
     />
+    </>
   );
 }

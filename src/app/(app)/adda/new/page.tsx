@@ -3,6 +3,7 @@ import { getCurrentMember } from "@/lib/auth";
 import { toDaySighting } from "@/lib/journal";
 import { getObservation } from "@/lib/observations";
 import { CreationForm } from "../creation-form";
+import { BackButton } from "@/components/back-button";
 
 /** Make something for the Adda. ?obs=<sighting> starts with that sighting as the inspiration. */
 export default async function NewCreationPage({ searchParams }: PageProps<"/adda/new">) {
@@ -11,6 +12,7 @@ export default async function NewCreationPage({ searchParams }: PageProps<"/adda
   const sighting = typeof obs === "string" && /^[0-9a-f-]{36}$/i.test(obs) ? await getObservation(obs).catch(() => null) : null;
   return (
     <>
+      <BackButton fallback="/adda" className="mb-4" />
       <PageHeader title="Add to the Creative Adda" />
       <CreationForm
         initial={{

@@ -7,6 +7,7 @@ import { getObservation } from "@/lib/observations";
 import { AddForm } from "../../../add/add-form";
 import { isReviewerRole } from "@/lib/id-status";
 import { isKind } from "@/lib/categories";
+import { BackButton } from "@/components/back-button";
 
 export default async function EditObservationPage({ params }: PageProps<"/observations/[id]/edit">) {
   const { id } = await params;
@@ -31,6 +32,7 @@ export default async function EditObservationPage({ params }: PageProps<"/observ
 
   return (
     <>
+      <BackButton fallback={`/observations/${obs.id}`} className="mb-4" />
       <PageHeader title="Edit observation" />
       {obs.observer_id !== member.id && <AdminEditingHint author={obs.observer?.name} />}
       <AddForm

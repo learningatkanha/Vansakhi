@@ -4,6 +4,7 @@ import { getEntry, toDaySighting } from "@/lib/journal";
 import { listObservations } from "@/lib/observations";
 import { EntryForm } from "../../entry-form";
 import { AdminEditingHint } from "@/components/admin-editing-hint";
+import { BackButton } from "@/components/back-button";
 
 export default async function EditEntryPage({ params }: PageProps<"/journal/[id]/edit">) {
   const { id } = await params;
@@ -15,6 +16,7 @@ export default async function EditEntryPage({ params }: PageProps<"/journal/[id]
 
   return (
     <>
+      <BackButton fallback={`/journal/${entry.id}`} className="mb-4" />
       {othersEntry && <AdminEditingHint author={entry.owner?.name} />}
       <EntryForm
         editingFor={othersEntry ? (entry.owner?.name ?? null) : undefined}

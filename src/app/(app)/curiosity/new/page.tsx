@@ -3,6 +3,7 @@ import { getCurrentMember } from "@/lib/auth";
 import { toDaySighting } from "@/lib/journal";
 import { getObservation } from "@/lib/observations";
 import { QuestionForm } from "../question-form";
+import { BackButton } from "@/components/back-button";
 
 /** Ask a question. ?obs=<sighting> (one or more) starts with the sightings it's about. */
 export default async function NewQuestionPage({ searchParams }: PageProps<"/curiosity/new">) {
@@ -12,6 +13,7 @@ export default async function NewQuestionPage({ searchParams }: PageProps<"/curi
   const found = await Promise.all(ids.map((id) => getObservation(id).catch(() => null)));
   return (
     <>
+      <BackButton fallback="/curiosity" className="mb-4" />
       <PageHeader title="What made you wonder?" />
       <QuestionForm initial={{ question: "", details: "", topics: [], sightings: found.flatMap((s) => (s ? [toDaySighting(s, member.id)] : [])) }} />
     </>

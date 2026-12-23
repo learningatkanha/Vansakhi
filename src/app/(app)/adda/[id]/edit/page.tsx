@@ -6,6 +6,7 @@ import { toDaySighting } from "@/lib/journal";
 import { listObservations } from "@/lib/observations";
 import { CreationForm } from "../../creation-form";
 import { AdminEditingHint } from "@/components/admin-editing-hint";
+import { BackButton } from "@/components/back-button";
 
 export default async function EditCreationPage({ params }: PageProps<"/adda/[id]/edit">) {
   const member = await getCurrentMember();
@@ -17,6 +18,7 @@ export default async function EditCreationPage({ params }: PageProps<"/adda/[id]
   const audio = creation.media.find((m) => m.media_type === "audio");
   return (
     <>
+      <BackButton fallback={`/adda/${creation.id}`} className="mb-4" />
       <PageHeader title="Edit creation" />
       {creation.author_id !== member.id && <AdminEditingHint author={creation.author?.name} />}
       <CreationForm

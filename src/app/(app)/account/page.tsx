@@ -1,12 +1,14 @@
 import { getCurrentMember } from "@/lib/auth";
 import { Card, PageHeader } from "@/components/ui";
 import { PasswordForm } from "./password-form";
+import { BackButton } from "@/components/back-button";
 
 export default async function AccountPage({ searchParams }: PageProps<"/account">) {
   const member = await getCurrentMember();
   const { welcome } = await searchParams;
   return (
     <>
+      <BackButton fallback="/" className="mb-4" />
       <PageHeader title="Your account" />
       {welcome === "1" && (
         <div className="mb-4 max-w-md rounded-xl border border-forest-600 bg-forest-50 p-4 text-sm">

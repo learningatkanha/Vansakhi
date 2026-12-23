@@ -11,6 +11,7 @@ import { formatWhen } from "@/lib/media";
 import { deleteCreation, toggleMoved } from "../actions";
 import { DeleteCreationButton } from "./delete-button";
 import { ReportButton } from "@/components/report-button";
+import { BackButton } from "@/components/back-button";
 
 /** One creation, shown with care: a painting beside the moment that inspired it, a poem set like a book page, audio over the sighting. */
 export default async function CreationPage({ params }: PageProps<"/adda/[id]">) {
@@ -37,9 +38,7 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
   return (
     <article className={`mx-auto ${written ? "max-w-2xl" : "max-w-4xl"}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/adda" className="text-sm text-muted hover:text-ink">
-          ← Creative Adda
-        </Link>
+        <BackButton fallback="/adda" />
         <Link href="/adda/new" className={NEW_BUTTON}>
           + Add a creation
         </Link>

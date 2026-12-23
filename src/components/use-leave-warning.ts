@@ -2,7 +2,12 @@
 
 import { useEffect } from "react";
 
-const MESSAGE = "Leave without saving? Your work here isn't saved yet.";
+export const LEAVE_MESSAGE = "Leave without saving? Your work here isn't saved yet.";
+const MESSAGE = LEAVE_MESSAGE;
+
+// How many forms on screen have unsaved work, for the Back button (which goes back without a link to click).
+let unsavedForms = 0;
+export const hasUnsavedWork = () => unsavedForms > 0;
 
 /**
  * While `unsaved` is true, ask before the person leaves the page: tapping another tab or link inside Vansakhi
@@ -11,6 +16,7 @@ const MESSAGE = "Leave without saving? Your work here isn't saved yet.";
 export function useLeaveWarning(unsaved: boolean) {
   useEffect(() => {
     if (!unsaved) return;
+    unsavedForms += 1;
     const beforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = "";
@@ -30,6 +36,7 @@ export function useLeaveWarning(unsaved: boolean) {
     window.addEventListener("beforeunload", beforeUnload);
     document.addEventListener("click", click, true);
     return () => {
+      unsavedForms -= 1;
       window.removeEventListener("beforeunload", beforeUnload);
       document.removeEventListener("click", click, true);
     };

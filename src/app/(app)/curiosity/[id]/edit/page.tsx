@@ -6,6 +6,7 @@ import { toDaySighting } from "@/lib/journal";
 import { listObservations } from "@/lib/observations";
 import { QuestionForm } from "../../question-form";
 import { AdminEditingHint } from "@/components/admin-editing-hint";
+import { BackButton } from "@/components/back-button";
 
 export default async function EditQuestionPage({ params }: PageProps<"/curiosity/[id]/edit">) {
   const member = await getCurrentMember();
@@ -17,6 +18,7 @@ export default async function EditQuestionPage({ params }: PageProps<"/curiosity
   const sightings = await listObservations({ ids: q.sightingIds }, 20);
   return (
     <>
+      <BackButton fallback={`/curiosity/${q.id}`} className="mb-4" />
       <PageHeader title="Edit question" />
       {q.asker_id !== member.id && <AdminEditingHint author={q.asker?.name} />}
       <QuestionForm

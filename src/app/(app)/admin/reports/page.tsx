@@ -7,6 +7,7 @@ import { HIDE_AFTER, reasonLabel } from "@/lib/report-reasons";
 import { BlockButton } from "../block-button";
 import { ConfirmButton } from "./confirm-button";
 import { deletePhoto, deleteReported, dismissReports, releasePhoto } from "./actions";
+import { BackButton } from "@/components/back-button";
 
 const TYPE_LABEL = { observation: "Sighting", creation: "Adda creation", question: "Curiosity question", exploration: "Curiosity answer" } as const;
 
@@ -17,9 +18,7 @@ export default async function ReportsPage() {
 
   return (
     <div className="max-w-3xl">
-      <Link href="/admin" className="text-sm text-muted hover:text-ink">
-        ← Admin
-      </Link>
+      <BackButton fallback="/admin" className="mb-4" />
       <PageHeader title="Reports" />
       <p className="-mt-4 mb-6 text-sm text-muted">
         Things the team has reported, and photos the automatic check held back. An item reported by {HIDE_AFTER} different people is hidden

@@ -5,6 +5,8 @@ import { isReviewerRole } from "@/lib/id-status";
 import { reviewCounts } from "@/lib/observations";
 import { moderationWaiting } from "@/lib/moderation";
 import { MediaGuard } from "@/components/media-guard";
+import { PageTrail } from "@/components/back-button";
+import { Suspense } from "react";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const member = await getCurrentMember();
@@ -22,6 +24,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <TopBar member={member} reviewWaiting={reviewWaiting} reportsWaiting={reportsWaiting} />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
       <MediaGuard />
+      <Suspense>
+        <PageTrail />
+      </Suspense>
     </>
   );
 }

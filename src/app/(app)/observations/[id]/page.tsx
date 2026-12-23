@@ -23,6 +23,7 @@ import { questionsForSighting } from "@/lib/curiosity";
 import { statusLabel } from "@/lib/curiosity-topics";
 import { kindInfo } from "@/lib/creation-kinds";
 import { isReviewerRole } from "@/lib/id-status";
+import { BackButton } from "@/components/back-button";
 
 function MiniMap({ lat, lng }: { lat: number; lng: number }) {
   const d = 0.02;
@@ -95,6 +96,7 @@ export default async function ObservationPage({ params, searchParams }: PageProp
   return (
     // minmax(0, …): the columns never grow past the screen, e.g. for a long journal title in the drop-down below.
     <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <BackButton fallback="/" className="justify-self-start lg:col-span-2 -mb-4" />
       <div>
         {(obs.media.some((m) => m.media_type !== "audio") || calls.length === 0) && (
           <Gallery
@@ -474,11 +476,6 @@ export default async function ObservationPage({ params, searchParams }: PageProp
           </div>
         </section>
 
-        <div className="flex items-center gap-4 text-sm">
-          <Link href="/" className="text-forest-700 hover:underline">
-            ← Back to sightings
-          </Link>
-        </div>
       </div>
     </div>
   );
