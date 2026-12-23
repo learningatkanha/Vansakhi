@@ -388,93 +388,96 @@ export default async function ObservationPage({ params, searchParams }: PageProp
           </ReviewBox>
         )}
 
-        <section className="rounded-xl border border-line bg-paper p-4 text-sm">
-          <h2 className="font-medium">Name suggestions</h2>
-          {suggestions.length === 0 && (
-            <p className="mt-1 text-muted">
-              {mine
-                ? "No suggestions yet. Not sure what it is? Suggest a name and a researcher can check it."
-                : "No suggestions yet. Know what it is? Suggest a name."}
-            </p>
-          )}
-          {suggestions.length > 0 && (
-            <ul className="mt-2 divide-y divide-line">
-              {suggestions.map((sg) => {
-                const current = sg.species?.id === obs.species?.id;
-                const theirs = sg.member_id === member.id;
-                return (
-                  <li key={sg.id} className="py-2">
-                    <div className="flex items-start gap-2">
-                      <div className="min-w-0 flex-1">
-                        <p className="font-medium">
-                          {sg.species?.common_name ?? sg.species?.scientific_name ?? "Unknown species"}
-                          {current && <span className="ml-2 text-xs font-medium text-forest-700">✓ Current name</span>}
-                        </p>
-                        {sg.species?.common_name && <p className="font-serif text-sm italic text-muted">{sg.species.scientific_name}</p>}
-                        {sg.comment && <p className="mt-0.5">&ldquo;{sg.comment}&rdquo;</p>}
-                        <p className="mt-0.5 text-xs text-muted">
-                          Suggested by {theirs ? "you" : (sg.member?.name ?? "a teammate")}, {dateLabel(sg.created_at.slice(0, 10))}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1">
-                        {reviewer && !(current && obs.id_status === "verified") && (
-                          <form action={acceptSuggestion}>
-                            <input type="hidden" name="id" value={sg.id} />
-                            <input type="hidden" name="mode" value="verify" />
-                            <button
-                              type="submit"
-                              className="h-8 rounded-full bg-forest-600 px-3 text-xs font-medium text-white hover:bg-forest-700"
-                            >
-                              Accept &amp; verify
-                            </button>
-                          </form>
-                        )}
-                        {mine && !reviewer && !current && (
-                          <>
+        {/* Once a researcher has verified the name there is nothing left to suggest; Undo verification reopens it. */}
+        {obs.id_status !== "verified" && (
+          <section className="rounded-xl border border-line bg-paper p-4 text-sm">
+            <h2 className="font-medium">Name suggestions</h2>
+            {suggestions.length === 0 && (
+              <p className="mt-1 text-muted">
+                {mine
+                  ? "No suggestions yet. Not sure what it is? Suggest a name and a researcher can check it."
+                  : "No suggestions yet. Know what it is? Suggest a name."}
+              </p>
+            )}
+            {suggestions.length > 0 && (
+              <ul className="mt-2 divide-y divide-line">
+                {suggestions.map((sg) => {
+                  const current = sg.species?.id === obs.species?.id;
+                  const theirs = sg.member_id === member.id;
+                  return (
+                    <li key={sg.id} className="py-2">
+                      <div className="flex items-start gap-2">
+                        <div className="min-w-0 flex-1">
+                          <p className="font-medium">
+                            {sg.species?.common_name ?? sg.species?.scientific_name ?? "Unknown species"}
+                            {current && <span className="ml-2 text-xs font-medium text-forest-700">✓ Current name</span>}
+                          </p>
+                          {sg.species?.common_name && <p className="font-serif text-sm italic text-muted">{sg.species.scientific_name}</p>}
+                          {sg.comment && <p className="mt-0.5">&ldquo;{sg.comment}&rdquo;</p>}
+                          <p className="mt-0.5 text-xs text-muted">
+                            Suggested by {theirs ? "you" : (sg.member?.name ?? "a teammate")}, {dateLabel(sg.created_at.slice(0, 10))}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 flex-col items-end gap-1">
+                          {reviewer && !(current && obs.id_status === "verified") && (
                             <form action={acceptSuggestion}>
                               <input type="hidden" name="id" value={sg.id} />
-                              <input type="hidden" name="mode" value="sure" />
+                              <input type="hidden" name="mode" value="verify" />
                               <button
                                 type="submit"
-                                title="Use this name; you're sure (Self-confirmed)"
                                 className="h-8 rounded-full bg-forest-600 px-3 text-xs font-medium text-white hover:bg-forest-700"
                               >
-                                Accept, I&apos;m sure
+                                Accept &amp; verify
                               </button>
                             </form>
-                            <form action={acceptSuggestion}>
+                          )}
+                          {mine && !reviewer && !current && (
+                            <>
+                              <form action={acceptSuggestion}>
+                                <input type="hidden" name="id" value={sg.id} />
+                                <input type="hidden" name="mode" value="sure" />
+                                <button
+                                  type="submit"
+                                  title="Use this name; you're sure (Self-confirmed)"
+                                  className="h-8 rounded-full bg-forest-600 px-3 text-xs font-medium text-white hover:bg-forest-700"
+                                >
+                                  Accept, I&apos;m sure
+                                </button>
+                              </form>
+                              <form action={acceptSuggestion}>
+                                <input type="hidden" name="id" value={sg.id} />
+                                <input type="hidden" name="mode" value="named" />
+                                <button
+                                  type="submit"
+                                  title="Use this name, but let a researcher check it (Named)"
+                                  className="text-xs font-medium text-forest-700 hover:underline"
+                                >
+                                  Accept, not sure
+                                </button>
+                              </form>
+                            </>
+                          )}
+                          {(theirs || admin) && (
+                            <form action={deleteSuggestion}>
                               <input type="hidden" name="id" value={sg.id} />
-                              <input type="hidden" name="mode" value="named" />
-                              <button
-                                type="submit"
-                                title="Use this name, but let a researcher check it (Named)"
-                                className="text-xs font-medium text-forest-700 hover:underline"
-                              >
-                                Accept, not sure
+                              <input type="hidden" name="observationId" value={obs.id} />
+                              <button type="submit" className="text-xs text-muted hover:text-red-700 hover:underline">
+                                {theirs ? "Withdraw" : "Delete"}
                               </button>
                             </form>
-                          </>
-                        )}
-                        {(theirs || admin) && (
-                          <form action={deleteSuggestion}>
-                            <input type="hidden" name="id" value={sg.id} />
-                            <input type="hidden" name="observationId" value={obs.id} />
-                            <button type="submit" className="text-xs text-muted hover:text-red-700 hover:underline">
-                              {theirs ? "Withdraw" : "Delete"}
-                            </button>
-                          </form>
-                        )}
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          <div className="mt-3 border-t border-line pt-3">
-            <SuggestForm observationId={obs.id} own={mine} />
-          </div>
-        </section>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <div className="mt-3 border-t border-line pt-3">
+              <SuggestForm observationId={obs.id} own={mine} />
+            </div>
+          </section>
+        )}
 
       </div>
     </div>

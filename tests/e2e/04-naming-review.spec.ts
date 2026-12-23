@@ -15,6 +15,7 @@ test.describe("Naming and review", () => {
     // Once verified, the review box offers no more naming; only undoing the verification.
     await expect(page.getByText("✓ This name is verified.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Correct the name & verify" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Name suggestions" })).toHaveCount(0);
   });
 
   test("a typed name with no species offers 'Name & verify' instead", async ({ page }, info) => {
