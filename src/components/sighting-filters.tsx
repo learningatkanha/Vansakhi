@@ -55,6 +55,7 @@ export function ShowMore({
     <div className="mt-6 flex flex-col items-center gap-1">
       <Link
         href={`${basePath}?${q}`}
+        replace // switching filters inside a tab adds no Back steps
         scroll={false}
         className="inline-flex h-10 items-center rounded-full border border-forest-600 bg-paper px-5 text-sm font-medium text-forest-800 hover:bg-forest-50"
       >
@@ -109,6 +110,7 @@ export function SightingFilters({
             <Link
               key={t.key}
               href={href(t.key, show)}
+              replace // switching filters inside a tab adds no Back steps
               aria-current={on ? "page" : undefined}
               className={`-mb-px shrink-0 whitespace-nowrap rounded-t-xl border px-4 py-2 text-sm transition-colors ${
                 on
@@ -134,6 +136,7 @@ export function SightingFilters({
               <Link
                 key={s.key}
                 href={href(type, s.key)}
+                replace // switching filters inside a tab adds no Back steps
                 aria-current={on ? "page" : undefined}
                 className={`-mb-px rounded-t-lg border px-3.5 py-1.5 text-sm transition-colors ${
                   on

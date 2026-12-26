@@ -6,6 +6,7 @@ import { reviewCounts } from "@/lib/observations";
 import { moderationWaiting } from "@/lib/moderation";
 import { MediaGuard } from "@/components/media-guard";
 import { PageTrail } from "@/components/back-button";
+import { HomeBackGuard } from "@/components/tab-history";
 import { Suspense } from "react";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
@@ -27,6 +28,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <Suspense>
         <PageTrail />
       </Suspense>
+      <HomeBackGuard />
     </>
   );
 }

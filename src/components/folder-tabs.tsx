@@ -22,6 +22,7 @@ export function FolderTabs({
             <Link
               key={t.key}
               href={t.href}
+              replace // switching filters inside a tab adds no Back steps
               aria-current={on ? "page" : undefined}
               className={`-mb-px shrink-0 whitespace-nowrap rounded-t-xl border px-4 py-2 text-sm transition-colors ${
                 on ? "border-line border-b-paper bg-paper font-semibold text-ink" : "border-transparent bg-line/70 text-[#4d5649] hover:bg-line hover:text-ink"

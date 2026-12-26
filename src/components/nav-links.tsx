@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { useTabClick } from "./tab-history";
 
 const LINKS = [
   { href: "/", label: "Home" },
@@ -15,6 +16,7 @@ const LINKS = [
 /** `reviewWaiting` is set (a number) only for researchers and admins: it adds the Review link. */
 export function NavLinks({ reviewWaiting = null, reportsWaiting = 0 }: { reviewWaiting?: number | null; reportsWaiting?: number }) {
   const pathname = usePathname();
+  const tabClick = useTabClick();
   // Admin only, and only while something waits: reported items and held photos.
   const links = [
     ...LINKS,
@@ -35,6 +37,7 @@ export function NavLinks({ reviewWaiting = null, reportsWaiting = 0 }: { reviewW
           <Link
             key={href}
             href={href}
+            onClick={(e) => tabClick(e, href)}
             aria-current={active ? "page" : undefined}
             className={`flex shrink-0 items-center whitespace-nowrap border-b-[3px] px-1.5 text-sm transition-colors ${
               active ? "border-forest-600 font-semibold text-ink" : "border-transparent text-muted hover:text-ink"

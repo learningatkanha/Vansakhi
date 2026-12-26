@@ -201,6 +201,7 @@ export default async function JournalPage({ searchParams }: PageProps<"/journal"
               <Link
                 key={s.key}
                 href={s.key === "mine" ? "/journal" : `/journal?show=${s.key}`}
+                replace // switching filters inside a tab adds no Back steps
                 aria-current={view === s.key ? "page" : undefined}
                 className={`rounded-full border px-3 py-1 ${view === s.key ? "border-forest-600 bg-forest-50" : "border-line bg-paper text-muted hover:text-ink"}`}
               >
