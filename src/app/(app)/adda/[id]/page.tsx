@@ -12,6 +12,7 @@ import { deleteCreation, toggleMoved } from "../actions";
 import { DeleteCreationButton } from "./delete-button";
 import { ReportButton } from "@/components/report-button";
 import { BackButton } from "@/components/back-button";
+import { Linked } from "@/components/linked-text";
 
 /** One creation, shown with care: a painting beside the moment that inspired it, a poem set like a book page, audio over the sighting. */
 export default async function CreationPage({ params }: PageProps<"/adda/[id]">) {
@@ -270,23 +271,5 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
       </div>
 
     </article>
-  );
-}
-
-/** A line of text with any web links in it made tappable. */
-function Linked({ text }: { text: string }) {
-  const parts = text.split(/(https?:\/\/[^\s<>"]+)/g);
-  return (
-    <>
-      {parts.map((part, i) =>
-        /^https?:\/\//.test(part) ? (
-          <a key={i} href={part.replace(/[.,;)]+$/, "")} target="_blank" rel="noopener noreferrer" className="text-forest-700 underline">
-            {part}
-          </a>
-        ) : (
-          part
-        ),
-      )}
-    </>
   );
 }

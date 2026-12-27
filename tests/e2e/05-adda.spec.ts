@@ -17,6 +17,8 @@ test.describe("Creative Adda", () => {
     await page.getByRole("button", { name: "Use the usual wording" }).click();
     await expect(page.getByLabel("Note (optional)")).toHaveValue(/This is a story/);
     await page.getByLabel("Sources (optional)").fill("Schaller (1967). The Deer and the Tiger.\nhttps://example.org/tiger-calls");
+    // Links typed in the box are listed under it, ready to open.
+    await expect(page.getByRole("link", { name: "https://example.org/tiger-calls" })).toHaveAttribute("target", "_blank");
     await page.getByRole("button", { name: "Post to the Adda" }).click();
     await expect(page).toHaveURL(/\/adda\/[0-9a-f-]{36}/);
     const url = new URL(page.url()).pathname;

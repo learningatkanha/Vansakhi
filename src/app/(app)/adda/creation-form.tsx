@@ -10,6 +10,7 @@ import { LANGUAGES, guessLanguage } from "@/lib/languages";
 import type { DaySighting } from "@/lib/journal";
 import { SightingChooser } from "@/components/sighting-chooser";
 import { saveCreation, type CreationInput, type CreationSaveState } from "./actions";
+import { linkHref, linksIn } from "@/components/linked-text";
 
 export type CreationInitial = {
   id?: string;
@@ -165,7 +166,11 @@ export function CreationForm({ initial }: { initial: CreationInitial }) {
                   </select>
                 </label>
                 {!showTranslation && (
-                  <button type="button" onClick={() => setShowTranslation(true)} className="font-medium text-forest-700 hover:underline">
+                  <button
+                    type="button"
+                    onClick={() => setShowTranslation(true)}
+                    className="inline-flex h-9 items-center rounded-full border border-forest-600 bg-paper px-4 font-medium text-forest-800 hover:bg-forest-50"
+                  >
                     + Add a translation
                   </button>
                 )}
@@ -230,7 +235,13 @@ export function CreationForm({ initial }: { initial: CreationInitial }) {
             </div>
           )}
 
-          {/* Optional: what is real and what is imagined, and what the author read. Shown at the end of the piece. */}
+          {/* Optional: what is real and what is imagined, and what the author read. Shown at the end of the piece.
+              A section of its own, set apart, so it isn't mistaken for part of the story or its translation. */}
+          <section className="space-y-6 rounded-xl border border-line bg-wash/40 p-4 sm:p-5">
+            <div>
+              <h2 className="font-serif text-lg font-medium">For readers</h2>
+              <p className="text-xs text-muted">Shown at the end of your piece. Both are optional.</p>
+            </div>
           <div>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <Label htmlFor="creation-note">Note (optional)</Label>
@@ -268,8 +279,25 @@ export function CreationForm({ initial }: { initial: CreationInitial }) {
               placeholder={"Research papers, books or articles you read: one per line. Paste links as they are.\nGerling, Velthuis & Hefetz (1989). Bionomics of the large carpenter bees. Annual Review of Entomology.\nhttps://…"}
               className="w-full rounded-lg border border-line bg-paper p-3 text-sm leading-relaxed outline-none focus:border-forest-600 focus:ring-2 focus:ring-forest-100"
             />
-            <p className="mt-1 text-xs text-muted">Links can be tapped on the page.</p>
+            {/* A typing box can't hold tappable links, so the ones in it are listed underneath, ready to open and check. */}
+            {linksIn(sources).length > 0 ? (
+              <div className="mt-2 rounded-lg border border-line bg-wash/60 p-3 text-sm">
+                <p className="text-xs text-muted">Links in your sources (tap to open and check):</p>
+                <ul className="mt-1 space-y-1">
+                  {linksIn(sources).map((l, i) => (
+                    <li key={i} className="break-all">
+                      <a href={linkHref(l)} target="_blank" rel="noopener noreferrer" className="text-forest-700 underline">
+                        {l}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <p className="mt-1 text-xs text-muted">Links you paste are listed here to open, and can be tapped on the page.</p>
+            )}
           </div>
+          </section>
 
           <div>
             <p className="mb-1.5 text-sm font-medium">Inspired by</p>
