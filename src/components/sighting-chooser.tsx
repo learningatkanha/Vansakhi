@@ -87,8 +87,12 @@ export function SightingChooser({
                   <button
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => toggle(s)}
-                    className={`flex w-full items-center gap-2 rounded-md p-1.5 text-left text-sm ${on ? "bg-forest-50" : "hover:bg-wash"}`}
+                    // Add only: removing is the Remove beside the chosen sighting above, where it's clear which one goes.
+                    onClick={() => {
+                      if (!on) toggle(s);
+                    }}
+                    aria-disabled={on}
+                    className={`flex w-full items-center gap-2 rounded-md p-1.5 text-left text-sm ${on ? "cursor-default bg-forest-50" : "hover:bg-wash"}`}
                   >
                     {thumb(s, "h-9 w-9 rounded")}
                     <span className="min-w-0 flex-1">

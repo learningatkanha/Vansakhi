@@ -303,8 +303,13 @@ export function EntryForm({
                         <button
                           type="button"
                           onMouseDown={(e) => e.preventDefault()} // keep the list open while choosing
-                          onClick={() => toggle(s.id)}
-                          className={`flex w-full items-center gap-2 rounded-md border p-1.5 text-left text-sm ${on ? "border-forest-600 bg-forest-50" : "border-transparent hover:bg-wash"}`}
+                          // Add only: an already-linked sighting stays linked here. Removing is the × in "Linked sightings",
+                          // where you can see which one goes (two sightings of one species sit side by side here).
+                          onClick={() => {
+                            if (!on) toggle(s.id);
+                          }}
+                          aria-disabled={on}
+                          className={`flex w-full items-center gap-2 rounded-md border p-1.5 text-left text-sm ${on ? "cursor-default border-forest-600 bg-forest-50" : "border-transparent hover:bg-wash"}`}
                         >
                           <SightingRow s={s}>
                             <span className={`shrink-0 text-xs ${on ? "font-medium text-forest-700" : "text-muted"}`}>

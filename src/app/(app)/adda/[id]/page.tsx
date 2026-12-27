@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { EDIT_BUTTON, NEW_BUTTON } from "@/lib/action-styles";
 import { languageLabel } from "@/lib/languages";
+import { Moments } from "./moments";
 import { ReadAlong, VersionAudio, VersionSwitch, VersionText, VersionTitle, Versions } from "./versions";
 import { AdminEditedNote } from "@/components/admin-edited-note";
 import { notFound } from "next/navigation";
@@ -37,7 +38,9 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
   const written = (c.kind === "story" || c.kind === "poem") && photos.length === 0;
   const poem = c.kind === "poem";
   const kindName = kindInfo(c.kind).short.toLowerCase(); // "story", "painting"…
-  const others = sightings.filter((s) => s.id !== moment?.id);
+  // Stories and poems open on the inspiring sightings' photos, one at a time; ones without a photo are named below.
+  const withPhoto = sightings.filter((s) => s.photo);
+  const others = written ? sightings.filter((s) => !s.photo) : sightings.filter((s) => s.id !== moment?.id);
   const whose = (s: { observer_id: string; observer_name: string | null }, capital = false) =>
     s.observer_id === member.id ? `${capital ? "Your" : "your"} sighting` : `${s.observer_name ?? (capital ? "A teammate" : "a teammate")}'s sighting`;
 
@@ -54,18 +57,12 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
         // Stories and poems: the sighting's photo opens the page (it inspired the story), then a title page, all on
         // the same column as the text.
         <>
-          {moment && (
-            <Link href={`/observations/${moment.id}`} className="group relative mt-4 block overflow-hidden rounded-md">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={moment.photo!} alt={`The sighting: ${moment.title}`} className="aspect-[16/9] w-full object-cover" />
-              <span className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-md bg-black/60 px-2.5 py-1 text-xs text-white group-hover:bg-black/75">
-                Inspired by {moment.title}, {whose(moment)}
-              </span>
-            </Link>
-          )}
+          <Moments
+            items={withPhoto.map((m) => ({ id: m.id, title: m.title, photo: m.photo!, caption: `Inspired by ${m.title}, ${whose(m)}` }))}
+          />
           {others.length > 0 && (
             <p className="mt-4 text-center text-sm text-muted">
-              {moment ? "Also inspired by " : "Inspired by "}
+              {withPhoto.length ? "Also inspired by " : "Inspired by "}
               {others.map((s, i) => (
                 <span key={s.id}>
                   {i > 0 && ", "}
