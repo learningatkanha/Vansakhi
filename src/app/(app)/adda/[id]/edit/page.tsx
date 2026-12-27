@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { PageHeader } from "@/components/ui";
 import { getCurrentMember } from "@/lib/auth";
-import { getCreation } from "@/lib/creations";
+import { getCreation, recordingVersions } from "@/lib/creations";
 import { toDaySighting } from "@/lib/journal";
 import { listObservations } from "@/lib/observations";
 import { CreationForm } from "../../creation-form";
@@ -15,7 +15,11 @@ export default async function EditCreationPage({ params }: PageProps<"/adda/[id]
   if (!creation) notFound();
   if (creation.author_id !== member.id && member.role !== "admin") redirect(`/adda/${id}`);
   const sightings = await listObservations({ ids: creation.sightingIds }, 20);
-  const audio = creation.media.find((m) => m.media_type === "audio");
+  // An audio story may have a recording in each of two languages.
+  const versionOf = await recordingVersions(creation.id);
+  const audios = creation.media.filter((m) => m.media_type === "audio");
+  const audio = audios.find((m) => versionOf.get(m.id) !== "translation");
+  const audio2 = audios.find((m) => versionOf.get(m.id) === "translation");
   return (
     <>
       <BackButton fallback={`/adda/${creation.id}`} className="mb-4" />
@@ -49,6 +53,7 @@ export default async function EditCreationPage({ params }: PageProps<"/adda/[id]
               mediaId: m.id,
             })),
           audio: audio?.url ? { mediaId: audio.id, url: audio.url } : null,
+          audio2: audio2?.url ? { mediaId: audio2.id, url: audio2.url } : null,
           sightings: sightings.map((s) => toDaySighting(s, member.id)),
         }}
       />

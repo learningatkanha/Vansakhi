@@ -17,11 +17,15 @@ export function CreationCard({ c, me, inspiredBy = [] }: { c: Creation; me: stri
   const poem = c.kind === "poem";
   const author = c.author_id === me ? "You" : (c.author?.name ?? "A teammate");
   // The language it's written in, and the translation's when there is one: "हिंदी · English", or just "English".
-  const languages = c.translation
-    ? `${languageLabel(c.text_lang) ?? "Original"} · ${languageLabel(c.translation_lang) ?? "Translation"}`
-    : c.text_body
-      ? languageLabel(c.text_lang ?? guessLanguage(c.text_body))
-      : null;
+  // A recording in a second language sets translation_lang (and its title) even without a translated text.
+  const languages =
+    c.translation || (c.translation_lang && c.translation_title)
+      ? `${languageLabel(c.text_lang) ?? "Original"} · ${languageLabel(c.translation_lang) ?? "Translation"}`
+      : c.text_body
+        ? languageLabel(c.text_lang ?? guessLanguage(c.text_body))
+        : c.text_lang && (c.kind === "audio_story" || c.kind === "audio_poem")
+          ? languageLabel(c.text_lang)
+          : null;
   const opening = (c.text_body ?? "").replace(/\s+/g, " ").slice(0, 220) + ((c.text_body?.length ?? 0) > 220 ? "…" : "");
 
   return (

@@ -10,7 +10,7 @@ import { LANGUAGES, guessLanguage } from "@/lib/languages";
 import type { DaySighting } from "@/lib/journal";
 import { SightingChooser } from "@/components/sighting-chooser";
 import { saveCreation, type CreationInput, type CreationSaveState } from "./actions";
-import { linkHref, linksIn } from "@/components/linked-text";
+import { linkHref, linksIn, pastedWithLinks } from "@/components/linked-text";
 
 export type CreationInitial = {
   id?: string;
@@ -27,6 +27,7 @@ export type CreationInitial = {
   linkUrl: string;
   photos: UploadItem[];
   audio: AudioValue | null;
+  audio2?: AudioValue | null; // an audio story's recording in its second language
   sightings: DaySighting[];
 };
 
@@ -51,27 +52,37 @@ export function CreationForm({ initial }: { initial: CreationInitial }) {
   const [photos, setPhotos] = useState<UploadItem[]>(initial.photos);
   const [audio, setAudio] = useState<AudioValue | null>(initial.audio);
   const [audioBusy, setAudioBusy] = useState(false);
+  const [audio2, setAudio2] = useState<AudioValue | null>(initial.audio2 ?? null);
+  const [audio2Busy, setAudio2Busy] = useState(false);
+  const [showRec2, setShowRec2] = useState(Boolean(initial.audio2));
+  const [showText2, setShowText2] = useState(Boolean(initial.translation));
   const [sightings, setSightings] = useState<DaySighting[]>(initial.sightings);
   const info = KINDS.find((k) => k.key === kind);
   const usesPhotos = kind === "painting" || kind === "other";
   const usesAudio = kind === "audio_story" || kind === "audio_poem" || kind === "other";
   const usesText = kind !== null && (isWritten(kind) || kind === "other");
+  // Audio stories and poems: a recording in each of two languages, each with optional words to read along.
+  const audioKind = kind === "audio_story" || kind === "audio_poem";
   // Until chosen, the language is guessed from the script (Devanagari is Hindi), and the translation's is the other one.
-  const mainLang = textLang ?? guessLanguage(textBody);
+  const mainLang = textLang ?? guessLanguage(textBody || title);
   const otherLang = translationLang ?? (mainLang === "hi" ? "en" : "hi");
-  const translating = usesText && showTranslation && translation.trim() !== "";
-  const uploading = photos.some((p) => p.status === "uploading") || audioBusy;
+  const label = (key: string) => LANGUAGES.find((l) => l.key === key)?.label ?? key;
+  const translating = translation.trim() !== "" && (audioKind ? showText2 : usesText && showTranslation);
+  const secondRecording = audioKind && showRec2 && audio2 !== null;
+  const twoLanguages = translating || secondRecording;
+  const showTitle2 = audioKind && (showRec2 || showText2);
+  const uploading = photos.some((p) => p.status === "uploading") || audioBusy || audio2Busy;
 
   const input: CreationInput | null = kind
     ? {
         id: initial.id,
         kind,
         title,
-        textBody: usesText ? textBody : "",
-        textLang: usesText && textBody.trim() ? mainLang : undefined,
+        textBody: usesText || audioKind ? textBody : "",
+        textLang: (usesText && textBody.trim()) || audioKind ? mainLang : undefined,
         translation: translating ? translation : "",
-        translationLang: translating ? otherLang : undefined,
-        translationTitle: translating ? translationTitle : "",
+        translationLang: twoLanguages ? otherLang : undefined,
+        translationTitle: twoLanguages ? translationTitle : "",
         movedNote: initial.movedNote,
         readerNote,
         sources,
@@ -82,7 +93,10 @@ export function CreationForm({ initial }: { initial: CreationInitial }) {
                 .filter((p) => p.status === "done")
                 .map((p) => ({ mediaId: p.mediaId, key: p.key, kind: p.kind, mime: p.mime, size: p.size, flagged: p.flagged, thumbKey: p.thumbKey }))
             : []),
-          ...(usesAudio && audio ? [{ mediaId: audio.mediaId, key: audio.key, kind: "audio" as const, mime: audio.mime, size: audio.size }] : []),
+          ...(usesAudio && audio ? [{ mediaId: audio.mediaId, key: audio.key, kind: "audio" as const, mime: audio.mime, size: audio.size, version: "original" as const }] : []),
+          ...(secondRecording && audio2
+            ? [{ mediaId: audio2.mediaId, key: audio2.key, kind: "audio" as const, mime: audio2.mime, size: audio2.size, version: "translation" as const }]
+            : []),
         ],
         sightingIds: sightings.map((s) => s.id),
       }
@@ -129,6 +143,21 @@ export function CreationForm({ initial }: { initial: CreationInitial }) {
             />
           </div>
 
+          {showTitle2 && (
+            <div>
+              <Label htmlFor="creation-title-2">Title in {label(otherLang)}</Label>
+              <textarea
+                id="creation-title-2"
+                value={translationTitle}
+                maxLength={200}
+                rows={2}
+                onChange={(e) => setTranslationTitle(e.target.value)}
+                placeholder={otherLang === "en" ? "That blue sunset" : ""}
+                className="field-sizing-content min-h-[5rem] w-full resize-none rounded-lg border border-line bg-paper px-3 py-2 font-serif text-2xl font-semibold leading-snug outline-none placeholder:font-normal placeholder:text-muted/70 focus:border-forest-600 focus:ring-2 focus:ring-forest-100"
+              />
+            </div>
+          )}
+
           {usesPhotos && (
             <div>
               <Label>{kind === "painting" ? "Photos of your artwork" : "Photos or videos (optional)"}</Label>
@@ -136,14 +165,118 @@ export function CreationForm({ initial }: { initial: CreationInitial }) {
             </div>
           )}
 
-          {usesAudio && (
-            <div>
-              <Label>{kind === "other" ? "A recording (optional)" : "Your recording"}</Label>
-              <AudioInput value={audio} onChange={setAudio} onBusy={setAudioBusy} />
-            </div>
+          {audioKind ? (
+            <>
+              {/* A recording in each language: the one it was made in, and optionally the same piece in another. */}
+              <div>
+                <Label>Recordings</Label>
+                <div className="space-y-3">
+                  <div className="rounded-xl border border-line bg-paper p-4">
+                    <label className="mb-3 flex items-center gap-2 text-sm text-muted">
+                      Recorded in
+                      <select value={mainLang} onChange={(e) => setTextLang(e.target.value)} className="rounded-lg border border-line bg-paper px-2 py-1 text-ink">
+                        {LANGUAGES.map((l) => (
+                          <option key={l.key} value={l.key}>
+                            {l.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <AudioInput value={audio} onChange={setAudio} onBusy={setAudioBusy} />
+                  </div>
+                  {showRec2 ? (
+                    <div className="rounded-xl border border-line bg-paper p-4">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <label className="flex items-center gap-2 text-sm text-muted">
+                          Recorded in
+                          <select value={otherLang} onChange={(e) => setTranslationLang(e.target.value)} className="rounded-lg border border-line bg-paper px-2 py-1 text-ink">
+                            {LANGUAGES.filter((l) => l.key !== mainLang || l.key === "other").map((l) => (
+                              <option key={l.key} value={l.key}>
+                                {l.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (audio2 && !confirm("Remove this recording?")) return;
+                            setAudio2(null);
+                            setShowRec2(false);
+                          }}
+                          className="text-sm text-muted hover:text-red-700"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                      <AudioInput value={audio2} onChange={setAudio2} onBusy={setAudio2Busy} />
+                    </div>
+                  ) : (
+                    <button type="button" onClick={() => setShowRec2(true)} className="inline-flex h-9 items-center rounded-full border border-forest-600 bg-paper px-4 text-sm font-medium text-forest-800 hover:bg-forest-50">
+                      + Add the recording in {label(otherLang)}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Words to read along with each recording; listeners open them under the player. */}
+              <div>
+                <Label htmlFor="creation-text">Text for reading along (optional)</Label>
+                <div className="space-y-3">
+                  <div className="rounded-xl border border-line bg-paper p-4">
+                    <p className="mb-2 text-sm text-muted">{label(mainLang)}</p>
+                    <textarea
+                      id="creation-text"
+                      value={textBody}
+                      onChange={(e) => setTextBody(e.target.value)}
+                      rows={6}
+                      placeholder="What you say in the recording."
+                      className="w-full rounded-lg border border-line bg-paper p-3 font-serif text-lg leading-relaxed outline-none focus:border-forest-600 focus:ring-2 focus:ring-forest-100"
+                    />
+                  </div>
+                  {showText2 ? (
+                    <div className="rounded-xl border border-line bg-paper p-4">
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <p className="text-sm text-muted">{label(otherLang)}</p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (translation.trim() && !confirm("Remove this text?")) return;
+                            setTranslation("");
+                            setShowText2(false);
+                          }}
+                          className="text-sm text-muted hover:text-red-700"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                      <textarea
+                        value={translation}
+                        onChange={(e) => setTranslation(e.target.value)}
+                        rows={6}
+                        aria-label={`Text in ${label(otherLang)}`}
+                        className="w-full rounded-lg border border-line bg-paper p-3 font-serif text-lg leading-relaxed outline-none focus:border-forest-600 focus:ring-2 focus:ring-forest-100"
+                      />
+                    </div>
+                  ) : (
+                    <button type="button" onClick={() => setShowText2(true)} className="inline-flex h-9 items-center rounded-full border border-forest-600 bg-paper px-4 text-sm font-medium text-forest-800 hover:bg-forest-50">
+                      + Add the {label(otherLang)} text
+                    </button>
+                  )}
+                </div>
+                <p className="mt-2 text-xs text-muted">Listeners open it with Read along, in the language they&apos;re listening in.</p>
+              </div>
+            </>
+          ) : (
+            usesAudio && (
+              <div>
+                <Label>{kind === "other" ? "A recording (optional)" : "Your recording"}</Label>
+                <AudioInput value={audio} onChange={setAudio} onBusy={setAudioBusy} />
+              </div>
+            )
           )}
 
-          {usesText && (
+          {usesText && !audioKind && (
             <div>
               <Label htmlFor="creation-text">{kind === "poem" ? "Your poem" : kind === "story" ? "Your story" : "Words (optional)"}</Label>
               <textarea
@@ -274,6 +407,16 @@ export function CreationForm({ initial }: { initial: CreationInitial }) {
               id="creation-sources"
               value={sources}
               onChange={(e) => setSources(e.target.value)}
+              onPaste={(e) => {
+                // Links hidden behind titles (copied from a page, Word or a chat) come through with their addresses.
+                const text = pastedWithLinks(e.clipboardData.getData("text/html"));
+                if (text === null) return;
+                e.preventDefault();
+                const box = e.currentTarget;
+                const next = box.value.slice(0, box.selectionStart) + text + box.value.slice(box.selectionEnd);
+                setSources(next.slice(0, 20000));
+                setUnsaved(true);
+              }}
               rows={6}
               maxLength={20000}
               placeholder={"Research papers, books or articles you read: one per line. Paste links as they are.\nGerling, Velthuis & Hefetz (1989). Bionomics of the large carpenter bees. Annual Review of Entomology.\nhttps://…"}
@@ -294,7 +437,10 @@ export function CreationForm({ initial }: { initial: CreationInitial }) {
                 </ul>
               </div>
             ) : (
-              <p className="mt-1 text-xs text-muted">Links you paste are listed here to open, and can be tapped on the page.</p>
+              <p className="mt-1 text-xs text-muted">
+                Links you paste are listed here to open, and can be tapped on the page. Copying from a page, Word or a chat
+                brings each link&apos;s address along with its title.
+              </p>
             )}
           </div>
           </section>

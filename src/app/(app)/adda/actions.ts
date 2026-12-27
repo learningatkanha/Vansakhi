@@ -17,6 +17,7 @@ export type CreationMediaInput = {
   size?: number;
   flagged?: boolean; // held by the on-device photo check
   thumbKey?: string; // small preview, stored next to the photo
+  version?: "original" | "translation"; // a recording in the piece's own language, or in its translation's
 };
 
 export type CreationInput = {
@@ -55,12 +56,17 @@ export async function saveCreation(_prev: CreationSaveState, formData: FormData)
   const textBody = typeof input.textBody === "string" ? input.textBody.replace(/\r\n/g, "\n").slice(0, 100000).trimEnd() : "";
   const textLang = isLanguage(input.textLang) ? input.textLang : null;
   const translation = typeof input.translation === "string" ? input.translation.replace(/\r\n/g, "\n").slice(0, 100000).trimEnd() : "";
-  const translationLang = translation.trim() && isLanguage(input.translationLang) ? input.translationLang : null;
-  const translationTitle = translation.trim()
+  const audioKind = input.kind === "audio_story" || input.kind === "audio_poem";
+  // A second language comes with a translated text, or (audio stories and poems) a recording in that language.
+  const recordedTwice = audioKind && Array.isArray(input.media) && input.media.some((m) => m?.kind === "audio" && m.version === "translation");
+  const twoLanguages = Boolean(translation.trim()) || recordedTwice;
+  const translationLang = twoLanguages && isLanguage(input.translationLang) ? input.translationLang : null;
+  const translationTitle = twoLanguages
     ? clip(typeof input.translationTitle === "string" ? input.translationTitle.replace(/\r\n/g, "\n").replace(/\n{2,}/g, "\n") : "", 200)
     : "";
-  if (translation.trim() && !translationLang) return { error: "Choose the language of the translation." };
-  if (translation.trim() && translationLang === textLang && textLang !== "other") return { error: "The translation should be in a different language." };
+  if (twoLanguages && !translationLang) return { error: "Choose the language of the translation." };
+  if (twoLanguages && translationLang === textLang && textLang !== "other") return { error: "The translation should be in a different language." };
+  if (recordedTwice && !translationTitle) return { error: "Give the title in the second language too, for those who listen in it." };
   const movedNote = clip(input.movedNote, 1000);
   const tidy = (v: unknown, n: number) => (typeof v === "string" ? v.replace(/\r\n/g, "\n").trim().slice(0, n) : "");
   const readerNote = tidy(input.readerNote, 3000);
@@ -71,10 +77,9 @@ export async function saveCreation(_prev: CreationSaveState, formData: FormData)
   const sightingIds = [...new Set((Array.isArray(input.sightingIds) ? input.sightingIds : []).filter((s) => UUID.test(s)))].slice(0, 12);
 
   const photos = media.filter((m) => m.kind === "photo").length;
-  const audio = media.filter((m) => m.kind === "audio").length;
   if (isWritten(input.kind) && !textBody.trim()) return { error: "Write your piece in the box before posting." };
   if (input.kind === "painting" && photos === 0) return { error: "Add at least one photo of your artwork." };
-  if ((input.kind === "audio_story" || input.kind === "audio_poem") && audio === 0)
+  if (audioKind && media.filter((m) => m.kind === "audio" && m.version !== "translation").length === 0)
     return { error: "Record or upload your audio before posting." };
   if (input.kind === "other" && media.length === 0 && !linkUrl && !textBody.trim())
     return { error: "Add a photo, a recording, some text or a link." };
@@ -88,7 +93,7 @@ export async function saveCreation(_prev: CreationSaveState, formData: FormData)
     kind: input.kind,
     title,
     text_body: textBody || null,
-    text_lang: textBody ? textLang : null,
+    text_lang: textBody || audioKind ? textLang : null, // a recording's language counts too
     translation: translation.trim() ? translation : null,
     translation_lang: translationLang,
     translation_title: translationTitle || null,
@@ -141,10 +146,13 @@ export async function saveCreation(_prev: CreationSaveState, formData: FormData)
   await supabase.from("creation_media").delete().eq("creation_id", id);
   const mediaRows = media.flatMap((m, i) => {
     const mediaId = m.mediaId ?? (m.key ? idByKey.get(m.key) : undefined);
-    return mediaId ? [{ creation_id: id!, media_id: mediaId, position: i }] : [];
+    const version = audioKind && m.kind === "audio" && m.version === "translation" ? "translation" : "original";
+    return mediaId ? [{ creation_id: id!, media_id: mediaId, position: i, version }] : [];
   });
   if (mediaRows.length) {
-    const { error } = await supabase.from("creation_media").insert(mediaRows);
+    let { error } = await supabase.from("creation_media").insert(mediaRows);
+    // Before database update 0032 there's nowhere to say which recording is which: attach them all the same.
+    if (error?.code === "42703") ({ error } = await supabase.from("creation_media").insert(mediaRows.map(({ version: _v, ...r }) => (void _v, r))));
     if (error) console.error("attach creation media:", error.message);
   }
 

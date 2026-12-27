@@ -181,3 +181,14 @@ export async function creationsBySighting(observationIds: string[]): Promise<Map
   }
   return map;
 }
+
+/**
+ * Which recording on a creation is the original and which the translation (media id → version). Asked separately,
+ * so that until database update 0032 is run every recording simply counts as the original.
+ */
+export async function recordingVersions(creationId: string): Promise<Map<string, "original" | "translation">> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("creation_media").select("media_id, version").eq("creation_id", creationId);
+  if (error) return new Map();
+  return new Map((data as { media_id: string; version: string }[]).map((r) => [r.media_id, r.version === "translation" ? "translation" : "original"]));
+}

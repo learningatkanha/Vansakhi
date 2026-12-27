@@ -37,3 +37,45 @@ export function Linked({ text }: { text: string }) {
   out.push(text.slice(last));
   return <>{out}</>;
 }
+
+/**
+ * Text copied from a web page, Word or a chat often carries its links hidden behind titles; a plain box keeps only
+ * the titles. This turns copied HTML into plain lines, with each link's address written after its title.
+ * Returns null when the copy holds no links (then the ordinary paste is fine).
+ */
+export function pastedWithLinks(html: string): string | null {
+  if (!/<a\s[^>]*href=/i.test(html)) return null;
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const BLOCK = /^(P|DIV|LI|H[1-6]|TR|BLOCKQUOTE|SECTION|ARTICLE|UL|OL|TABLE)$/;
+  let out = "";
+  const walk = (node: Node) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      out += (node.textContent ?? "").replace(/\s+/g, " ");
+      return;
+    }
+    if (!(node instanceof HTMLElement)) return;
+    if (node.tagName === "BR") {
+      out += "\n";
+      return;
+    }
+    if (node.tagName === "A") {
+      const text = (node.textContent ?? "").replace(/\s+/g, " ").trim();
+      const href = node.getAttribute("href") ?? "";
+      if (/^https?:\/\//i.test(href)) out += text && text !== href ? `${text} — ${href}` : href;
+      else out += text;
+      return;
+    }
+    const block = BLOCK.test(node.tagName);
+    if (block && out && !out.endsWith("\n")) out += "\n";
+    if (node.tagName === "LI") out += "- ";
+    node.childNodes.forEach(walk);
+    if (block && !out.endsWith("\n")) out += "\n";
+  };
+  doc.body.childNodes.forEach(walk);
+  return out
+    .split("\n")
+    .map((l) => l.replace(/[ \t]+/g, " ").trim())
+    .filter((l, i, all) => l || (i > 0 && all[i - 1]))
+    .join("\n")
+    .trim();
+}

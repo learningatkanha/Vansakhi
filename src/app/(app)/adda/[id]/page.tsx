@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { EDIT_BUTTON, NEW_BUTTON } from "@/lib/action-styles";
 import { languageLabel } from "@/lib/languages";
-import { TwoVersions } from "./two-versions";
+import { ReadAlong, VersionAudio, VersionSwitch, VersionText, VersionTitle, Versions } from "./versions";
 import { AdminEditedNote } from "@/components/admin-edited-note";
 import { notFound } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
 import { kindInfo } from "@/lib/creation-kinds";
-import { getCreation, inspiringSightings } from "@/lib/creations";
+import { getCreation, inspiringSightings, recordingVersions } from "@/lib/creations";
 import { formatWhen } from "@/lib/media";
 import { deleteCreation, toggleMoved } from "../actions";
 import { DeleteCreationButton } from "./delete-button";
@@ -20,12 +20,17 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
   const { id } = await params;
   const c = await getCreation(id);
   if (!c) notFound();
-  const sightings = await inspiringSightings(c.sightingIds);
+  const [sightings, versionOf] = await Promise.all([inspiringSightings(c.sightingIds), recordingVersions(c.id)]);
   const mine = c.author_id === member.id;
   const admin = member.role === "admin";
   const photos = c.media.filter((m) => m.media_type === "photo" && m.url);
   const videos = c.media.filter((m) => m.media_type === "video" && m.url);
-  const audio = c.media.find((m) => m.media_type === "audio" && m.url);
+  const audios = c.media.filter((m) => m.media_type === "audio" && m.url);
+  const audio = audios.find((m) => versionOf.get(m.id) !== "translation") ?? null; // in the piece's own language
+  const audioTranslated = audios.find((m) => versionOf.get(m.id) === "translation") ?? null;
+  const audioKind = c.kind === "audio_story" || c.kind === "audio_poem";
+  // Two languages: a translation (text or, for audio, a recording) in a language of its own.
+  const second = c.translation_lang && (c.translation || audioTranslated) ? { key: c.translation_lang, label: languageLabel(c.translation_lang) ?? "Translation" } : null;
   const moment = sightings.find((s) => s.photo);
   const movedByMe = c.moved.some((m) => m.member_id === member.id);
   const author = mine ? "you" : (c.author?.name ?? "a teammate");
@@ -38,6 +43,7 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
 
   return (
     <article className={`mx-auto ${written ? "max-w-2xl" : "max-w-4xl"}`}>
+      <Versions original={{ key: c.text_lang, label: languageLabel(c.text_lang) ?? "Original" }} translation={second}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <BackButton fallback="/adda" />
         <Link href="/adda/new" className={NEW_BUTTON}>
@@ -72,13 +78,14 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
           )}
           <header className="mt-8 text-center">
             <p className={`text-xs ${poem ? "text-meadow-800" : "text-forest-700"}`}>{poem ? "a poem" : "a story"}</p>
-            <h1 className="mt-1 whitespace-pre-line font-serif text-[1.5rem] font-medium leading-snug sm:text-[1.75rem]">{c.title}</h1>
-            {c.translation_title && (
-              <>
-                <span className={`mx-auto my-2 block w-10 border-t ${poem ? "border-meadow-600/40" : "border-forest-600/40"}`} aria-hidden />
-                <p className="whitespace-pre-line font-serif text-base italic leading-snug text-ink/75 sm:text-lg">{c.translation_title}</p>
-              </>
-            )}
+            {/* The title in the language chosen with the switch; the other language's under it. */}
+            <VersionTitle
+              original={c.title}
+              translation={second ? c.translation_title : null}
+              bigClassName="mt-1 whitespace-pre-line font-serif text-[1.5rem] font-medium leading-snug sm:text-[1.75rem]"
+              ruleClassName={`mx-auto my-2 block w-10 border-t ${poem ? "border-meadow-600/40" : "border-forest-600/40"}`}
+              smallClassName="whitespace-pre-line font-serif text-base italic leading-snug text-ink/75 sm:text-lg"
+            />
             <p className="mt-3 text-sm text-muted">
               by {author}, {formatWhen(c.created_at, false)}
               {(c.reader_note || c.sources) && (
@@ -92,8 +99,12 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
       ) : (
         <header className="mt-4">
           <p className="text-sm text-forest-700">{kindInfo(c.kind).label}</p>
-          <h1 className="mt-1 whitespace-pre-line font-serif text-[2.5rem] font-semibold leading-tight">{c.title}</h1>
-          {c.translation_title && <p className="whitespace-pre-line font-serif text-2xl leading-snug text-ink/75">{c.translation_title}</p>}
+          <VersionTitle
+            original={c.title}
+            translation={second ? c.translation_title : null}
+            bigClassName="mt-1 whitespace-pre-line font-serif text-[2.5rem] font-semibold leading-tight"
+            smallClassName="whitespace-pre-line font-serif text-2xl leading-snug text-ink/75"
+          />
           <p className="mt-1 text-muted">
             By {author}, {formatWhen(c.created_at, false)}
             {(c.reader_note || c.sources) && (
@@ -197,19 +208,24 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
               <img src={moment.photo!} alt={`The sighting: ${moment.title}`} className="max-h-[60vh] w-full object-cover" />
             )}
             <div className="p-4">
-              <audio controls preload="metadata" src={audio.url!} className="w-full" />
+              {/* An audio story in two languages: the switch picks the recording (and the title and text with it). */}
+              {audioKind && second && (
+                <div className="mb-4">
+                  <VersionSwitch prompt="Listen in" />
+                </div>
+              )}
+              <VersionAudio original={audio.url} translation={audioTranslated?.url ?? null} />
+              {audioKind && <ReadAlong original={c.text_body} translation={c.translation} poem={c.kind === "audio_poem"} />}
             </div>
           </div>
         )}
 
-        {c.text_body && (
-          <TwoVersions
-            poem={c.kind === "poem"}
-            original={{ label: languageLabel(c.text_lang) ?? "Original", title: c.title, body: c.text_body }}
-            translation={
-              c.translation ? { label: languageLabel(c.translation_lang) ?? "Translation", title: c.translation_title, body: c.translation } : null
-            }
-          />
+        {/* A written piece in the language chosen. (A recording's words are under its player, as Read along.) */}
+        {c.text_body && !audioKind && (
+          <div className="mt-8">
+            <VersionSwitch prompt="Read it in" />
+            <VersionText original={c.text_body} translation={c.translation} poem={c.kind === "poem"} />
+          </div>
         )}
 
         {c.link_url && (
@@ -270,6 +286,7 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
         )}
       </div>
 
+      </Versions>
     </article>
   );
 }

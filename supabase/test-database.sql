@@ -1,5 +1,5 @@
 -- Vansakhi: the whole database in one go, for a NEW, EMPTY Supabase project (the test environment).
--- Made from supabase/migrations/0001_init.sql to 0031_creation_note_and_sources.sql by scripts/build-test-db.mjs. Do not edit by hand.
+-- Made from supabase/migrations/0001_init.sql to 0032_recording_in_two_languages.sql by scripts/build-test-db.mjs. Do not edit by hand.
 -- Supabase -> SQL Editor -> New query -> paste all of this -> Run. Never run it on the real project.
 
 -- =====================================================================
@@ -1868,3 +1868,17 @@ alter table public.creations drop constraint if exists creations_reader_note_len
 alter table public.creations add constraint creations_reader_note_len check (char_length(reader_note) <= 3000);
 alter table public.creations drop constraint if exists creations_sources_len;
 alter table public.creations add constraint creations_sources_len check (char_length(sources) <= 20000);
+
+-- =====================================================================
+-- 0032_recording_in_two_languages.sql
+-- =====================================================================
+-- An audio story or poem in two languages.
+--
+-- Authors record the same piece in Hindi and in English. Each recording on a creation now says which version it is:
+-- the original (in the creation's own language, text_lang) or the translation (in translation_lang, titled
+-- translation_title). Everything already there is the original. Safe to run again.
+
+alter table public.creation_media add column if not exists version text not null default 'original';
+
+alter table public.creation_media drop constraint if exists creation_media_version_check;
+alter table public.creation_media add constraint creation_media_version_check check (version in ('original', 'translation'));

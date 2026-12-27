@@ -166,6 +166,9 @@ and **Run**, before the new version of the app goes live. Run each file once, in
 - `0031_creation_note_and_sources.sql` (Note and Sources on Adda pieces): adds two optional boxes to a creation, a note
   for readers (the scientific disclaimer) and the sources read. Run it in the real project **and** the test project
   **before** pushing. Safe to run again.
+- `0032_recording_in_two_languages.sql` (audio stories in two languages): marks each recording on a creation as the
+  original or the translation. Run it in the real project **and** the test project **before** pushing. Safe to run
+  again. (Until it's run, a second recording is saved but shows as the only one.)
 
 ## Later phases
 
