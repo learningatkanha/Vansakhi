@@ -22,15 +22,28 @@ export type UploadItem = {
   flagged?: boolean; // held for the admin by the on-device photo check
   thumbKey?: string; // the small preview for cards
   mediaId?: string; // set for photos already saved with the sighting (when editing)
+  caption?: string; // what this photo or video shows (sightings)
+};
+
+// "Taken on" in the box is the device's local time; stored as a full date and time.
+const toLocal = (iso?: string) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(+d)) return "";
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 
 export function MediaUploader({
   onChange,
   initial = [],
   extraButton,
+  withDetails = false,
 }: {
   onChange: (items: UploadItem[]) => void;
   initial?: UploadItem[];
+  /** Sightings: a caption box and a "Taken on" date beside each photo or video. */
+  withDetails?: boolean;
   /** One more button for the same row, such as recording a sound on a sighting. */
   extraButton?: ReactNode;
 }) {
@@ -133,9 +146,10 @@ export function MediaUploader({
       </div>
 
       {items.length > 0 && (
-        <ul className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-4">
+        <ul className={withDetails ? "mt-3 space-y-3" : "mt-3 grid grid-cols-3 gap-3 sm:grid-cols-4"}>
           {items.map((it) => (
-            <li key={it.id} className="relative overflow-hidden rounded-lg border border-line bg-wash">
+            <li key={it.id} className={withDetails ? "flex gap-3 rounded-xl border border-line bg-paper p-2.5" : ""}>
+            <div className={`relative overflow-hidden rounded-lg border border-line bg-wash ${withDetails ? "h-24 w-24 shrink-0 sm:h-28 sm:w-28" : ""}`}>
               {!it.previewUrl ? (
                 <div className="aspect-square w-full" />
               ) : it.kind === "photo" ? (
@@ -157,6 +171,32 @@ export function MediaUploader({
                 {it.status === "done" && (it.flagged ? "Held for review" : it.warning ? "⚠ May not play" : it.kind === "video" ? "▶ Video ready" : "Ready")}
                 {it.status === "error" && <span className="text-red-200">{it.error}</span>}
               </div>
+            </div>
+            {withDetails && (
+              // What this one shows, and when it was taken (from the camera; correct it if it came from another phone).
+              <div className="min-w-0 flex-1 space-y-2">
+                <label className="block text-xs text-muted">
+                  Caption (optional)
+                  <textarea
+                    value={it.caption ?? ""}
+                    maxLength={1000}
+                    rows={3}
+                    onChange={(e) => update(it.id, { caption: e.target.value })}
+                    placeholder="What does this one show? The nest, a larva, the same spot another day…"
+                    className="mt-1 block w-full rounded-lg border border-line bg-paper p-2 text-sm leading-relaxed text-ink outline-none focus:border-forest-600 focus:ring-2 focus:ring-forest-100"
+                  />
+                </label>
+                <label className="block text-xs text-muted">
+                  Taken on
+                  <input
+                    type="datetime-local"
+                    value={toLocal(it.takenAt)}
+                    onChange={(e) => update(it.id, { takenAt: e.target.value ? new Date(e.target.value).toISOString() : undefined })}
+                    className="mt-1 block h-9 rounded-lg border border-line bg-paper px-2 text-sm text-ink outline-none focus:border-forest-600"
+                  />
+                </label>
+              </div>
+            )}
             </li>
           ))}
         </ul>

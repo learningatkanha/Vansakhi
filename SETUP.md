@@ -169,6 +169,9 @@ and **Run**, before the new version of the app goes live. Run each file once, in
 - `0032_recording_in_two_languages.sql` (audio stories in two languages): marks each recording on a creation as the
   original or the translation. Run it in the real project **and** the test project **before** pushing. Safe to run
   again. (Until it's run, a second recording is saved but shows as the only one.)
+- `0033_photo_captions_and_dates.sql` (a caption and a date for each photo on a sighting): adds both to each photo
+  or video of a sighting. Run it in the real project **and** the test project **before** pushing. Safe to run again.
+  (Until it's run, photos show their camera dates and captions aren't kept.)
 
 ## Later phases
 

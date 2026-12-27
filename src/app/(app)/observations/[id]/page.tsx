@@ -2,7 +2,7 @@ import Link from "next/link";
 import { EDIT_BUTTON } from "@/lib/action-styles";
 import { notFound } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
-import { getObservation, suggestionsFor } from "@/lib/observations";
+import { getObservation, suggestionsFor, photoNotes } from "@/lib/observations";
 import { formatWhen } from "@/lib/media";
 import { monthOf, seasonOf, timeOfDayOf } from "@/lib/when";
 import { StatusBadge } from "@/components/observation-card";
@@ -51,7 +51,7 @@ export default async function ObservationPage({ params, searchParams }: PageProp
   const { saved, links } = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   // Everything at once, rather than the sighting first and the rest after it.
-  const [member, obs, entries, myEntries, suggestions, creations, questions] = await Promise.all([
+  const [member, obs, entries, myEntries, suggestions, creations, questions, notes] = await Promise.all([
     getCurrentMember(),
     getObservation(id),
     entriesForSighting(id),
@@ -59,6 +59,7 @@ export default async function ObservationPage({ params, searchParams }: PageProp
     suggestionsFor(id),
     creationsForSighting(id),
     questionsForSighting(id),
+    photoNotes(id),
   ]);
   if (!obs) notFound();
   const linkable = myEntries.filter((e) => !entries.some((x) => x.id === e.id));
@@ -100,7 +101,14 @@ export default async function ObservationPage({ params, searchParams }: PageProp
       <div>
         {(obs.media.some((m) => m.media_type !== "audio") || calls.length === 0) && (
           <Gallery
-            items={obs.media.filter((m) => m.media_type !== "audio")}
+            // Each photo or video with its own date (as set, else the camera's, else the sighting's) and caption.
+            items={obs.media
+              .filter((m) => m.media_type !== "audio")
+              .map((m) => ({
+                ...m,
+                caption: notes.get(m.id)?.caption ?? undefined,
+                date: formatWhen(notes.get(m.id)?.takenAt ?? obs.observed_at),
+              }))}
             title={obs.title}
             credit={obs.observer?.name ?? undefined}
           />

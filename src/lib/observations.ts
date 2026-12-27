@@ -292,3 +292,22 @@ export async function categoryCounts(filter: { needsId?: boolean; observerId?: s
   }
   return { all: data.length, ...counts };
 }
+
+/**
+ * Each photo's or video's own caption and date on a sighting (media id → note). The date is the one set for it on
+ * the sighting, else its camera's; null when neither is known. Asked separately, so that until database update 0033
+ * is run the photos still show (with their camera dates, and no captions).
+ */
+export async function photoNotes(observationId: string): Promise<Map<string, { caption: string | null; takenAt: string | null }>> {
+  const supabase = await createClient();
+  type R = { media_id: string; caption?: string | null; taken_at?: string | null; media: { taken_at: string | null } | null };
+  const full = await supabase.from("observation_media").select("media_id, caption, taken_at, media:media_id (taken_at)").eq("observation_id", observationId);
+  const res = full.error
+    ? await supabase.from("observation_media").select("media_id, media:media_id (taken_at)").eq("observation_id", observationId)
+    : full;
+  const data = res.data as unknown;
+  if (res.error || !data) return new Map();
+  return new Map(
+    (data as unknown as R[]).map((r) => [r.media_id, { caption: r.caption?.trim() || null, takenAt: r.taken_at ?? r.media?.taken_at ?? null }]),
+  );
+}

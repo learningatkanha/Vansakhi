@@ -9,6 +9,7 @@ type Item = {
   url: string | null;
   thumb?: string | null;
   caption?: string;
+  date?: string; // when this one was taken ("14 Dec 2026 · 7:12 am")
   credit?: string; // whose photo this one is, when it differs from the gallery's (a teammate's sighting)
   link?: { href: string; label: string }; // e.g. "From the sighting: …", under the caption
 };
@@ -87,10 +88,17 @@ export function Gallery({ items, title, credit }: { items: Item[]; title: string
             <img src={current.url ?? undefined} alt={title} decoding="async" className="absolute inset-0 h-full w-full object-contain" />
           </div>
         )}
-        {current.media_type !== "video" && (current.credit ?? credit) && (
-          <span className="pointer-events-none absolute bottom-2 right-3 select-none text-xs text-white/80 [text-shadow:0_1px_2px_rgba(0,0,0,0.8)]">
-            © Vansakhi · {current.credit ?? credit}
-          </span>
+        {/* Its date on the left (photos and videos), the credit on the right (photos). Over a video the strip sits at
+            the top, clear of the player's controls. */}
+        {(current.date || (current.media_type !== "video" && (current.credit ?? credit))) && (
+          <div
+            className={`pointer-events-none absolute inset-x-0 flex select-none items-end justify-between gap-3 px-3 text-xs text-white/90 [text-shadow:0_1px_2px_rgba(0,0,0,0.8)] ${
+              current.media_type === "video" ? "top-2" : "bottom-2"
+            }`}
+          >
+            <span>{current.date}</span>
+            {current.media_type !== "video" && (current.credit ?? credit) && <span>© Vansakhi · {current.credit ?? credit}</span>}
+          </div>
         )}
         {count > 1 && (
           <>
@@ -106,7 +114,10 @@ export function Gallery({ items, title, credit }: { items: Item[]; title: string
           </>
         )}
       </div>
-      {current.caption && <p className="mt-2 text-sm leading-snug">{current.caption}</p>}
+      {/* The caption under the photo, as long as it needs to be. */}
+      {current.caption && (
+        <p className="mt-3 whitespace-pre-line border-l-[3px] border-meadow-600 pl-3 font-serif text-[1.05rem] leading-relaxed text-ink">{current.caption}</p>
+      )}
       {current.link && (
         <Link href={current.link.href} className="mt-0.5 inline-block text-xs text-forest-700 hover:underline">
           {current.link.label} ↗
@@ -123,8 +134,9 @@ export function Gallery({ items, title, credit }: { items: Item[]; title: string
               type="button"
               onClick={() => setIndex(i)}
               aria-label={`Show item ${i + 1}`}
-              className={`relative h-16 w-20 shrink-0 overflow-hidden rounded-lg border-2 ${i === index ? "border-forest-600" : "border-transparent"}`}
+              className="group w-24 shrink-0 text-left"
             >
+              <span className={`relative block h-16 w-24 overflow-hidden rounded-lg border-2 ${i === index ? "border-forest-600" : "border-transparent"}`}>
               {m.media_type === "video" ? (
                 // A plain tile: loading every video just to show a frame made the page slow.
                 <span className="flex h-full w-full items-center justify-center bg-forest-800 text-lg text-white">▶</span>
@@ -132,6 +144,9 @@ export function Gallery({ items, title, credit }: { items: Item[]; title: string
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={m.thumb ?? m.url ?? undefined} alt="" loading="lazy" className="h-full w-full object-cover" />
               )}
+              </span>
+              {/* Each one's date under it: a run of days on one branch shows at a glance. */}
+              {m.date && <span className="mt-1 block truncate text-[11px] leading-tight text-muted">{m.date.replace(/ \d{4}/, "")}</span>}
             </button>
           ))}
         </div>

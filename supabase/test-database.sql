@@ -1,5 +1,5 @@
 -- Vansakhi: the whole database in one go, for a NEW, EMPTY Supabase project (the test environment).
--- Made from supabase/migrations/0001_init.sql to 0032_recording_in_two_languages.sql by scripts/build-test-db.mjs. Do not edit by hand.
+-- Made from supabase/migrations/0001_init.sql to 0033_photo_captions_and_dates.sql by scripts/build-test-db.mjs. Do not edit by hand.
 -- Supabase -> SQL Editor -> New query -> paste all of this -> Run. Never run it on the real project.
 
 -- =====================================================================
@@ -1882,3 +1882,20 @@ alter table public.creation_media add column if not exists version text not null
 
 alter table public.creation_media drop constraint if exists creation_media_version_check;
 alter table public.creation_media add constraint creation_media_version_check check (version in ('original', 'translation'));
+
+-- =====================================================================
+-- 0033_photo_captions_and_dates.sql
+-- =====================================================================
+-- A caption and a date for each photo or video on a sighting.
+--
+-- A sighting's photos can show different things (the nest, the larva, the adult) or the same thing on different days
+-- (a kingfisher on its roost, morning after morning). Each can now carry its own caption, and its own date and time:
+-- filled in from the camera, and correctable (a photo copied from another phone carries the copy's date).
+-- When taken_at is empty the photo's camera date (media.taken_at), else the sighting's date, is shown.
+-- Safe to run again.
+
+alter table public.observation_media add column if not exists caption text;
+alter table public.observation_media add column if not exists taken_at timestamptz;
+
+alter table public.observation_media drop constraint if exists observation_media_caption_len;
+alter table public.observation_media add constraint observation_media_caption_len check (char_length(caption) <= 1000);

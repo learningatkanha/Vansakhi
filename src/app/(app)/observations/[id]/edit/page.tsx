@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { PageHeader } from "@/components/ui";
 import { AdminEditingHint } from "@/components/admin-editing-hint";
 import { getCurrentMember } from "@/lib/auth";
-import { getObservation } from "@/lib/observations";
+import { getObservation, photoNotes } from "@/lib/observations";
 import { AddForm } from "../../../add/add-form";
 import { isReviewerRole } from "@/lib/id-status";
 import { isKind } from "@/lib/categories";
@@ -11,7 +11,7 @@ import { BackButton } from "@/components/back-button";
 
 export default async function EditObservationPage({ params }: PageProps<"/observations/[id]/edit">) {
   const { id } = await params;
-  const [member, obs] = await Promise.all([getCurrentMember(), getObservation(id)]);
+  const [member, obs, notes] = await Promise.all([getCurrentMember(), getObservation(id), photoNotes(id)]);
   if (!obs) notFound();
   // Only the person who recorded a sighting, or the admin, can change it (the database enforces this too).
   if (obs.observer_id !== member.id && member.role !== "admin") redirect(`/observations/${id}`);
@@ -82,6 +82,8 @@ export default async function EditObservationPage({ params }: PageProps<"/observ
             key: m.file_key,
             mime: "",
             size: 0,
+            caption: notes.get(m.id)?.caption ?? "",
+            takenAt: notes.get(m.id)?.takenAt ?? undefined,
           })),
         }}
       />

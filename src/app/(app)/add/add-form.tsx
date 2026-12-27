@@ -183,7 +183,7 @@ export function AddForm({
     media: [
       ...media
         .filter((m) => m.status === "done" && m.key)
-        .map((m) => ({ key: m.key!, kind: m.kind, mime: m.mime, size: m.size, takenAt: m.takenAt, lat: m.lat, lng: m.lng, mediaId: m.mediaId, flagged: m.flagged, thumbKey: m.thumbKey })),
+        .map((m) => ({ key: m.key!, kind: m.kind, mime: m.mime, size: m.size, takenAt: m.takenAt, lat: m.lat, lng: m.lng, mediaId: m.mediaId, flagged: m.flagged, thumbKey: m.thumbKey, caption: m.caption })),
       ...calls.map((c) => ({ key: c.key, kind: "audio" as const, mime: c.mime, size: c.size, mediaId: c.mediaId })),
     ],
     heardOnly,
@@ -211,7 +211,7 @@ export function AddForm({
       if (!hasWork) return clearDraft(draftKey);
       saveDraft<SightingDraft>(draftKey, {
         species, speciesGuess, ownName, ownTouched, kind, kindTouched, medicinal, sure, when, place, count, details, heardOnly,
-        media: doneMedia.map(({ name, kind, key, mime, size, takenAt, lat, lng, flagged, thumbKey }) => ({ name, kind, key, mime, size, takenAt, lat, lng, flagged, thumbKey })),
+        media: doneMedia.map(({ name, kind, key, mime, size, takenAt, lat, lng, flagged, thumbKey, caption }) => ({ name, kind, key, mime, size, takenAt, lat, lng, flagged, thumbKey, caption })),
         calls: calls.map((c) => ({ key: c.key, mime: c.mime, size: c.size })),
       });
     }, 800);
@@ -291,6 +291,7 @@ export function AddForm({
         </div>
         <MediaUploader
           key={round}
+          withDetails
           onChange={(items) => {
             setInteracted(true);
             onMediaChange(items);

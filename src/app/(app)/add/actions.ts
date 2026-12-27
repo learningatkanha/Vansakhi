@@ -23,6 +23,7 @@ type MediaInput = {
   mediaId?: string; // a photo already attached to the sighting being edited
   flagged?: boolean; // held by the on-device photo check
   thumbKey?: string; // small preview, stored next to the photo
+  caption?: string; // what this photo or video shows
 };
 
 export type ObservationInput = {
@@ -272,12 +273,18 @@ export async function saveObservation(_prev: SaveState, formData: FormData): Pro
 
   // Attach photos in the order shown. Removed photos are only detached; they stay in your media library.
   if (existing) await supabase.from("observation_media").delete().eq("observation_id", obs.id);
+  // Each photo's own caption and date (the camera's, or as corrected) go with it on this sighting.
   const links = input.media.flatMap((m, i) => {
     const mediaId = mediaIdByKey.get(m.key);
-    return mediaId ? [{ observation_id: obs.id, media_id: mediaId, position: i }] : [];
+    const caption = m.kind !== "audio" && typeof m.caption === "string" ? m.caption.replace(/\r\n/g, "\n").trim().slice(0, 1000) : "";
+    const takenAt = m.kind !== "audio" && m.takenAt && !isNaN(+new Date(m.takenAt)) ? new Date(m.takenAt).toISOString() : null;
+    return mediaId ? [{ observation_id: obs.id, media_id: mediaId, position: i, caption: caption || null, taken_at: takenAt }] : [];
   });
   if (links.length > 0) {
-    const { error: linkError } = await supabase.from("observation_media").insert(links);
+    let { error: linkError } = await supabase.from("observation_media").insert(links);
+    // Before database update 0033 there's nowhere for captions and dates: attach the photos without them.
+    if (linkError?.code === "42703")
+      ({ error: linkError } = await supabase.from("observation_media").insert(links.map(({ observation_id, media_id, position }) => ({ observation_id, media_id, position }))));
     if (linkError) {
       console.error("attach media:", linkError.message);
       return { error: "The observation was saved, but its photos could not be attached." };
