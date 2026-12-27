@@ -163,6 +163,9 @@ and **Run**, before the new version of the app goes live. Run each file once, in
 - `0030_notes_to_journal.sql` (no more Notes): copies each sighting's notes into a shared journal entry by the person
   who saw it, linked to that sighting. The old notes stay in the database, unused. Run it in the real project **and**
   the test project **before** pushing. Safe to run again: each sighting's notes are copied only once.
+- `0031_creation_note_and_sources.sql` (Note and Sources on Adda pieces): adds two optional boxes to a creation, a note
+  for readers (the scientific disclaimer) and the sources read. Run it in the real project **and** the test project
+  **before** pushing. Safe to run again.
 
 ## Later phases
 

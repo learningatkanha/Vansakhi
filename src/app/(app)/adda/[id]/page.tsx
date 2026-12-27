@@ -71,25 +71,35 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
           )}
           <header className="mt-8 text-center">
             <p className={`text-xs ${poem ? "text-meadow-800" : "text-forest-700"}`}>{poem ? "a poem" : "a story"}</p>
-            <h1 className="mt-1 font-serif text-[1.5rem] font-medium leading-snug sm:text-[1.75rem]">{c.title}</h1>
+            <h1 className="mt-1 whitespace-pre-line font-serif text-[1.5rem] font-medium leading-snug sm:text-[1.75rem]">{c.title}</h1>
             {c.translation_title && (
               <>
                 <span className={`mx-auto my-2 block w-10 border-t ${poem ? "border-meadow-600/40" : "border-forest-600/40"}`} aria-hidden />
-                <p className="font-serif text-base italic leading-snug text-ink/75 sm:text-lg">{c.translation_title}</p>
+                <p className="whitespace-pre-line font-serif text-base italic leading-snug text-ink/75 sm:text-lg">{c.translation_title}</p>
               </>
             )}
             <p className="mt-3 text-sm text-muted">
               by {author}, {formatWhen(c.created_at, false)}
+              {(c.reader_note || c.sources) && (
+              <a href="#note-and-sources" className="ml-2 text-forest-700 hover:underline">
+                {c.sources ? "Note and sources ↓" : "Note ↓"}
+              </a>
+            )}
             </p>
           </header>
         </>
       ) : (
         <header className="mt-4">
           <p className="text-sm text-forest-700">{kindInfo(c.kind).label}</p>
-          <h1 className="mt-1 font-serif text-[2.5rem] font-semibold leading-tight">{c.title}</h1>
-          {c.translation_title && <p className="font-serif text-2xl leading-snug text-ink/75">{c.translation_title}</p>}
+          <h1 className="mt-1 whitespace-pre-line font-serif text-[2.5rem] font-semibold leading-tight">{c.title}</h1>
+          {c.translation_title && <p className="whitespace-pre-line font-serif text-2xl leading-snug text-ink/75">{c.translation_title}</p>}
           <p className="mt-1 text-muted">
             By {author}, {formatWhen(c.created_at, false)}
+            {(c.reader_note || c.sources) && (
+            <a href="#note-and-sources" className="ml-2 text-forest-700 hover:underline">
+              {c.sources ? "Note and sources ↓" : "Note ↓"}
+            </a>
+          )}
           </p>
         </header>
       )}
@@ -208,6 +218,34 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
             </a>
           </p>
         )}
+
+        {/* The author's note for readers (the scientific disclaimer) and what they read; links can be tapped. */}
+        {(c.reader_note || c.sources) && (
+          <section id="note-and-sources" className="mx-auto mt-10 max-w-2xl scroll-mt-20 border-t border-line pt-6 text-left text-sm">
+            {c.reader_note && (
+              <>
+                <h2 className="font-medium">Note</h2>
+                <p className="mt-1 whitespace-pre-line italic leading-relaxed text-ink/80">{c.reader_note}</p>
+              </>
+            )}
+            {c.sources && (
+              <>
+                <h2 className={`font-medium ${c.reader_note ? "mt-5" : ""}`}>Sources</h2>
+                <ul className="mt-1 space-y-1.5 leading-relaxed text-ink/80">
+                  {c.sources
+                    .split("\n")
+                    .map((line) => line.trim())
+                    .filter(Boolean)
+                    .map((line, i) => (
+                      <li key={i} className="break-words">
+                        <Linked text={line} />
+                      </li>
+                    ))}
+                </ul>
+              </>
+            )}
+          </section>
+        )}
       </div>
 
       {/* This moved me */}
@@ -232,5 +270,23 @@ export default async function CreationPage({ params }: PageProps<"/adda/[id]">) 
       </div>
 
     </article>
+  );
+}
+
+/** A line of text with any web links in it made tappable. */
+function Linked({ text }: { text: string }) {
+  const parts = text.split(/(https?:\/\/[^\s<>"]+)/g);
+  return (
+    <>
+      {parts.map((part, i) =>
+        /^https?:\/\//.test(part) ? (
+          <a key={i} href={part.replace(/[.,;)]+$/, "")} target="_blank" rel="noopener noreferrer" className="text-forest-700 underline">
+            {part}
+          </a>
+        ) : (
+          part
+        ),
+      )}
+    </>
   );
 }

@@ -24,6 +24,8 @@ export default async function NewCreationPage({ searchParams }: PageProps<"/adda
           translationLang: null,
           translationTitle: "",
           movedNote: "",
+          readerNote: "",
+          sources: "",
           linkUrl: "",
           photos: [],
           audio: null,

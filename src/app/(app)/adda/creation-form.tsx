@@ -21,11 +21,16 @@ export type CreationInitial = {
   translationLang: string | null;
   translationTitle: string;
   movedNote: string;
+  readerNote: string;
+  sources: string;
   linkUrl: string;
   photos: UploadItem[];
   audio: AudioValue | null;
   sightings: DaySighting[];
 };
+
+const USUAL_NOTE =
+  "This is a story. The behaviour in it comes from the research listed under Sources; the characters, names and some details are imagined.";
 
 export function CreationForm({ initial }: { initial: CreationInitial }) {
   const [state, action, pending] = useActionState<CreationSaveState, FormData>(saveCreation, {});
@@ -40,6 +45,8 @@ export function CreationForm({ initial }: { initial: CreationInitial }) {
   const [translationLang, setTranslationLang] = useState<string | null>(initial.translationLang);
   const [translationTitle, setTranslationTitle] = useState(initial.translationTitle);
   const [linkUrl, setLinkUrl] = useState(initial.linkUrl);
+  const [readerNote, setReaderNote] = useState(initial.readerNote);
+  const [sources, setSources] = useState(initial.sources);
   const [photos, setPhotos] = useState<UploadItem[]>(initial.photos);
   const [audio, setAudio] = useState<AudioValue | null>(initial.audio);
   const [audioBusy, setAudioBusy] = useState(false);
@@ -65,6 +72,8 @@ export function CreationForm({ initial }: { initial: CreationInitial }) {
         translationLang: translating ? otherLang : undefined,
         translationTitle: translating ? translationTitle : "",
         movedNote: initial.movedNote,
+        readerNote,
+        sources,
         linkUrl: kind === "other" ? linkUrl : "",
         media: [
           ...(usesPhotos
@@ -107,13 +116,15 @@ export function CreationForm({ initial }: { initial: CreationInitial }) {
         <>
           <div>
             <Label htmlFor="creation-title">Title</Label>
-            <input
+            {/* A title can run to two or three lines (a line break of your own is kept); the box grows to fit. */}
+            <textarea
               id="creation-title"
               value={title}
               maxLength={200}
+              rows={2}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={kind === "poem" || kind === "audio_poem" ? "Barasingha at dusk" : "The night the frogs sang"}
-              className="w-full border-b-2 border-line bg-transparent pb-1 font-serif text-2xl font-semibold outline-none placeholder:font-normal placeholder:text-muted/70 focus:border-forest-600"
+              className="field-sizing-content min-h-[5rem] w-full resize-none rounded-lg border border-line bg-paper px-3 py-2 font-serif text-2xl font-semibold leading-snug outline-none placeholder:font-normal placeholder:text-muted/70 focus:border-forest-600 focus:ring-2 focus:ring-forest-100"
             />
           </div>
 
@@ -190,13 +201,14 @@ export function CreationForm({ initial }: { initial: CreationInitial }) {
                       Remove
                     </button>
                   </div>
-                  <input
+                  <textarea
                     value={translationTitle}
                     maxLength={200}
+                    rows={2}
                     onChange={(e) => setTranslationTitle(e.target.value)}
                     placeholder="Title in this language (optional)"
                     aria-label="Title in the translation's language"
-                    className="mb-3 w-full border-b-2 border-line bg-transparent pb-1 font-serif text-xl font-semibold outline-none placeholder:font-normal placeholder:text-muted/70 focus:border-forest-600"
+                    className="field-sizing-content mb-3 min-h-[4.5rem] w-full resize-none rounded-lg border border-line bg-paper px-3 py-2 font-serif text-xl font-semibold leading-snug outline-none placeholder:font-normal placeholder:text-muted/70 focus:border-forest-600 focus:ring-2 focus:ring-forest-100"
                   />
                   <textarea
                     value={translation}
@@ -217,6 +229,47 @@ export function CreationForm({ initial }: { initial: CreationInitial }) {
               <p className="mt-1 text-xs text-muted">For a song, video or anything that lives elsewhere.</p>
             </div>
           )}
+
+          {/* Optional: what is real and what is imagined, and what the author read. Shown at the end of the piece. */}
+          <div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <Label htmlFor="creation-note">Note (optional)</Label>
+              {!readerNote.trim() && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReaderNote(USUAL_NOTE);
+                    setUnsaved(true);
+                  }}
+                  className="text-sm font-medium text-forest-700 hover:underline"
+                >
+                  Use the usual wording
+                </button>
+              )}
+            </div>
+            <textarea
+              id="creation-note"
+              value={readerNote}
+              onChange={(e) => setReaderNote(e.target.value)}
+              rows={3}
+              maxLength={3000}
+              placeholder="A scientific disclaimer: what in this piece is real, and what is imagined."
+              className="w-full rounded-lg border border-line bg-paper p-3 text-sm leading-relaxed outline-none focus:border-forest-600 focus:ring-2 focus:ring-forest-100"
+            />
+          </div>
+          <div>
+            <Label htmlFor="creation-sources">Sources (optional)</Label>
+            <textarea
+              id="creation-sources"
+              value={sources}
+              onChange={(e) => setSources(e.target.value)}
+              rows={6}
+              maxLength={20000}
+              placeholder={"Research papers, books or articles you read: one per line. Paste links as they are.\nGerling, Velthuis & Hefetz (1989). Bionomics of the large carpenter bees. Annual Review of Entomology.\nhttps://…"}
+              className="w-full rounded-lg border border-line bg-paper p-3 text-sm leading-relaxed outline-none focus:border-forest-600 focus:ring-2 focus:ring-forest-100"
+            />
+            <p className="mt-1 text-xs text-muted">Links can be tapped on the page.</p>
+          </div>
 
           <div>
             <p className="mb-1.5 text-sm font-medium">Inspired by</p>

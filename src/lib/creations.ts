@@ -29,6 +29,8 @@ export type Creation = {
   translation_lang: string | null;
   translation_title: string | null;
   moved_note: string | null;
+  reader_note: string | null;
+  sources: string | null;
   link_url: string | null;
   created_at: string;
   updated_at: string;
@@ -40,7 +42,7 @@ export type Creation = {
 };
 
 const FIELDS = `
-  id, author_id, kind, title, text_body, text_lang, translation, translation_lang, translation_title, moved_note, link_url, created_at, updated_at, admin_edited_at,
+  id, author_id, kind, title, text_body, text_lang, translation, translation_lang, translation_title, moved_note, reader_note, sources, link_url, created_at, updated_at, admin_edited_at,
   author:author_id (name),
   creation_media (position, media:media_id (id, file_key, media_type, thumb_key)),
   creation_reactions (member_id, member:member_id (name)),

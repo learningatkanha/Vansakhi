@@ -29,6 +29,8 @@ export type CreationInput = {
   translationLang?: string;
   translationTitle?: string;
   movedNote: string;
+  readerNote?: string; // a note for readers: the scientific disclaimer
+  sources?: string; // what the author read, one per line
   linkUrl: string;
   media: CreationMediaInput[];
   sightingIds: string[];
@@ -47,16 +49,22 @@ export async function saveCreation(_prev: CreationSaveState, formData: FormData)
     return { error: "Something went wrong reading the form. Please try again." };
   }
   if (!isKind(input?.kind)) return { error: "Choose what kind of creation this is." };
-  const title = clip(input.title, 200);
+  // A title may hold a line break of the author's own (kept), but no blank lines.
+  const title = clip(typeof input.title === "string" ? input.title.replace(/\r\n/g, "\n").replace(/\n{2,}/g, "\n") : "", 200);
   if (!title) return { error: "Give your creation a title." };
   const textBody = typeof input.textBody === "string" ? input.textBody.replace(/\r\n/g, "\n").slice(0, 100000).trimEnd() : "";
   const textLang = isLanguage(input.textLang) ? input.textLang : null;
   const translation = typeof input.translation === "string" ? input.translation.replace(/\r\n/g, "\n").slice(0, 100000).trimEnd() : "";
   const translationLang = translation.trim() && isLanguage(input.translationLang) ? input.translationLang : null;
-  const translationTitle = translation.trim() ? clip(input.translationTitle, 200) : "";
+  const translationTitle = translation.trim()
+    ? clip(typeof input.translationTitle === "string" ? input.translationTitle.replace(/\r\n/g, "\n").replace(/\n{2,}/g, "\n") : "", 200)
+    : "";
   if (translation.trim() && !translationLang) return { error: "Choose the language of the translation." };
   if (translation.trim() && translationLang === textLang && textLang !== "other") return { error: "The translation should be in a different language." };
   const movedNote = clip(input.movedNote, 1000);
+  const tidy = (v: unknown, n: number) => (typeof v === "string" ? v.replace(/\r\n/g, "\n").trim().slice(0, n) : "");
+  const readerNote = tidy(input.readerNote, 3000);
+  const sources = tidy(input.sources, 20000);
   const linkUrl = clip(input.linkUrl, 2000);
   if (linkUrl && !/^https?:\/\/\S+$/i.test(linkUrl)) return { error: "The link should start with https://" };
   const media = (Array.isArray(input.media) ? input.media : []).slice(0, 20);
@@ -85,6 +93,8 @@ export async function saveCreation(_prev: CreationSaveState, formData: FormData)
     translation_lang: translationLang,
     translation_title: translationTitle || null,
     moved_note: movedNote || null,
+    reader_note: readerNote || null,
+    sources: sources || null,
     link_url: linkUrl || null,
     updated_at: new Date().toISOString(),
   };

@@ -32,6 +32,8 @@ export default async function EditCreationPage({ params }: PageProps<"/adda/[id]
           translationLang: creation.translation_lang,
           translationTitle: creation.translation_title ?? "",
           movedNote: creation.moved_note ?? "",
+          readerNote: creation.reader_note ?? "",
+          sources: creation.sources ?? "",
           linkUrl: creation.link_url ?? "",
           photos: creation.media
             .filter((m) => m.media_type !== "audio")
