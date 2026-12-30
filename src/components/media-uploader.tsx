@@ -63,6 +63,27 @@ export function MediaUploader({
     onChange(latest.current);
   }
 
+  // Put a photo or video one place earlier (-1) or later (+1); the order here is the order on the page.
+  function move(id: string, by: -1 | 1) {
+    const list = [...latest.current];
+    const i = list.findIndex((it) => it.id === id);
+    const j = i + by;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    latest.current = list;
+    setItems(list);
+    onChange(list);
+  }
+
+  // Oldest first, by each one's "Taken on" (ones without a date keep their place at the end).
+  function sortByDate() {
+    const time = (it: UploadItem) => (it.takenAt ? +new Date(it.takenAt) : Infinity);
+    const list = [...latest.current].sort((a, b) => time(a) - time(b));
+    latest.current = list;
+    setItems(list);
+    onChange(list);
+  }
+
   function remove(id: string) {
     latest.current = latest.current.filter((it) => it.id !== id);
     setItems(latest.current);
@@ -146,8 +167,19 @@ export function MediaUploader({
       </div>
 
       {items.length > 0 && (
-        <ul className={withDetails ? "mt-3 space-y-3" : "mt-3 grid grid-cols-3 gap-3 sm:grid-cols-4"}>
-          {items.map((it) => (
+        <>
+        {items.length > 1 && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+            <span>Shown on the page in this order. Use the arrows to move one.</span>
+            {items.some((it) => it.takenAt) && (
+              <button type="button" onClick={sortByDate} className="font-medium text-forest-700 hover:underline">
+                Sort by date taken
+              </button>
+            )}
+          </div>
+        )}
+        <ul className={withDetails ? "mt-2 space-y-3" : "mt-2 grid grid-cols-3 gap-3 sm:grid-cols-4"}>
+          {items.map((it, i) => (
             <li key={it.id} className={withDetails ? "flex gap-3 rounded-xl border border-line bg-paper p-2.5" : ""}>
             <div className={`relative overflow-hidden rounded-lg border border-line bg-wash ${withDetails ? "h-24 w-24 shrink-0 sm:h-28 sm:w-28" : ""}`}>
               {!it.previewUrl ? (
@@ -171,6 +203,27 @@ export function MediaUploader({
                 {it.status === "done" && (it.flagged ? "Held for review" : it.warning ? "⚠ May not play" : it.kind === "video" ? "▶ Video ready" : "Ready")}
                 {it.status === "error" && <span className="text-red-200">{it.error}</span>}
               </div>
+              {items.length > 1 && (
+                <div className="absolute left-1 top-1 flex gap-1">
+                  {[
+                    { by: -1 as const, label: "‹", name: "earlier", off: i === 0 },
+                    { by: 1 as const, label: "›", name: "later", off: i === items.length - 1 },
+                  ].map((b) =>
+                    b.off ? null : (
+                      <button
+                        key={b.by}
+                        type="button"
+                        onClick={() => move(it.id, b.by)}
+                        aria-label={`Move ${it.name} ${b.name}`}
+                        title={`Move ${b.name}`}
+                        className="flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-base leading-none text-white hover:bg-black/80"
+                      >
+                        {withDetails ? (b.by < 0 ? "↑" : "↓") : b.label}
+                      </button>
+                    ),
+                  )}
+                </div>
+              )}
             </div>
             {withDetails && (
               // What this one shows, and when it was taken (from the camera; correct it if it came from another phone).
@@ -200,6 +253,7 @@ export function MediaUploader({
             </li>
           ))}
         </ul>
+        </>
       )}
 
       {items.some((it) => it.flagged) && (
