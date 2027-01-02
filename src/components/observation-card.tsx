@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IntentLink } from "./intent-link";
 import type { Observation } from "@/lib/observations";
 import { STATUS_HINT, statusLabel, type IdStatus } from "@/lib/id-status";
 import { kindInfo, type CreationKind } from "@/lib/creation-kinds";
@@ -43,7 +44,7 @@ export function ObservationCard({
     : null;
   const place = obs.place_name?.split(",")[0];
   return (
-    <Link
+    <IntentLink
       href={`/observations/${obs.id}`}
       className="group flex flex-col overflow-hidden rounded-md border border-line bg-paper transition-colors hover:border-forest-600"
     >
@@ -146,6 +147,6 @@ export function ObservationCard({
           </p>
         )}
       </div>
-    </Link>
+    </IntentLink>
   );
 }
